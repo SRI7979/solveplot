@@ -62,8 +62,10 @@ function hasPngAnimation(bytes: Buffer): boolean {
   return false;
 }
 
-/** Validate actual pixels before sending or retaining an untrusted upload. */
-export async function validateImage(bytes: Buffer, mime: string): Promise<void> {
+export type ImageDimensions = { width: number; height: number };
+
+/** Validate actual pixels and return dimensions for the model-image step. */
+export async function validateImage(bytes: Buffer, mime: string): Promise<ImageDimensions> {
   if (bytes.length === 0) {
     throw new InvalidImageError("This image is empty. Upload a screenshot of one math question.");
   }
@@ -113,6 +115,7 @@ export async function validateImage(bytes: Buffer, mime: string): Promise<void> 
     // Metadata/header checks alone accept some corrupt or truncated image files.
     // Decoding all pixels also exercises the decoder's input-pixel safety limit.
     await decoder.raw().toBuffer();
+    return { width, height };
   } catch (error) {
     if (error instanceof InvalidImageError) throw error;
     if (error instanceof Error && /pixel limit/i.test(error.message)) {
@@ -139,11 +142,14 @@ export type ModelImage = { bytes: Buffer; mime: string; width: number; height: n
  * validateImage. The original is still what history saves and what the
  * cache hashes, so re-uploads keep matching.
  */
-export async function prepareModelImage(bytes: Buffer, mime: string, maxEdge = MODEL_IMAGE_MAX_EDGE): Promise<ModelImage> {
-  const image = sharp(bytes, { limitInputPixels: MAX_IMAGE_PIXELS });
-  const { width = 0, height = 0 } = await image.metadata();
+export async function prepareModelImage(
+  bytes: Buffer,
+  mime: string,
+  { width, height }: ImageDimensions,
+  maxEdge = MODEL_IMAGE_MAX_EDGE,
+): Promise<ModelImage> {
   if (Math.max(width, height) <= maxEdge) return { bytes, mime, width, height, resized: false };
-  const resized = image.resize({ width: maxEdge, height: maxEdge, fit: "inside", withoutEnlargement: true });
+  const resized = sharp(bytes, { limitInputPixels: MAX_IMAGE_PIXELS }).resize({ width: maxEdge, height: maxEdge, fit: "inside", withoutEnlargement: true });
   const output =
     mime === "image/jpeg" ? resized.jpeg({ quality: 90, mozjpeg: true })
       : mime === "image/webp" ? resized.webp({ quality: 90 })

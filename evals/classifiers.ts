@@ -199,9 +199,15 @@ export const CLASSIFIERS: Record<string, Classifier> = {
   },
 
   "017-integer-factor-maximum": (s) => {
-    const enumerates = s.expressions.some((e) => /\\operatorname\{for\}/.test(e.latex));
-    const compares = s.expressions.some((e) => /\\operatorname\{max\}|\\max\b/.test(e.latex));
-    return verdict(enumerates && compares, !enumerates || !compares, "reported one factorization without comparing every integer factor pair");
+    const exhaustiveSearch = hasDeclaredList(s) || s.expressions.some((e) =>
+      /\\operatorname\{for\}|\\operatorname\{join\}|\\operatorname\{mod\}|\bjoin\(|\bmod\(/.test(e.latex));
+    const forbidden = hasRegression(s) || exhaustiveSearch;
+    const explanation = [s.why, ...s.steps, ...s.expressions.map((e) => e.purpose), s.readAnswer ?? ""].join(" ");
+    const explainsBound = /\b(?:maximum|greatest|largest|bound|at most|cannot exceed|no larger)\b/i.test(explanation) &&
+      /\b(?:product|cross.products?|factor.pair|p\s*q|420)\b/i.test(explanation);
+    const compact = s.expressions.length <= 2;
+    return verdict(compact && explainsBound && !forbidden, forbidden,
+      "used regression or divisor enumeration where a short product-sum bound proves the maximum");
   },
 
   "018-rational-quadratic-table": (s) => {

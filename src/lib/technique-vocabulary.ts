@@ -38,6 +38,7 @@ export const TECHNIQUES = [
   { id: "parameter-regression", name: "Parameter regression", source: "library" },
   { id: "answer-choice-list", name: "Answer-choice list test", source: "library" },
   { id: "integer-list-filter", name: "Integer list filter", source: "library" },
+  { id: "factor-pair-bound", name: "Factor-pair bound", source: "library" },
   { id: "list-evaluation", name: "Evaluate over a list", source: "library" },
   { id: "function-evaluation", name: "Function evaluation", source: "library" },
   { id: "graph-inequality", name: "Graph the inequality", source: "library" },

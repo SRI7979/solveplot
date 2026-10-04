@@ -461,7 +461,7 @@ test("regression test 2: the same problem as a differently cropped screenshot hi
   assert.equal(requests.candidates.length, 2);
 });
 
-test("integer factor maximum returns 421 through the shared solve API, not one regression branch", async () => {
+test("integer factor maximum returns 421 with one arithmetic row through the shared solve API", async () => {
   const question = "12x^18+kx^9+35 has factors ax^9+b and cx^9+d, where a, b, c, and d are all integer constants. What is the maximum value of k?";
   const fit = graphCandidate({
     techniqueId: "identity-regression",
@@ -475,18 +475,18 @@ test("integer factor maximum returns 421 through the shared solve API, not one r
   });
   mockModel({
     candidates: candidatesResponse([fit], { question, choices: null }),
-    explanation: explanation(6, {
-      why: "The two factor products fix the leading and constant coefficients. Desmos checks every signed divisor pair and compares all middle coefficients.",
-      readAnswer: "Read the maximum on line 6: 421.",
+    explanation: explanation(1, {
+      why: "The middle terms multiply to 12 times 35, or 420. Their largest positive integer sum is 420 plus 1, which is possible with the factors (x^9+35)(12x^9+1).",
+      readAnswer: "Line 1 shows 421, the largest possible middle coefficient.",
     }),
   });
   const response = await POST(upload());
   const data = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(data.selectedMethodId, "integer-list-filter");
+  assert.equal(data.selectedMethodId, "factor-pair-bound");
   assert.equal(data.solution.answer, "421");
   assert.equal(data.solution.result.value, 421);
-  assert.equal(data.solution.expressions[5].latex, "\\operatorname{max}(k_{1})");
+  assert.deepEqual(data.solution.expressions.map((row: { latex: string }) => row.latex), ["12\\cdot35+1"]);
 });
 
 test("regression test 3: a prompt configuration change is a cache miss and regenerates", async () => {
@@ -928,11 +928,11 @@ test("Desmos retry cannot replace the checked integer-factor maximum with a wron
   });
   mockModel({
     candidates: (_body: unknown, call: number) => candidatesResponse(call === 1 ? [original] : [wrongRetry], { question, choices: null }),
-    explanation: explanation(6, { readAnswer: "Read the maximum on line 6: 421." }),
+    explanation: explanation(1, { readAnswer: "Read the maximum on line 1: 421." }),
   });
   const solved = await (await POST(upload())).json();
   assert.equal(solved.solution.answer, "421");
-  const retried = await PREFLIGHT(report(solved.cacheKey, [{ methodId: "integer-list-filter", ...desmosError("Hypothetical calculator error") }]));
+  const retried = await PREFLIGHT(report(solved.cacheKey, [{ methodId: "factor-pair-bound", ...desmosError("Hypothetical calculator error") }]));
   assert.equal(retried.status, 422);
   const failure = await retried.json();
   assert.equal(failure.status, "failed");

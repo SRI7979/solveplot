@@ -349,7 +349,7 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       !rows.some((row) => /\\operatorname\{(?:max|min)\}|\\(?:max|min)\b/.test(row.latex))) {
     return reject(
       "unproven-extremum",
-      "A regression gives one factorization, not the greatest or least value. Enumerate the allowed integer factors and take max or min of every resulting coefficient.",
+      "A regression gives one factorization, not the greatest or least value. Prove a bound that an allowed factorization attains, or compare every allowed integer factor pair.",
     );
   }
   const proseRows = findProseRows(rows);

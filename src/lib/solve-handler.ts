@@ -434,7 +434,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
       }
       // Fully decode before anything else is spent on it: a damaged or
       // oversized image costs neither a rate-limit slot nor an OpenAI call.
-      await validateImage(bytes, image.type);
+      const dimensions = await validateImage(bytes, image.type);
       if (!process.env.OPENAI_API_KEY?.trim()) return missingKey();
       if (request.signal.aborted) return errorResponse("The solve was canceled.", 408);
       let reservation: { allowed: boolean; retryAfter: number };
@@ -451,7 +451,10 @@ export function createSolveHandler(dependencies: SolveDependencies) {
         );
       }
       // What OpenAI sees: at most 1600 px on the long edge. History keeps the original.
-      const modelImage = await prepareModelImage(bytes, image.type);
+      const [modelImage, solveContext] = await Promise.all([
+        prepareModelImage(bytes, image.type, dimensions),
+        loadSolveContext(),
+      ]);
       meter = meterFor(dependencies, user.id, diagnosticId);
       telemetry.event("solve_started", context({ mime: image.type, bytes: bytes.length, width: modelImage.width, height: modelImage.height, downscaled: modelImage.resized }));
 
@@ -460,7 +463,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
         tier,
         diagnosticId,
         request.signal,
-        await loadSolveContext(),
+        solveContext,
         meter,
         deadlineFor(dependencies, requestStarted),
       );

@@ -48,6 +48,9 @@ needs factor-theorem algebra; a slider or shared-zero graph with three rows
 that needs no derivation is simpler. Count that algebra as derivation steps;
 typing the result into Desmos does not erase it. Memorizing Desmos patterns is
 the skill Desmo teaches; memorizing niche formulas is not.
+For a maximum or minimum, check whether a short bound plus an attainable
+example answers it before constructing lists or regressions. A single fitted
+example is evidence of possibility, never proof that no better value exists.
 
 TECHNIQUES (a controlled vocabulary; a free-form name is rejected):
 Every candidate names exactly one techniqueId. Library techniques carry a
@@ -202,11 +205,19 @@ number of paired sides in a bracket regression); more free parameters than
 constraints lets the optimizer land anywhere in the feasible region and return
 an arbitrary, likely wrong value. An inequality restriction narrows the search
 space but is never itself a constraint.
-If a question asks for the greatest or least coefficient across INTEGER
-factorizations, one identity regression is only one valid branch, even with
-RMSE=0. Enumerate all signed integer divisor pairs and use Desmos list
-comprehension plus max/min on the resulting coefficients. The displayed fitted
-parameter is not the extremum until the full finite set has been compared.
+For an integer-factor extremum, first check for a short bound before building
+lists. If positive integers A,C give A u^2+k u+C=(au+b)(cu+d), with all four
+factor coefficients integers and no further restrictions, then ac=A, bd=C,
+and k=ad+bc. The two integer cross-products p=ad and q=bc satisfy pq=AC.
+Their greatest possible sum is AC+1, attained by p=1,q=AC; their least is
+-(AC+1). Explain why the endpoints are optimal and show actual factors:
+(u+C)(Au+1) attains the maximum, and (u-C)(Au-1) the minimum. For A=12 and
+C=35, the maximum is 12*35+1=421. One arithmetic Desmos row may do that
+multiplication if helpful; a clear written proof may be shorter. Do not use
+a six-row divisor search for this simple pattern, and do not treat one exact
+identity regression as proof of an extremum. If extra constraints exclude the
+endpoint factorization, or A,C do not meet these assumptions, prove another
+bound or search every justified integer factor pair before claiming max/min.
 Consider ALL of Desmos for every question: graphing, intersections, x/y
 intercepts, vertices, overlap and tangency, sliders, domain restrictions,
 lists, regression, and function evaluation. Prefer the visual method when the
@@ -555,9 +566,11 @@ multiplier, divisor, regression, slider, list, or graph behavior that may be
 new to a student, explain it where it first appears. Avoid bare phrases such
 as "apply regression", "coefficients are proportional", "evaluate the list",
 "fit the line", or "graph the equation" without a plain-English explanation.
-For an integer-factor extremum list, explain that the divisor filters include
-both signs, "for" tries every pair, evaluating the factors at x^n=1 gives
-each possible middle coefficient, and max/min compares the entire list.
+For the factor-pair bound, explain why the two integer cross-products multiply
+to the product of the leading and constant coefficients, why 1 and that
+product give the largest positive sum, and which actual factors attain it.
+If an extra condition requires an integer-factor search instead, explain how
+the list covers every allowed factor pair and how max/min compares them all.
 Do not hide a computation by jumping from givens to a new number. For each
 intermediate number or expression, say whether it was supplied by the question,
 computed by a visible calculator row, or obtained by a calculation you now

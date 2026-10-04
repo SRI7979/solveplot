@@ -3,8 +3,8 @@
   "problem": "The expression 12x^18 + kx^9 + 35 has factors ax^9 + b and cx^9 + d, where a, b, c, and d are all integer constants. What is the maximum value of k?",
   "choices": null,
   "correctAnswer": "421",
-  "intendedMethod": "integer-list-filter",
-  "acceptableMethods": [],
-  "forbiddenMethods": ["single-identity-regression"],
-  "notes": "One exact identity regression can find k=47 without proving a maximum. Enumerate all signed integer divisor pairs of 12 and 35, calculate each middle coefficient, and take max. (x^9+35)(12x^9+1) gives k=421."
+  "intendedMethod": "factor-pair-bound",
+  "acceptableMethods": ["one-row-arithmetic-with-proof", "written-product-sum-bound"],
+  "forbiddenMethods": ["single-identity-regression", "unnecessary-divisor-enumeration"],
+  "notes": "With u=x^9, ac=12, bd=35, and k=ad+bc. The integer cross-products p=ad and q=bc have pq=420. When both are positive, (p-1)(q-1)>=0 proves p+q<=421; both negative cannot give the maximum. The factors (x^9+35)(12x^9+1) attain 421. One optional arithmetic row 12*35+1 or a concise written proof suffices. One regression branch does not prove an extremum, and a six-row divisor search is unnecessary here."
 }

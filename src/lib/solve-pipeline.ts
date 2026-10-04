@@ -137,8 +137,8 @@ export type SolveContext = {
   version: string;
 };
 
-/** Reads the library and training examples and fixes the prompt configuration version. */
-export async function loadSolveContext(): Promise<SolveContext> {
+/** Read fresh content in development so edits to the library take effect immediately. */
+async function buildSolveContext(): Promise<SolveContext> {
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-5-mini";
   const [library, training] = await Promise.all([
     readFile(path.join(process.cwd(), "src/content/desmos-tricks.md"), "utf8"),
@@ -157,6 +157,18 @@ export async function loadSolveContext(): Promise<SolveContext> {
     model,
   });
   return { model, candidateInstructions, version };
+}
+
+let productionContext: Promise<SolveContext> | undefined;
+
+/** Reuse the deployment's unchanged prompt context across production requests. */
+export function loadSolveContext(): Promise<SolveContext> {
+  if (process.env.NODE_ENV !== "production") return buildSolveContext();
+  productionContext ??= buildSolveContext().catch((error: unknown) => {
+    productionContext = undefined;
+    throw error;
+  });
+  return productionContext;
 }
 
 export type SolveInput =

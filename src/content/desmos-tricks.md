@@ -40,6 +40,10 @@ graph that needs no derivation beats it. Also penalize unnecessary intermediate
 variables, unnecessary lists, duplicated rows, overcomplicated regressions,
 numeric checks of what the graph already shows, and rows added only for
 automation. Advanced tricks earn their place only when they materially simplify.
+Before a list search or regression for a greatest/least value, ask whether a
+short bound and an example attaining it settle the question. A fitted example
+alone never proves an extremum; a finite search is useful when the bound is
+unavailable or extra constraints change the attainable endpoint.
 
 List the 2–4 genuinely distinct techniques that solve the problem, each named
 by the [technique: id | name] tag of the strategy that teaches it, and report
@@ -1553,23 +1557,11 @@ the least, the greatest). Never assume the first regression branch is the
 required one.
 
 When BOTH coefficients in each factor are unknown integers and the question
-asks for a maximum or minimum, one exact identity regression is especially
-misleading: it only returns one factorization. For
-12x^18+kx^9+35=(ax^9+b)(cx^9+d), the leading and constant products require
-ac=12 and bd=35. Have Desmos search every signed divisor pair instead:
-
-a_{1}=join([-12...-1],[1...12])
-b_{1}=join([-35...-1],[1...35])
-a_{2}=a_{1}[mod(12,a_{1})=0]
-b_{2}=b_{1}[mod(35,b_{1})=0]
-k_{1}=((p+q)(12/p+35/q)-12-35) for p=a_{2},q=b_{2}
-max(k_{1})
-
-The filter keeps exactly the possible integer a and b values. Desmos gets
-c=12/a and d=35/b in the fifth row. At x^9=1, the product of the factors is
-(a+b)(c+d), while the original is 12+k+35, so that row computes k for every
-pair without expanding the factors. The final row returns 421. Include both
-positive and negative divisors rather than guessing which signs maximize k.
+asks for a maximum or minimum, one exact identity regression returns only one
+factorization and does not prove an extremum. First check whether the short
+factor-pair bound in strategy 77 applies. Enumerate signed divisor pairs only
+if extra constraints rule out the endpoint construction or no short bound
+settles the question.
 
 73. Pack several conditions into one regression
 [technique: bracket-regression | Bracket regression]
@@ -1657,6 +1649,34 @@ The vertex is (-7/6,-25/12). The graphs meet once exactly when k cancels that
 lowest value, so k=25/12. One row and one click replace the discriminant, a
 derivative match, and the quadratic formula; flipping the sign of the clicked
 value is the only arithmetic.
+
+77. Integer factor-pair bound
+[technique: factor-pair-bound | Factor-pair bound]
+
+Trigger: A u^2+k u+C has positive integer A and C, is the product of two
+integer-coefficient linear factors (au+b)(cu+d), and asks for the greatest or
+least possible middle coefficient, with no extra restriction on the factors.
+The substitution u=x^n is fine: 12x^18+kx^9+35 becomes 12u^2+ku+35 when
+u=x^9.
+
+Multiplying the factor form shows ac=A, bd=C, and k=ad+bc. Set p=ad and
+q=bc. They are nonzero integers with pq=AC. If p and q are positive, then
+(p-1)(q-1)>=0 gives p+q<=pq+1=AC+1; if both are negative, their sum cannot
+exceed this positive bound. The bound is achievable, not just an estimate:
+(u+C)(Au+1)=Au^2+(AC+1)u+C. Reversing the signs of C and 1 gives the
+minimum -(AC+1). This is a short reusable product-and-sum argument, not a
+special numerical formula to memorize.
+
+For A=12 and C=35, Desmos only needs this arithmetic if the multiplication
+would slow the student down:
+
+12*35+1
+
+Read 421. Explain that (x^9+35)(12x^9+1) attains it, so no list or identity
+regression is needed. A concise written solution with no calculator rows is
+also valid. If parity, sign, size, distinctness, or another constraint rules
+out those endpoint factors, do not use this shortcut as if it still attained
+the bound; search the remaining justified factor pairs or prove a tighter bound.
 
 REGRESSION SAFETY
 

@@ -200,6 +200,11 @@ type FactorExtremum = { leading: number; constant: number; exponent: number; kin
  * should keep their model candidates rather than receive a guessed formula. */
 function parseIntegerFactorExtremum(question: string): FactorExtremum | null {
   if (!isIntegerFactorExtremumQuestion(question)) return null;
+  // The shortcut below relies on unrestricted, nonzero integer factor
+  // coefficients. Extra sign, parity, or value constraints may change which
+  // factorization attains the bound, so leave those to the general solver.
+  if (/\b(?:positive|negative|nonnegative|nonpositive|nonzero|even|odd|distinct|greater than|less than|at least|at most)\b/i.test(question) ||
+      /\b[abcd]\s*(?:>=|<=|>|<|≥|≤|=)\s*-?\d/i.test(question)) return null;
   const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   const compact = question
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (digits) => `^${[...digits].map((digit) => superscripts.indexOf(digit)).join("")}`)
@@ -219,33 +224,23 @@ function parseIntegerFactorExtremum(question: string): FactorExtremum | null {
   return { leading, constant, exponent, kind };
 }
 
-function signedDivisors(value: number): number[] {
-  const result: number[] = [];
-  for (let divisor = 1; divisor <= value; divisor += 1) {
-    if (value % divisor === 0) result.push(-divisor, divisor);
-  }
-  return result;
-}
-
-/** Independent answer check for Desmos-retry candidates, whose rows may use
- * a different method after the canonical list method failed in the browser. */
+/** Independent answer check for Desmos-retry candidates. If p=ad and q=bc,
+ * then pq=(ac)(bd)=AC. Since p and q are nonzero integers, their largest
+ * possible sum is AC+1 and smallest is -(AC+1); both are attainable. */
 export function expectedIntegerFactorExtremumAnswer(question: string): number | null {
   const problem = parseIntegerFactorExtremum(question);
   if (!problem) return null;
   const { leading, constant, kind } = problem;
-  const constantDivisors = signedDivisors(constant);
-  const coefficients = signedDivisors(leading).flatMap((a) =>
-    constantDivisors.map((b) => (a + b) * (leading / a + constant / b) - leading - constant),
-  );
-  const answer = kind === "max" ? Math.max(...coefficients) : Math.min(...coefficients);
+  const bound = leading * constant + 1;
+  const answer = kind === "max" ? bound : -bound;
   return Number.isSafeInteger(answer) ? answer : null;
 }
 
 /**
  * An identity regression can return any exact factorization, even when the
- * question asks for the greatest/least middle coefficient. Enumerate every
- * signed integer divisor pair instead. Evaluating both sides at x^n=1 gives
- * k=(a+b)(c+d)-leading-constant; Desmos performs the enumeration and max/min.
+ * question asks for the greatest/least middle coefficient. The cross terms
+ * have a fixed integer product, so a one-row arithmetic readout plus a short
+ * proof of the bound replaces an exhaustive divisor-list search.
  */
 export function repairIntegerFactorExtremum(response: CandidatesResponse): CandidatesResponse {
   if (response.status !== "solved") return response;
@@ -256,36 +251,27 @@ export function repairIntegerFactorExtremum(response: CandidatesResponse): Candi
   if (answer === null) return response;
 
   const candidate: Candidate = {
-    techniqueId: "integer-list-filter",
-    rung: 4,
+    techniqueId: "factor-pair-bound",
+    rung: 2,
     rows: [
-      { latex: `a_{1}=\\operatorname{join}([-${leading}...-1],[1...${leading}])`, slider: null, copiesRow: null },
-      { latex: `b_{1}=\\operatorname{join}([-${constant}...-1],[1...${constant}])`, slider: null, copiesRow: null },
-      { latex: `a_{2}=a_{1}[\\operatorname{mod}(${leading},a_{1})=0]`, slider: null, copiesRow: null },
-      { latex: `b_{2}=b_{1}[\\operatorname{mod}(${constant},b_{1})=0]`, slider: null, copiesRow: null },
-      {
-        latex: `k_{1}=\\left((p+q)\\left(\\frac{${leading}}{p}+\\frac{${constant}}{q}\\right)-${leading}-${constant}\\right)\\operatorname{for}p=a_{2},q=b_{2}`,
-        slider: null,
-        copiesRow: null,
-      },
-      { latex: `\\operatorname{${kind}}(k_{1})`, slider: null, copiesRow: null },
+      { latex: kind === "max" ? `${leading}\\cdot${constant}+1` : `-${leading}\\cdot${constant}-1`, slider: null, copiesRow: null },
     ],
     answer: String(answer),
     result: {
-      type: "numeric", row: 6, relatedRows: [], value: answer, listIndex: null,
+      type: "numeric", row: 1, relatedRows: [], value: answer, listIndex: null,
       answerFrom: "value", choiceLabel: null,
-      detail: `the ${kind === "max" ? "greatest" : "least"} coefficient from every integer factor pair`,
+      detail: `the ${kind === "max" ? "greatest" : "least"} possible middle coefficient`,
     },
     answerState: null,
     parameters: [],
     conditionType: null,
     distinguishes: null,
     graphBounds: null,
-    cost: { derivationSteps: 1, newPrimitives: 0, oneOffFacts: 0, setupConstructions: 0, manualIterations: 0 },
+    cost: { derivationSteps: 2, newPrimitives: 0, oneOffFacts: 0, setupConstructions: 0, manualIterations: 0 },
   };
   return {
     ...response,
-    structure: `Two integer binomial factors of a quadratic in x^${problem.exponent}; compare every integer factorization.`,
+    structure: `Two integer binomial factors of a quadratic in x^${problem.exponent}; the middle cross terms have a fixed product.`,
     candidates: [candidate],
     preferredTechniqueId: candidate.techniqueId,
   };

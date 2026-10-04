@@ -124,7 +124,7 @@ const factorQuestion =
   "12x^18 + kx^9 + 35. The expression has factors ax^9 + b and cx^9 + d, " +
   "where a, b, c, and d are all integer constants. What is the maximum value of k?";
 
-test("integer-factor maximum searches every signed factor pair instead of trusting one exact regression", () => {
+test("integer-factor maximum uses a one-row product-sum bound instead of one regression branch or six divisor rows", () => {
   const wrong: Candidate = {
     ...candidate("1,2,3,4,5", "1,2,3,4,5"),
     techniqueId: "identity-regression",
@@ -138,21 +138,24 @@ test("integer-factor maximum searches every signed factor pair instead of trusti
   };
   const repaired = repairIntegerFactorExtremum(response([wrong], factorQuestion));
   const selected = selectMethods(repaired);
-  assert.equal(selected.winnerId, "integer-list-filter");
+  assert.equal(selected.winnerId, "factor-pair-bound");
   assert.equal(selected.methods[0].answer, "421");
   assert.equal(selected.methods[0].result.value, 421);
-  assert.equal(selected.methods[0].rows.length, 6);
-  assert.match(selected.methods[0].rows[4].latex, /\\operatorname\{for\}p=a_\{2\},q=b_\{2\}/);
-  assert.equal(selected.methods[0].rows[5].latex, "\\operatorname{max}(k_{1})");
+  assert.deepEqual(selected.methods[0].rows.map(({ latex }) => latex), ["12\\cdot35+1"]);
   assert.deepEqual(selected.methods.filter((method) => !method.rejected).map((method) => method.answer), ["421"]);
 });
 
-test("integer-factor search handles another coefficient pair and ignores unrelated factor questions", () => {
+test("factor-pair bound handles other coefficients, minimums, and only unrestricted integer factors", () => {
   const variant = factorQuestion.replace(/12/g, "6").replace(/35/g, "10").replace(/18/g, "14").replace(/9/g, "7");
   const repaired = repairIntegerFactorExtremum(response([candidate("1,4", "5,7")], variant));
   assert.equal(selectMethods(repaired).methods[0].answer, "61");
+  assert.deepEqual(selectMethods(repaired).methods[0].rows.map(({ latex }) => latex), ["6\\cdot10+1"]);
   const latex = factorQuestion.replace(/\^18/g, "^{18}").replace(/\^9/g, "^{9}");
   assert.equal(selectMethods(repairIntegerFactorExtremum(response([candidate("1,4", "5,7")], latex))).methods[0].answer, "421");
-  assert.equal(expectedIntegerFactorExtremumAnswer(factorQuestion.replace("maximum", "minimum")), -421);
+  const minimum = factorQuestion.replace("maximum", "minimum");
+  assert.equal(expectedIntegerFactorExtremumAnswer(minimum), -421);
+  assert.deepEqual(selectMethods(repairIntegerFactorExtremum(response([candidate("1,4", "5,7")], minimum))).methods[0].rows.map(({ latex }) => latex), ["-12\\cdot35-1"]);
+  const signConstrained = factorQuestion.replace("all integer constants", "all positive integer constants");
+  assert.equal(expectedIntegerFactorExtremumAnswer(signConstrained), null);
   assert.equal(repairIntegerFactorExtremum(response([candidate("1,4", "5,7")], question)).candidates[0].answer, "5.2");
 });
