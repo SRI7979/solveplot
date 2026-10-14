@@ -155,15 +155,15 @@ html[data-theme="dark"] .desmo-shell {
 .desmo-shell button { cursor: pointer; }
 .desmo-shell button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .desmo-shell ::selection { background: var(--brand-soft); color: var(--foreground); }
-.desmo-shell :is(button[data-primary], button.bg-primary) { background: var(--primary); color: var(--primary-foreground); }
-.desmo-shell[data-button="outline"] :is(button[data-primary], button.bg-primary):not(:disabled) {
+.desmo-shell :is(button[data-primary], button[data-primary-button], button.bg-primary) { background: var(--primary); color: var(--primary-foreground); }
+.desmo-shell[data-button="outline"] :is(button[data-primary], button[data-primary-button], button.bg-primary):not(:disabled) {
   background: transparent; color: var(--brand); border: 1px solid var(--brand);
 }
-.desmo-shell[data-button="raised"] :is(button[data-primary], button.bg-primary):not(:disabled) {
+.desmo-shell[data-button="raised"] :is(button[data-primary], button[data-primary-button], button.bg-primary):not(:disabled) {
   box-shadow: 0 3px 0 color-mix(in srgb, var(--primary), black 35%);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
-.desmo-shell[data-button="raised"] :is(button[data-primary], button.bg-primary):active:not(:disabled) {
+.desmo-shell[data-button="raised"] :is(button[data-primary], button[data-primary-button], button.bg-primary):active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--primary), black 35%);
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { PALETTES } from "@/lib/appearance";
+import { useAppearance } from "./appearance-provider";
 import { useTheme } from "./theme-provider";
 import type { RowEvaluation } from "@/lib/answer-consistency";
 import { displayColor, MATH_OPTIONS, type DesmosCalculatorInstance } from "@/lib/desmos-engine";
@@ -93,6 +95,18 @@ export default function DesmosCalculator({
   const [expanded, setExpanded] = useState(false);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const { resolvedTheme } = useTheme();
+  const { preferences } = useAppearance();
+  const darkFilterId = "desmo-calculator-" + useId().replace(/:/g, "");
+  const palette = PALETTES[preferences.palette];
+  // Desmos exposes inversion rather than a custom dark palette. Map its white
+  // paper and black text to our actual surface/text colors, without touching
+  // the canvas, expressions, graph settings, or hidden verification engine.
+  const darkChannels = [0, 1, 2].map(channel => {
+    const offset = 1 + channel * 2;
+    const surface = parseInt(palette.dark[1].slice(offset, offset + 2), 16) / 255;
+    const text = parseInt(palette.dark[2].slice(offset, offset + 2), 16) / 255;
+    return { slope: surface - text, intercept: text };
+  });
   // Rows this component pulled after the visible calculator flagged them.
   const [blockedKey, setBlockedKey] = useState<string | null>(null);
   const apiKey = process.env.NEXT_PUBLIC_DESMOS_API_KEY?.trim();
@@ -228,7 +242,11 @@ export default function DesmosCalculator({
     calculator?.updateSettings?.({ invertedColors: dark });
     const rows = loaded.current;
     if (!calculator?.setExpression || !rows) return;
-    rows.ids.forEach((id, index) => calculator.setExpression!({ id, color: displayColor(rows.colors[index], dark) }));
+    const existingIds = new Set(calculator.getExpressions().map(row => row.id));
+    rows.ids.forEach((id, index) => {
+      // Recoloring a removed row would recreate it. Preserve student deletions.
+      if (existingIds.has(id)) calculator.setExpression!({ id, color: displayColor(rows.colors[index], dark) });
+    });
   }, [resolvedTheme, scriptReady]);
 
   useEffect(() => {
@@ -314,7 +332,16 @@ export default function DesmosCalculator({
   return (
     <>
     {expanded && <div className={styles.fullscreenBackdrop} aria-hidden="true" onClick={() => setExpanded(false)} />}
-    <div className={`${styles.shell} ${expanded ? styles.expanded : ""}`} data-testid="desmos-calculator">
+    <div className={`${styles.shell} ${expanded ? styles.expanded : ""}`} data-testid="desmos-calculator" style={{ "--desmos-dark-filter": `url("#${darkFilterId}")` } as CSSProperties}>
+      <svg width="0" height="0" className={styles.colorFilter} aria-hidden="true" focusable="false">
+        <defs><filter id={darkFilterId} colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="linear" slope={darkChannels[0].slope} intercept={darkChannels[0].intercept} />
+            <feFuncG type="linear" slope={darkChannels[1].slope} intercept={darkChannels[1].intercept} />
+            <feFuncB type="linear" slope={darkChannels[2].slope} intercept={darkChannels[2].intercept} />
+          </feComponentTransfer>
+        </filter></defs>
+      </svg>
       <div className={styles.graphHeader}>
         <div className={styles.graphControls}>
           <button type="button" className={styles.graphIconButton} title="Reset graph view" aria-label="Reset graph view" disabled={!scriptReady || !!unavailableMessage} onClick={() => calculatorRef.current?.setMathBounds(validBounds(bounds))}>

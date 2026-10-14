@@ -26,7 +26,8 @@ export type DesmosCalculatorInstance = {
 /**
  * Desmos's dark mode (invertedColors) inverts every color it draws, which
  * turns the Desmo cyan orange. The visible calculator pre-inverts its row
- * colors in dark mode so they render as the colors the light theme shows.
+ * colors in dark mode so their hues stay consistent when the workspace's
+ * softer dark color transfer replaces the API's full inversion.
  */
 export function displayColor(color: string, dark: boolean): string {
   const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];

@@ -290,7 +290,7 @@ function TutorComposer({ initialQuestion, onSubmit }: { initialQuestion: string;
       />
       <div className={styles.composerActions}>
         <span>Leave blank for an explanation of the highlighted text</span>
-        <button type="submit" className={styles.askButton}><TutorIcon /> Ask AI Tutor</button>
+        <button type="submit" className={styles.askButton} data-primary-button><TutorIcon /> Ask AI Tutor</button>
       </div>
     </form>
   );

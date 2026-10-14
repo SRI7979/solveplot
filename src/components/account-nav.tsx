@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronUp, LogOut, PanelLeftClose, PanelLeftOpen, Settings, LogIn } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 import { NEW_PROBLEM_EVENT } from "@/lib/workspace-events";
 import DesmoLogo from "./desmo-logo";
-import { AppearanceStudio, AppearanceThemeToggle } from "./appearance-studio";
+import { AppearanceStudio } from "./appearance-studio";
 import styles from "./account-nav.module.css";
 
 type View = "solve" | "history" | "tricks" | "settings";
@@ -132,7 +132,7 @@ function AccountMenu({ email, avatarUrl, name, active, placement }: { email?: st
             </svg>
           )}
         </span>
-        {placement === "sidebar" && <span className={styles.accountName} title={displayName}>{displayName}</span>}
+        {placement === "sidebar" && <><span className={styles.accountName} title={displayName}>{displayName}</span><ChevronUp size={14} className={styles.accountChevron} aria-hidden="true" /></>}
       </button>
       <div id={menuId} className={styles.menu} aria-label="Account options" hidden={!open}>
         {email ? (
@@ -141,10 +141,10 @@ function AccountMenu({ email, avatarUrl, name, active, placement }: { email?: st
               <strong>{displayName}</strong>
               <span title={email}>{email}</span>
             </div>
-            <Link href="/settings" aria-current={active === "settings" ? "page" : undefined} onClick={() => setOpen(false)}>Settings</Link>
-            <form action={signOut}><button type="submit">Sign out</button></form>
+            <Link href="/settings" aria-current={active === "settings" ? "page" : undefined} onClick={() => setOpen(false)}><Settings size={16} aria-hidden="true" />Settings</Link>
+            <form action={signOut}><button type="submit"><LogOut size={16} aria-hidden="true" />Sign out</button></form>
           </>
-        ) : <Link href="/login" onClick={() => setOpen(false)}>Sign in</Link>}
+        ) : <Link href="/login" onClick={() => setOpen(false)}><LogIn size={16} aria-hidden="true" />Sign in</Link>}
       </div>
     </div>
   );
@@ -196,7 +196,6 @@ export default function AccountNav({ email, avatarUrl, name, active }: { email?:
         <span>Workspace</span><span aria-hidden="true">/</span><strong>{title}</strong>
       </div>
       <div className={styles.headerActions}>
-        <AppearanceThemeToggle />
         <AppearanceStudio />
         <AccountMenu email={email} avatarUrl={avatarUrl} name={name} active={active} placement="header" />
       </div>
