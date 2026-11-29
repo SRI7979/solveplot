@@ -208,7 +208,7 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
           aria-expanded={mobileCalculator} aria-controls="checkpoint-calculator"><ScanLine size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
         <div id="checkpoint-calculator" className={base.calculatorContent}>
           <div className={base.calculatorBody}><CalculatorVerificationProvider>
-            <DesmosCalculator expressions={item.calculator.expressions} bounds={item.calculator.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} />
+            <DesmosCalculator expressions={item.calculator.expressions} bounds={item.calculator.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} variant="lesson" caption={item.calculator.caption} />
           </CalculatorVerificationProvider></div>
           {item.calculator.expressions.length === 0 && <div className={base.calculatorNotes}>
             <button type="button" className={"textControl " + base.clearCalculator} onClick={() => setRevision((value) => value + 1)}><RotateCcw size={14} />Clear calculator</button>

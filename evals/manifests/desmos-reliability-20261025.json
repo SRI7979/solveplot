@@ -1,0 +1,21 @@
+{
+  "name": "desmos-reliability-20261025",
+  "caseIds": [
+    "095",
+    "089",
+    "091",
+    "079",
+    "009",
+    "private/bedrock-homepage-77m",
+    "004",
+    "087"
+  ],
+  "notes": [
+    "Three fresh-cache repeats before and after, concurrency 2. Only 77m is a publicly accessible Bedrock case; individual question pages require sign-in. Others are user-approved or existing regression cases; no broad Bedrock reliability claim.",
+    "Final matched cohort includes two additional existing regressions (004 shared zero,087 parameter system), each with three baseline repeats from the preserved pre-change source. Baseline batches use identical configuration."
+  ],
+  "budget": {
+    "limitUsd": 5,
+    "ledger": "evals/results/solver-discovery-20261025-budget.json"
+  }
+}

@@ -1,6 +1,6 @@
-# Desmo's Product Philosophy
+# SolvePlot's Product Philosophy
 
-This is the north star for what Desmo is and how it must think. If a future
+This is the north star for what SolvePlot is and how it must think. If a future
 change (prompt, library, scoring, or UI) conflicts with this document, the
 change is wrong, not this document. Read this before editing
 `src/lib/solver-instructions.ts`, `src/content/desmos-tricks.md`, or
@@ -8,13 +8,13 @@ change is wrong, not this document. Read this before editing
 
 ## The core idea
 
-Desmo teaches **Desmos-first problem solving**, not traditional math with
+SolvePlot teaches **Desmos-first problem solving**, not traditional math with
 Desmos bolted on afterward. The product is an SAT Math tool whose job is to
 give students a large arsenal of reusable Desmos techniques so they can solve
 problems with as little manual math, algebra, arithmetic, formula
 memorization, and conceptual derivation as reasonably possible.
 
-The ideal Desmo user may be weak or average at traditional math but extremely
+The ideal SolvePlot user may be weak or average at traditional math but extremely
 good at recognizing Desmos patterns. Their thought process should become:
 
 > "This is an intersection trick." "This is a list-filter trick." "This is a
@@ -69,7 +69,7 @@ removes the most math wins; math itself comes last:
 
 This is the product's moat. A general chatbot solves the math first and uses
 Desmos only as a calculator for the formula it derived: the discriminant typed
-into a row, a substitution worked by hand. That is the **math way**. Desmo's
+into a row, a substitution worked by hand. That is the **math way**. SolvePlot's
 job is the **Desmos way**: come at the problem from an angle Desmos can handle,
 so Desmos removes the math and the student's skill is knowing Desmos.
 
@@ -90,7 +90,7 @@ must be found too. The human-verified **gold solutions**
 
 Avoid making students memorize specialized mathematical formulas whenever a
 clean Desmos method can replace them. Memorizing **Desmos patterns and
-tricks** is encouraged and expected — that is the skill Desmo exists to teach.
+tricks** is encouraged and expected — that is the skill SolvePlot exists to teach.
 The trade is deliberate: trade formula recall for pattern recognition.
 
 ## Generalizable methods over answer-choice-only hacks
@@ -129,7 +129,7 @@ to reach for, not a method of last resort to apologize for.
 
 ## Method choice
 
-For each problem Desmo lists every Desmos way that validly solves it and
+For each problem SolvePlot lists every Desmos way that validly solves it and
 **one** math way (up to six in all, never padded: validity is the filter), each
 named from a fixed vocabulary so the same technique always carries the same
 name, labeled "Desmos way" or "Math way", and labeled with its math load and a
@@ -138,17 +138,48 @@ both a Desmos way and a math way; a list with only one method is rare. Several
 algebra variants of the same idea teach nothing new, so only the simplest math
 way is kept. The student may switch to any listed technique.
 
-**The default is the cheapest Desmos way.** Desmos ways always rank ahead of
-math ways; a math way is the default only when no Desmos way passes, and then
-the model gets one call asking for the Desmos angle first. Among Desmos ways,
-the cost function decides: every hand derivation step costs 3, every
-memorized one-off fact costs 4, while calculator rows cost 1 and whitelisted
-Desmos primitives (graphing, sliders, lists, regression, restrictions,
-derivatives, statistics) cost nothing. A math way is a paper technique, or
-Desmos used as a calculator: rows that only do arithmetic on the question's
-numbers, or evaluate a formula the student recalls. Implementation: the vocabulary in
-`src/lib/technique-vocabulary.ts`, the weights and labels in
-`src/lib/method-scoring.ts`, selection in `src/lib/strategy-selection.ts`.
+**The existing solver follows the Weaponized Desmos philosophy.** The user
+confirmed on 2026-10-27 that there are no new mode controls. Do not silently
+replace this policy with total practical effort or fastest-paper ranking.
+
+Correctness and reliable calculator execution are mandatory. Among eligible
+native methods, selection is lexicographic (paper remains the fallback when
+no valid native method survives):
+
+1. Least student mathematical reasoning, measured by hand derivation and
+   mathematical facts the student must supply.
+2. Least manual algebra, including hidden construction of calculator rows.
+3. Useful mathematical work delegated to Desmos, rather than paper work
+   disguised as a calculator expression.
+4. Reproducibility and ease of following the setup.
+5. Typing, calculator rows and interactions as tie-breakers.
+
+A 3–4-row original-equation regression beats one row requiring a non-obvious
+substitution. A special input chosen to reveal a coefficient sum is mathematical
+work even when the model labels it function evaluation. An ordinary evaluation
+at an input given in the question is not. Copying givens, learning reusable
+Desmos syntax, and reading outputs are not manual algebra.
+
+The historical weighted total (rows + 3×derivation + 2×primitives + 4×facts +
+setup + iterations) remains a diagnostic. It cannot override the hierarchy.
+Do not reward ornamental regressions or more rows: a simple graph wins when it
+removes the same mathematical burden. Preserve valid distinct alternatives.
+Universal symbolic statements still require proof; one fitted example is not
+an acceptable substitute.
+
+For the user-approved coefficient-sum identity in evaluation case 101, the
+preferred method fits the original two sides, supplies a list of inputs, and
+reads a+b+c. Preserve the approved random(10) example; small deterministic lists
+are allowed when degree and identifiability justify them. Verify the full
+identity internally. The student does not expand or compare coefficients.
+This approved case is a regression fixture, not evidence of unseen discovery.
+
+Explanations present the idea, exact Desmos entries and their purposes, then
+where to read the result. Internal verification algebra must not become required
+student work. Never claim actual engine verification without engine evidence.
+
+Implementation: `src/lib/method-scoring.ts`, `src/lib/strategy-selection.ts`,
+`src/lib/solver-instructions.ts`, and the full curated strategy library.
 
 ## How the product enforces this
 
@@ -177,7 +208,7 @@ numbers, or evaluate a formula the student recalls. Implementation: the vocabula
 - Nothing that errors in Desmos is ever shown. Before any row reaches the
   student, the exact batch the calculator would receive runs in a hidden
   Desmos instance; a technique with any erroring row is dropped and the next
-  one by cost takes its place. When every technique errors, the model gets
+  eligible one by the same hierarchy takes its place. When every technique errors, the model gets
   one retry with the Desmos errors attached, and after that the answer is an
   honest failure, not broken rows. Badges discriminate: the default carries
   only "Recommended", and every other badge names one strict leader.
@@ -216,5 +247,20 @@ Also ask:
 > "Is there a more Desmos-native, reusable, lower-math-burden way to solve
 > this?"
 
-That second question is the main standard Desmo is held to. Correctness is
+That second question is the main standard SolvePlot is held to. Correctness is
 necessary but not sufficient.
+
+## Context-sensitive workflow comparison
+
+No technique family has a permanent rank above another. After mathematical
+validity, student derivation and setup come first; compare the remaining
+workflow using actual rows, adjustments, graph readings, and typing. A direct
+readout can beat a slider search, while a simple slider can beat a fit that
+requires invented formulas. Numeric rung metadata is descriptive, not a
+selection rule. Keep valid, useful alternatives already generated.
+
+For an invariant target, internally prove constancy before accepting a single
+fitted solution as sufficient. Preserve an original-equation level-set slider
+when it encodes the same conditions, but charge adjustment and visual reading.
+An answer-dependent slider opens at a non-answer starting value. Its target
+state is for hidden checking, not an independent student discovery.

@@ -156,7 +156,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
       <aside ref={calculator} id="lesson-calculator-panel" className={styles.calculator} data-mobile-open={mobileCalculator} aria-label="Lesson calculator">
         <button type="button" className={styles.mobileCalculatorToggle} disabled={!hydrated} onClick={() => setMobileCalculator((open) => !open)} aria-expanded={mobileCalculator} aria-controls="lesson-calculator"><ScanLine size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
         <div id="lesson-calculator" className={styles.calculatorContent}>
-          <div className={styles.calculatorBody}><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} /></CalculatorVerificationProvider></div>
+          <div className={styles.calculatorBody}><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} variant="lesson" caption={slide.calculator.caption} /></CalculatorVerificationProvider></div>
           {setup.expressions.length === 0 && <div className={styles.calculatorNotes}>
             <button type="button" className={`textControl ${styles.clearCalculator}`} onClick={() => setRevision((value) => value + 1)}><RotateCcw size={14} />Clear calculator</button>
           </div>}

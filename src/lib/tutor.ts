@@ -296,6 +296,8 @@ export type TutorCallDeps = {
   client: OpenAI;
   tier: ServiceTierState;
   diagnosticId: string;
+  /** Verified signed-in account for AI Observability attribution. */
+  userId?: string;
   meter?: Meter;
   signal?: AbortSignal;
   /** Epoch ms by which the call must have finished (the route's limit minus a margin). */
@@ -324,11 +326,16 @@ export async function callTutorModel(deps: TutorCallDeps, body: Record<string, u
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const signal = deps.signal ? AbortSignal.any([deps.signal, controller.signal]) : controller.signal;
-  const send = (serviceTier: typeof tier) =>
-    deps.client.responses.create(
-      { ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming), ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}) },
-      { signal },
-    );
+  const send = (serviceTier: typeof tier) => {
+    const request = {
+      ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming),
+      ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}),
+      posthogProperties: { $ai_session_id: `desmo-process-${process.pid}` },
+      posthogTraceId: deps.diagnosticId,
+      ...(deps.userId ? { posthogDistinctId: deps.userId } : {}),
+    };
+    return deps.client.responses.create(request as OpenAI.Responses.ResponseCreateParamsNonStreaming, { signal });
+  };
   let response: OpenAI.Responses.Response;
   try {
     try {

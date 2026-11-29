@@ -179,6 +179,13 @@
   --press-depth: 2px;
 }
 
+/* Keep the original face and travel. A darker underside separates the raised
+   base from the dark canvas without adding a highlight to the button face. */
+html[data-theme="dark"] .solveplot-shell[data-palette]
+  :is(.outlinedControl, .secondaryButton, .primaryButton, .copyButton, .pointButton, .wsNewProblem)::before {
+  filter: brightness(0.72);
+}
+
 /* Selected markers positioned over a choice are outside its padding flow. */
 .solveplot-shell[data-palette] .appearanceTreatmentChoice > svg {
   translate: 0 var(--press-travel);

@@ -28,3 +28,4 @@ evals/private/
 # Reliability runs contain the local Bedrock sample; keep raw transcripts local.
 evals/results/reliability-*.json
 .vercel
+.env.local

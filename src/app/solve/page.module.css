@@ -9,7 +9,7 @@
   --ease-ui: 140ms ease;
   display: flex;
   height: 100dvh;
-  min-height: 460px;
+  min-height: 0;
   padding-left: var(--workspace-sidebar-width);
   overflow: hidden;
   flex-direction: column;
@@ -24,6 +24,9 @@
   display: contents;
 }
 .main {
+  /* Keep absolute children, including screen-reader status text, inside
+     the workspace scrollport when responsive panels stop being sticky. */
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -504,7 +507,6 @@
   .shell,
   .shell:has([data-sidebar-collapsed="true"]) {
     padding-left: 0;
-    min-height: 400px;
   }
   .mobilePanels {
     display: flex;

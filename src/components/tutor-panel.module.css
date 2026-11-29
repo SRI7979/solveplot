@@ -1,171 +1,176 @@
 .panel {
-  margin: var(--space-4) 0;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  position: relative;
+  min-width: 0;
+  margin: 24px 0 8px;
+  padding: 24px;
+  border: 1px solid var(--border-accent);
+  border-radius: 24px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 7%);
+  scroll-margin: 24px;
+}
+.panel[data-selection="row"]::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: 76px;
+  width: 16px;
+  height: 16px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-accent);
+  border-left: 1px solid var(--border-accent);
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 .heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 12px;
+  margin-bottom: 16px;
 }
 .heading h3 {
   margin: 0;
-  color: var(--foreground);
-  font-size: var(--text-base);
+  color: var(--accent-ink);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.heading h3:focus {
-  outline: none;
-}
-.about {
-  width: fit-content;
-  max-width: 100%;
-  margin: var(--space-3) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-xs);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.panel p {
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.panel p.about {
-  margin-top: var(--space-3);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.panel h4 {
-  margin: var(--space-4) 0 0;
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-.exampleRow {
-  margin-top: var(--space-2);
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-4);
-}
-.panel .actions p {
-  margin: 0;
-}
-.panel .error {
-  color: var(--danger);
-}
-
-.composer {
+.heading h3:focus { outline: none; }
+.closeButton {
   display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-.composer label {
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-.composer label span {
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 400;
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
 }
+.closeButton:hover { background: var(--surface); color: var(--foreground); }
+.panel p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.panel .meaning { margin: 0; color: var(--foreground); font-size: 16px; line-height: 1.75; }
+.panel .exampleLabel { margin-top: 18px; font-size: 13px; }
+.exampleRow {
+  min-width: 0;
+  margin-top: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 18px;
+  line-height: 1.8;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.explanation { margin-top: 16px; }
+.explanation summary, .practiceDisclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 38px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.explanation summary::-webkit-details-marker, .practiceDisclosure summary::-webkit-details-marker { display: none; }
+.explanation summary:hover, .practiceDisclosure summary:hover { color: var(--foreground); }
+.explanation summary svg, .practiceDisclosure summary svg:last-child { transition: rotate 160ms; }
+.explanation[open] summary svg, .practiceDisclosure[open] summary svg:last-child { rotate: 180deg; }
+.actions, .actionButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.actions { margin-top: 16px; }
+.panel .error { color: var(--danger); }
+.composer { display: grid; gap: 8px; margin-top: 18px; }
+.inputBubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 28px;
+  background: var(--surface);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.inputBubble:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .composer textarea {
   display: block;
+  flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: 76px;
-  padding: var(--space-3);
-  resize: vertical;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  transition:
-    border-color var(--ease-ui),
-    background var(--ease-ui);
-}
-.composer textarea:hover {
-  border-color: var(--accent);
-}
-.composer textarea:focus-visible {
-  border-color: var(--accent);
-  background: var(--surface-raised);
-}
-.composer textarea::placeholder {
-  color: var(--subtle);
-}
-.composerActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-}
-.composerActions > span {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-.askButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
   min-height: 42px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--accent-hover);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: #082f43;
-  font-size: var(--text-xs);
-  font-weight: 750;
-  white-space: nowrap;
-  transition:
-    background var(--ease-ui),
-    transform var(--ease-ui);
-}
-.askButton:hover {
-  background: var(--accent-hover);
-}
-.askButton:active {
-  transform: translateY(1px);
-}
-.actionButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.anotherButton {
-  margin-top: var(--space-3);
-  padding: var(--space-2) 0;
+  max-height: 144px;
+  padding: 9px 0;
+  margin: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--accent-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-align: left;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 24px;
+  resize: none;
+  scrollbar-width: thin;
 }
-.anotherButton:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.composer textarea:focus { outline: none; box-shadow: none; }
+.composer textarea::placeholder { color: var(--subtle); }
+.sendButton {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--foreground);
+  color: var(--surface-raised);
+  cursor: pointer;
+  transition: opacity 150ms, transform 150ms;
+}
+.sendButton:hover:not(:disabled) { opacity: .82; }
+.sendButton:active:not(:disabled) { transform: scale(.94); }
+.sendButton:disabled { opacity: .35; cursor: default; }
+.sendButton:focus-visible, .closeButton:focus-visible,
+.exampleRow:focus-visible, .explanation summary:focus-visible, .practiceDisclosure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.panel .composerHelp { margin: 0 8px; font-size: 11px; line-height: 1.5; }
+.practice {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.practice h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--foreground); }
+.practiceDisclosure { margin-top: 12px; border-top: 1px solid var(--border-subtle); padding-top: 8px; }
+@media (max-width: 480px) {
+  .panel { border-radius: 20px; }
+  .closeButton { width: 40px; height: 40px; }
+  .panel .meaning { font-size: 15px; }
+  .composer textarea { font-size: 16px; }
+  .inputBubble { padding-left: 14px; }
+  .practice { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sendButton, .inputBubble, .closeButton, .explanation summary svg, .practiceDisclosure summary svg { transition: none; }
 }
 
 button.selectionButton {
@@ -181,15 +186,6 @@ button.selectionButton {
   color: var(--accent-ink);
   box-shadow: var(--shadow-float);
   white-space: nowrap;
-}
-.panel {
-  scroll-margin: 20px;
-  box-shadow: none;
-  border-width: 2px;
-  border-radius: 16px;
-}
-.askButton {
-  color: var(--primary-foreground);
 }
 @media (prefers-reduced-motion: no-preference) {
   .panel {
@@ -272,14 +268,7 @@ button.selectionButton:focus-visible,
 
 @media (max-width: 480px) {
   .panel {
-    padding: var(--space-3);
-  }
-  .composerActions > span {
-    flex-basis: 100%;
-  }
-  .askButton {
-    width: 100%;
-    min-height: 44px;
+    padding: 18px 16px;
   }
   button.selectionButton {
     min-height: 44px;

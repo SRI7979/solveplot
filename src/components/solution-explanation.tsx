@@ -91,6 +91,9 @@ export default function SolutionExplanation({
   }, [gate, onCalculatorError, payload.key]);
   const liveTutor = useTutor(tutorSource ?? null);
   const tutor = tutorController ?? liveTutor;
+  const tutorRow = tutor.view.status !== "idle" && tutor.view.ask.selection.kind === "row" &&
+    gate.status === "clean" && tutor.view.ask.selection.row <= solution.expressions.length
+      ? tutor.view.ask.selection.row : null;
   const renderedSaveControl =
     gate.status === "error"
       ? null
@@ -230,7 +233,7 @@ export default function SolutionExplanation({
           <MathText>{check.message}</MathText>
         </p>
       )}
-      {tutor.openAt === "top" && <TutorPanel tutor={tutor} />}
+      {tutor.openAt === "top" && tutorRow === null && <TutorPanel tutor={tutor} />}
       {/* The idea is this technique's own, from its explanation: never the
           problem-level structure line, which reads the same for every technique. */}
       {pending ? (
@@ -464,6 +467,7 @@ export default function SolutionExplanation({
                 ) : pending ? (
                   <span className={styles.purposeShimmer} aria-hidden="true" />
                 ) : null}
+                {tutorRow === index + 1 && <TutorPanel tutor={tutor} />}
               </li>
             ))}
           </ol>

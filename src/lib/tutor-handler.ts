@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { classifyOpenAIError } from "@/lib/openai-errors";
+import { createPostHogOpenAI } from "@/lib/posthog-openai";
+import { flushPostHog } from "@/lib/posthog-server";
+import { logTutorRequest } from "@/lib/posthog-logs";
 import type { SolveCache } from "@/lib/solve-cache";
 import { ModelTimeoutError, RefusalError, type ServiceTierState } from "@/lib/solve-pipeline";
 import type { Solution } from "@/lib/solver-schema";
@@ -217,9 +220,10 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       await meter.authorizeTutor((dependencies.tutorLimit ?? tutorQuestionsPerDay)());
       const response = await callTutorModel(
         {
-          client: new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 0 }),
+          client: createPostHogOpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 0 }),
           tier,
           diagnosticId,
+          userId: auth.user.id,
           meter,
           signal: request.signal,
           deadline: startedAt + dependencies.maxDurationSeconds * 1000 - DEADLINE_MARGIN_MS,
@@ -242,16 +246,18 @@ export function createTutorHandler(dependencies: TutorDependencies) {
         costUsd: meter.costUsd(),
         durationMs: Date.now() - startedAt,
       });
+      logTutorRequest({ outcome: "completed", duration_ms: Date.now() - startedAt });
       return Response.json(answer, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       if (error instanceof TutorCapError) {
         telemetry.event("cap_hit", { userId, solveId: diagnosticId, call: "tutor", limit: error.limit, resetsAt: error.resetsAt });
       } else if (!(error instanceof SpendCeilingError)) {
         telemetry.error(error, { userId, solveId: diagnosticId, cacheKey: meter?.cacheKey() ?? null, techniqueId, call: "tutor", stage: "tutor", reason: failureKind(error) });
+        logTutorRequest({ outcome: "failed", stage: "tutor", reason: failureKind(error), duration_ms: Date.now() - startedAt });
       }
       return tutorErrorFor(error);
     } finally {
-      await telemetry.flush();
+      await Promise.all([telemetry.flush(), flushPostHog()]);
     }
   };
 }

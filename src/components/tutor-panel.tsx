@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { ArrowUp, ChevronDown, Lightbulb, X } from "lucide-react";
 import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
 import PracticeActions from "@/components/practice-actions";
@@ -171,7 +172,8 @@ export function useTutor(source: TutorSource | null): Tutor {
   }
 
   function submit(question: string) {
-    if (view.status !== "draft") return;
+    if (view.status === "idle" || view.status === "loading") return;
+    if (view.status === "ready" && !question.trim()) return;
     send({ ...view.ask, question: question.trim() || null });
   }
 
@@ -465,17 +467,31 @@ function Loading({ label }: { label: string }) {
   );
 }
 
+function fitQuestionField(input: HTMLTextAreaElement) {
+  input.style.height = "auto";
+  input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
+}
+
 function TutorComposer({
   initialQuestion,
+  context,
+  followUp = false,
+  disabled = false,
+  autoFocus = false,
   onSubmit,
 }: {
   initialQuestion: string;
+  context: "line" | "text";
+  followUp?: boolean;
+  disabled?: boolean;
+  autoFocus?: boolean;
   onSubmit: (question: string) => void;
 }) {
   const [question, setQuestion] = useState(initialQuestion);
   const input = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   useEffect(() => {
+    if (!autoFocus) return;
     input.current?.focus({ preventScroll: true });
     input.current?.closest("[data-tutor-panel]")?.scrollIntoView({
       block: "nearest",
@@ -483,34 +499,56 @@ function TutorComposer({
         ? "instant"
         : "smooth",
     });
+  }, [autoFocus]);
+  useEffect(() => {
+    if (input.current) fitQuestionField(input.current);
+  }, [question]);
+  useEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    let width = field.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (field.clientWidth === width) return;
+      width = field.clientWidth;
+      fitQuestionField(field);
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
   }, []);
   return (
     <form
       className={styles.composer}
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(question);
+        if (!disabled && (!followUp || question.trim())) onSubmit(question);
       }}
     >
-      <label htmlFor={inputId}>
-        Add a question <span>(optional)</span>
+      <label className={shared.srOnly} htmlFor={inputId}>
+        {followUp ? `Ask another question about this ${context}` : `Ask about this ${context}`}
       </label>
+      <div className={styles.inputBubble}>
       <textarea
-        className="appField"
         ref={input}
         id={inputId}
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        disabled={disabled}
         maxLength={500}
-        rows={2}
-        placeholder="What would you like to understand?"
+        rows={1}
+        aria-describedby={!followUp ? `${inputId}-help` : undefined}
+        placeholder={followUp ? "Ask a follow-up…" : "Ask a question…"}
       />
-      <div className={styles.composerActions}>
-        <span>Leave blank for an explanation of the highlighted text</span>
-        <button type="submit" className={`${styles.askButton} primaryButton`} data-motion="tutor">
-          <TutorIcon /> Ask AI Tutor
+        <button type="submit" className={styles.sendButton} disabled={disabled || (followUp && !question.trim())} aria-label={question.trim() ? "Send question" : followUp ? "Send question" : `Explain this ${context}`}>
+          <ArrowUp size={21} strokeWidth={2.5} />
         </button>
       </div>
+      {!followUp && <p id={`${inputId}-help`} className={styles.composerHelp}>Add a question, or send for an explanation</p>}
     </form>
   );
 }
@@ -525,7 +563,7 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
   useEffect(() => {
     if (!ask || view.status === "draft") return;
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    heading.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [ask, view.status]);
   if (view.status === "idle") return null;
   return (
@@ -533,30 +571,32 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
       className={styles.panel}
       aria-labelledby={titleId}
       data-tutor-panel
+      data-selection={view.ask.selection.kind}
       data-testid="tutor-panel"
+      onKeyDown={(event) => {
+        // A practice dialog owns Escape while it is open.
+        if (event.target instanceof Element && event.target.closest("dialog")) return;
+        if (event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+          event.stopPropagation();
+          tutor.close();
+        }
+      }}
     >
       <div className={styles.heading}>
         <h3 id={titleId} ref={heading} tabIndex={-1}>
-          {view.status === "ready" ? view.answer.title : "Ask AI Tutor"}
+          About {view.ask.selection.kind === "row" ? `calculator line ${view.ask.selection.row}` : view.ask.label}
         </h3>
         <button
           type="button"
-          className={`${shared.copyButton} secondaryButton`}
+          className={styles.closeButton}
           onClick={tutor.close}
           aria-label="Close the tutor"
         >
-          Close
+          <X size={21} />
         </button>
       </div>
-      <p className={styles.about}>About {view.ask.label}</p>
-      <div aria-live="polite">
-        {view.status === "draft" ? (
-          <TutorComposer
-            key={`${view.ask.selection.kind}:${view.ask.selection.kind === "text" ? view.ask.selection.text : view.ask.selection.row}`}
-            initialQuestion={view.ask.question ?? ""}
-            onSubmit={tutor.submit}
-          />
-        ) : view.status === "loading" ? (
+      <div className={styles.response} aria-live="polite" aria-busy={view.status === "loading"}>
+        {view.status === "draft" ? null : view.status === "loading" ? (
           <Loading label="The tutor is writing an answer…" />
         ) : view.status === "error" ? (
           <div className={styles.actions}>
@@ -582,44 +622,48 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
           </div>
         ) : (
           <>
-            <p>
+            <p className={styles.meaning}>
               <MathText>{view.answer.meaning}</MathText>
-            </p>
-            <h4>Why it’s used here</h4>
-            <p>
-              <MathText>{view.answer.whyHere}</MathText>
             </p>
             {view.answer.example && (
               <>
-                <h4>Example</h4>
-                <p>
+                <p className={styles.exampleLabel}>
                   <MathText>{view.answer.example.description}</MathText>
                 </p>
                 {view.answer.example.rows.map((row, index) => (
                   <div
                     key={index}
-                    className={`${shared.equation} ${styles.exampleRow}`}
+                    className={styles.exampleRow}
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`Example expression ${index + 1}`}
                   >
                     <MathExpression latex={row} />
                   </div>
                 ))}
               </>
             )}
+            <details className={styles.explanation}>
+              <summary>Why this step <ChevronDown size={15} /></summary>
+              <p><MathText>{view.answer.whyHere}</MathText></p>
+            </details>
             {tutor.source ? (
-              <PracticeActions source={tutor.source} techniqueName={null} />
+              <PracticeActions source={tutor.source} techniqueName={null} compact />
             ) : (
               <PracticeSection practice={view.practice} onRequest={tutor.requestPractice} />
             )}
-            <button
-              type="button"
-              className={`${styles.anotherButton} textControl`}
-              onClick={() => tutor.edit()}
-            >
-              Ask another question about this text
-            </button>
           </>
         )}
       </div>
+      <TutorComposer
+        key={`${view.status}:${view.ask.question ?? ""}:${view.ask.selection.kind === "text" ? view.ask.selection.text : view.ask.selection.row}`}
+        initialQuestion={view.status === "ready" ? "" : view.ask.question ?? ""}
+        context={view.ask.selection.kind === "row" ? "line" : "text"}
+        followUp={view.status === "ready"}
+        disabled={view.status === "loading"}
+        autoFocus={view.status === "draft"}
+        onSubmit={tutor.submit}
+      />
     </section>
   );
 }
@@ -646,10 +690,10 @@ function PracticeSection({
   }
   if (practice.status === "loading")
     return (
-      <>
+      <div className={styles.practice}>
         <h4>Practice problem</h4>
         <Loading label="Writing a practice problem…" />
-      </>
+      </div>
     );
   if (practice.status === "error") {
     return (
@@ -668,19 +712,19 @@ function PracticeSection({
     );
   }
   return (
-    <div data-testid="tutor-practice">
+    <div className={styles.practice} data-testid="tutor-practice">
       <h4>Practice problem</h4>
       <p>
         <MathText>{practice.problem}</MathText>
       </p>
-      <details className={shared.transcription}>
-        <summary className="disclosureControl">Show hint</summary>
+      <details className={styles.practiceDisclosure}>
+        <summary><Lightbulb size={16} /> Hint <ChevronDown size={15} /></summary>
         <p>
           <MathText>{practice.hint}</MathText>
         </p>
       </details>
-      <details className={shared.transcription}>
-        <summary className="disclosureControl">Show answer</summary>
+      <details className={styles.practiceDisclosure}>
+        <summary>Answer <ChevronDown size={15} /></summary>
         <p>
           <MathText>{practice.answer}</MathText>
         </p>

@@ -5,13 +5,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { routeSolveCache } from "@/lib/solve-cache";
 import { createSupabaseUsageStore } from "@/lib/spend";
 import { routeTelemetry } from "@/lib/route-telemetry";
+import { after } from "next/server";
+
 import { createTutorHandler } from "@/lib/tutor-handler";
+import { flushPostHogLogs } from "@/lib/posthog-logs";
 
 export const runtime = "nodejs";
 // One tutor call, aborted at TUTOR_TIMEOUT_MS (default 25 s) or this limit minus 3 s.
 export const maxDuration = 40;
 
-export const POST = createTutorHandler({
+const handlePost = createTutorHandler({
   getCurrentUser: async () => {
     if (!getSupabaseConfig()) throw new Error("Supabase is not configured");
     return getCurrentUser();
@@ -23,3 +26,9 @@ export const POST = createTutorHandler({
   maxDurationSeconds: maxDuration,
   telemetry: routeTelemetry,
 });
+
+export async function POST(request: Request) {
+  const response = await handlePost(request);
+  after(flushPostHogLogs);
+  return response;
+}

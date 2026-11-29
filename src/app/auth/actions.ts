@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
 import { googleAuthorizationUrl } from "@/lib/google-oauth";
+import { captureAccountCreated } from "@/lib/posthog-server";
 import { getSiteOrigin, getSupabaseConfig } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,6 +61,9 @@ export async function authenticate(_previous: AuthState, form: FormData): Promis
       });
       if (error?.status === 429) return { error: "Too many requests. Wait a minute and try again." };
       if (error) return { error: "We could not create your account. Try a stronger password or sign in if you already have an account." };
+      if (data.user?.id && (data.user.identities?.length ?? 0) > 0) {
+        await captureAccountCreated(data.user.id);
+      }
       if (!data.session) return { message: "Check your email to confirm your account. If you already have an account, sign in instead." };
     } else if (mode === "signin" && email.success) {
       const { error } = await client.auth.signInWithPassword({ email: email.data, password: password as string });
