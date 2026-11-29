@@ -1,20 +1,54 @@
+/* The wall of math tiles is rendered once at 3840x2160 (scripts/login-background)
+   and covers the page at any size; the scrim below only settles its edges. */
 .entry {
+  position: relative;
+  isolation: isolate;
   color: var(--foreground);
-  background: var(--raised);
+  background: #06070a url("/login/backdrop-dark.webp") 50% 50% / cover no-repeat;
   font-family: var(--font-sans);
 }
+:global(html[data-theme="light"]) .entry {
+  background-color: #d9dfe6;
+  background-image: url("/login/backdrop-light.webp");
+}
+.entry::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 46%, transparent 38%, rgb(3 4 6 / 0.62) 100%),
+    rgb(4 5 7 / 0.4);
+}
+:global(html[data-theme="light"]) .entry::before {
+  background:
+    radial-gradient(120% 95% at 50% 46%, transparent 40%, rgb(196 205 218 / 0.7) 100%),
+    rgb(240 243 248 / 0.4);
+}
 .page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-height: 100dvh;
-  padding: 48px 20px 64px;
+  padding: 40px 20px 7vh;
 }
 .card {
   width: min(100%, 440px);
-  margin: auto;
+  margin: 0 auto;
   padding: 32px;
-  border: 2px solid var(--control-border);
+  border: 2px solid color-mix(in srgb, var(--control-border) 85%, transparent);
   border-bottom-width: 4px;
   border-radius: 22px;
-  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
+}
+:global(html[data-theme="light"]) .card {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  box-shadow: 0 24px 64px rgb(40 58 88 / 0.2);
 }
 .card h1 {
   margin: 0 0 8px;
@@ -165,7 +199,7 @@
 }
 @media (max-width: 480px) {
   .page {
-    padding: 28px 16px 40px;
+    padding: 28px 16px 32px;
   }
   .card {
     padding: 24px;

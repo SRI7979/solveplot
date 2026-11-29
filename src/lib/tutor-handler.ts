@@ -36,6 +36,8 @@ export type TutorDependencies = {
   getCurrentUser: CurrentUser;
   getCache: () => SolveCache;
   getProblem: GetProblem;
+  /** Authenticated bank questions are resolved from the prewritten server catalog. */
+  getBankContext?: (questionId: string) => Promise<TutorContext | null>;
   /** Where the tutor call's usage and cost is recorded, and the spend ceiling is checked. */
   getUsage: () => UsageStore;
   limits?: () => Limits;
@@ -93,9 +95,13 @@ async function signedIn(getCurrentUser: CurrentUser): Promise<{ user: { id: stri
 async function resolveContext(
   source: TutorSource,
   userId: string,
-  dependencies: Pick<TutorDependencies, "getCache" | "getProblem">,
+  dependencies: Pick<TutorDependencies, "getCache" | "getProblem" | "getBankContext">,
 ): Promise<{ context: TutorContext | null; failure: Response | null }> {
   try {
+    if (source.kind === "bank") {
+      const context = await dependencies.getBankContext?.(source.questionId) ?? null;
+      return { context, failure: context ? null : errorResponse("That practice question was not found.", 404) };
+    }
     if (source.kind === "solve") {
       const context = await contextFromSolve(dependencies.getCache(), source.cacheKey, source.methodId);
       return { context, failure: context ? null : errorResponse("That method is not available for this problem. Solve it again.", 404) };
@@ -190,6 +196,7 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       const body = tutorRequestSchema.safeParse(await request.json().catch(() => null));
       if (!body.success) return errorResponse("Highlight part of this solution to ask about.", 400);
       const { source, selection, practice, question } = body.data;
+      if (source.kind === "bank" && practice) return errorResponse("Choose another prewritten question from the question bank.", 400);
       const resolved = await resolveContext(source, auth.user.id, dependencies);
       if (!resolved.context) return resolved.failure!;
       const context = resolved.context;

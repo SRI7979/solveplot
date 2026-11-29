@@ -28,6 +28,12 @@ function getEngine(): Promise<PreflightEngine> {
   return engine;
 }
 
+/** Prepare the same validator while discovery runs. This grants no verdict;
+ * errors are retried by the ordinary gate instead of causing a paid re-solve. */
+export function preparePreflight(): Promise<void> {
+  return getEngine().then(() => undefined, () => undefined);
+}
+
 /** The memoized verdict for a batch, if one is already known. */
 export function knownVerdict(key: string): PreflightVerdict | undefined {
   return settled.get(key);

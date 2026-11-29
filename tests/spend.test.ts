@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { costUsd, MODEL_RATES, rateFor, timeoutEstimate, usageFrom } from "../src/lib/model-pricing";
+
+test("comparison models use verified exact-name Fast rates including reasoning output", () => {
+  const usage = { inputTokens: 262, cachedTokens: 0, outputTokens: 395, reasoningTokens: 197, totalTokens: 657 };
+  assert.equal(costUsd(usage, rateFor("gpt-6.1-terra", "fast").rate), 0.004474);
+  assert.equal(rateFor("gpt-6-sol", "priority").rate.cachedInput, 0.4);
+  assert.equal(rateFor("gpt-6-sol", "fast").rate.output, 20);
+  assert.equal(rateFor("gpt-6-terra", "priority").known, false);
+});
 import { createMemoryUsageStore, createMeter, DailyCapError, limitsFromEnv, SpendCeilingError, UsageUnavailableError } from "../src/lib/spend";
 
 test("regression test 3 (math): cost = uncached input + cached input + output (reasoning included), at the tier OpenAI billed", () => {

@@ -92,14 +92,14 @@ export function quadraticRootFormPlan(question: string): {
     supportsChoices: true, discard: ['parameter-regression', 'slider-condition', 'graph-raw', 'graph-both-sides', 'intercept-read'],
     structure: 'Graph both roots and fit the two conjugate radical forms together, determining both integer parameters.',
     explanation: {
-      why: `Graph the printed quadratic and click both x-intercepts. Match the plus form to the larger root and the minus form to the smaller root in one bracket regression. The two matches determine both ${u} and ${v} without manually finding either coefficient. The copied roots are approximate, so the fit gives values near ${u}=${exactU} and ${v}=${exactV}. The question requires integers; row 4 rounds each fitted parameter before adding.`,
-      handMath: 'Copy both clicked root coordinates in matching order. Read the nearby integers; the last row performs the rounding and addition.',
-      readAnswer: `Click both x-intercepts of row 1: approximately ${upper} and ${lower}. Row 2 fits ${u}≈${exactU} and ${v}≈${exactV}. Row 3 shows the approximate sum. Row 4 gives ${u}+${v}=${answer} after rounding each fitted integer parameter.`,
+      why: `Each place where the printed curve crosses the x-axis gives a number that makes the equation equal zero. Match the plus form to the larger number and the minus form to the smaller one, so Desmos can find both ${u} and ${v}. The copied numbers are rounded, so the fit gives values close to ${u}=${exactU} and ${v}=${exactV}. The question requires integers, meaning numbers with no fraction or decimal part, so the last row rounds each value before adding them.`,
+      handMath: 'Click both places where the curve crosses the x-axis and copy the larger x-value first. The last row rounds the numbers Desmos finds and adds them for you.',
+      readAnswer: `Click both x-axis crossings of row 1: about ${upper} and ${lower}. Row 2 finds ${u}≈${exactU} and ${v}≈${exactV}. Row 3 shows their approximate total. Row 4 rounds each number and gives ${u}+${v}=${answer}.`,
       steps: [], purposes: [
-        `Graphs the equation as printed. Copy both x-intercepts: approximately ${upper} and ${lower}.`,
-        `Fits both conjugate forms to the two copied roots together. Leave ${u} and ${v} undefined so Desmos fits them; do not add fixed-value sliders.`,
-        `Displays the approximate fitted ${u}+${v}; small decimal tails come from the copied roots.`,
-        'Rounds each fitted integer parameter, as required by the question, then adds them. This is explicit rounding of an approximate fit, not an integer-constrained regression.',
+        `Graph the equation to see where the curve crosses the x-axis. Each crossing makes the expression equal zero, so click both and copy their x-values: about ${upper} and ${lower}.`,
+        `Match the plus form to the larger x-value and the minus form to the smaller one. The ~ tells Desmos to adjust ${u} and ${v} until both matches work, giving the two numbers the question asks about. Leave ${u} and ${v} without fixed values instead of adding sliders.`,
+        `Add the two numbers Desmos found to see the approximate total ${u}+${v}. It may have extra decimal digits because the x-values you copied were rounded.`,
+        'Round each number Desmos found to the nearest integer, meaning a number with no fraction or decimal part, then add them. The question requires integers, and this row does the rounding; the fit itself did not force integer values.',
       ],
     },
   };

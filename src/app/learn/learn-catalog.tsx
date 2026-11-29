@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Flag, GraduationCap, Play, RotateCcw, Search, Target, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, CircleCheck, Flag, Play, RotateCcw, Search, Target, X } from "lucide-react";
+import { GraphIcon, MathIcon } from "@/components/product-icons";
 import { LEARN_PATHS, LESSONS, getLessonHref, type LearnPathId } from "@/lib/learn-catalog";
 import { checkpointHref, getLearningUnits } from "@/lib/learning-path";
 import { useGuestAuth } from "@/components/guest-auth-provider";
@@ -77,7 +78,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
     <div className={styles.toolbar}>
       <div className={styles.paths} role="tablist" aria-label="Learning paths">
         {LEARN_PATHS.map((item, index) => {
-          const Icon = item.id === "desmos" ? ChartNoAxesCombined : GraduationCap;
+          const Icon = item.id === "desmos" ? GraphIcon : MathIcon;
           return <button key={item.id} type="button" role="tab" id={`learn-tab-${item.id}`} disabled={!hydrated} aria-selected={pathId === item.id} aria-controls="learn-catalog-panel" tabIndex={pathId === item.id ? 0 : -1} ref={(element) => { pathButtons.current[index] = element; }} onClick={() => selectPath(item.id)} onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
             event.preventDefault();
@@ -92,7 +93,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
     <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
       {!search && <>
         <section className={styles.overview} aria-label={`${path.title} progress`}>
-          <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <GraduationCap size={24} /> : <ChartNoAxesCombined size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
+          <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
           <dl className={styles.stats}>
             <div><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
             <div><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>

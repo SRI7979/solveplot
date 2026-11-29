@@ -4,7 +4,7 @@ import { BRAND } from "./brand";
 /** Search and share URLs use the public brand domain, never a preview host or auth callback origin. */
 export const SITE_ORIGIN = `https://${BRAND.domain}`;
 export const SITE_TITLE = "SolvePlot | Free SAT Math Solver with Desmos Steps";
-export const SITE_DESCRIPTION = "Solve SAT math with Desmos-first methods and step-by-step explanations. Upload a question, compare calculator and algebra approaches, and practise for free.";
+export const SITE_DESCRIPTION = "Solve SAT math with Desmos-first methods and step-by-step explanations. Upload a question, compare calculator and algebra approaches, and practice for free.";
 const image = {
   url: "/images/solveplot-share-v2.png",
   width: 1200,

@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { ArrowUp, X } from "lucide-react";
+import { SolvePlotTutorIcon } from "@/components/product-icons";
 import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
 import PracticeActions from "@/components/practice-actions";
@@ -80,7 +82,7 @@ export type Tutor = {
   source?: TutorSource;
   enabled: boolean;
   view: TutorView;
-  openAt: "top" | null;
+  openAt: "top" | number | null;
   open(selection: TutorSelection, label: string): void;
   submit(question: string): void;
   retry(): void;
@@ -171,7 +173,7 @@ export function useTutor(source: TutorSource | null): Tutor {
   }
 
   function submit(question: string) {
-    if (view.status !== "draft") return;
+    if (view.status !== "draft" && view.status !== "ready") return;
     send({ ...view.ask, question: question.trim() || null });
   }
 
@@ -247,7 +249,7 @@ export function useTutor(source: TutorSource | null): Tutor {
     if (target?.isConnected) target.focus({ preventScroll: true });
   }
 
-  const openAt = view.status === "idle" ? null : "top";
+  const openAt = view.status === "idle" ? null : view.ask.selection.kind === "row" ? view.ask.selection.row : "top";
   return {
     source: source ?? undefined,
     enabled: source !== null,
@@ -434,22 +436,7 @@ export function SelectionAskTutor({
 }
 
 export function TutorIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="17"
-      height="17"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M3 17c5 0 4-10 9-10s4 10 9 10M3 12h18"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <SolvePlotTutorIcon size={17} />;
 }
 
 function Loading({ label }: { label: string }) {
@@ -515,6 +502,33 @@ function TutorComposer({
   );
 }
 
+function FollowUpComposer({ onSubmit, isRow }: { onSubmit: (question: string) => void; isRow: boolean }) {
+  const [question, setQuestion] = useState("");
+  const id = useId();
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = question.trim();
+    if (text) onSubmit(text);
+  };
+  return (
+    <form className={styles.followUp} onSubmit={submit}>
+      <label className={shared.srOnly} htmlFor={id}>Ask another question</label>
+      <textarea id={id} rows={1} maxLength={500} value={question}
+        onChange={event => setQuestion(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        placeholder={isRow ? "Ask another question about this line…" : "Ask another question about this text…"} />
+      <button type="submit" className={styles.sendButton} disabled={!question.trim()} aria-label="Send question">
+        <ArrowUp size={19} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}
+
 /** The tutor's question and answer, inline in the solution card. */
 export function TutorPanel({ tutor }: { tutor: Tutor }) {
   const { view } = tutor;
@@ -533,22 +547,23 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
       className={styles.panel}
       aria-labelledby={titleId}
       data-tutor-panel
+      data-tutor-anchor={view.ask.selection.kind}
       data-testid="tutor-panel"
     >
       <div className={styles.heading}>
         <h3 id={titleId} ref={heading} tabIndex={-1}>
-          {view.status === "ready" ? view.answer.title : "Ask AI Tutor"}
+          {view.ask.selection.kind === "row" ? `About calculator line ${view.ask.selection.row}` : view.status === "ready" ? view.answer.title : "Ask AI Tutor"}
         </h3>
         <button
           type="button"
-          className={`${shared.copyButton} secondaryButton`}
+          className={styles.closeButton}
           onClick={tutor.close}
           aria-label="Close the tutor"
         >
-          Close
+          <X size={19} aria-hidden="true" />
         </button>
       </div>
-      <p className={styles.about}>About {view.ask.label}</p>
+      {view.ask.selection.kind === "text" && <p className={styles.about}>About {view.ask.label}</p>}
       <div aria-live="polite">
         {view.status === "draft" ? (
           <TutorComposer
@@ -605,18 +620,12 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
                 ))}
               </>
             )}
-            {tutor.source ? (
-              <PracticeActions source={tutor.source} techniqueName={null} />
+            {tutor.source?.kind === "bank" ? null : tutor.source ? (
+              <PracticeActions source={tutor.source} techniqueName={null} compact />
             ) : (
               <PracticeSection practice={view.practice} onRequest={tutor.requestPractice} />
             )}
-            <button
-              type="button"
-              className={`${styles.anotherButton} textControl`}
-              onClick={() => tutor.edit()}
-            >
-              Ask another question about this text
-            </button>
+            <FollowUpComposer onSubmit={tutor.submit} isRow={view.ask.selection.kind === "row"} />
           </>
         )}
       </div>

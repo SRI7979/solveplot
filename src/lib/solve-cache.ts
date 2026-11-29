@@ -4,6 +4,7 @@ import { z } from "zod";
 import { answerChoiceSchema, MAX_EXPRESSIONS, type AnswerChoice } from "./solver-schema";
 import { methodSchema, type Method } from "./strategy-selection";
 import { TECHNIQUE_IDS } from "./technique-vocabulary";
+import { unwrapMathDelimiters } from "./math-delimiters";
 
 /**
  * Determinism cache: the same problem returns the same methods, the same order,
@@ -30,7 +31,7 @@ function sha256(text: string): string {
  * the same string. Content (digits, letters, operators, punctuation) is kept.
  */
 export function normalizeProblemText(text: string): string {
-  return text
+  return unwrapMathDelimiters(text)
     .replace(/²/g, "^2")
     .replace(/³/g, "^3")
     .normalize("NFKC")

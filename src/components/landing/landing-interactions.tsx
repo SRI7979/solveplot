@@ -1,0 +1,166 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent, type KeyboardEvent } from "react";
+
+export function LandingMobileMenu() {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menu.current?.contains(event.target) && menu.current) menu.current.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+  return <details ref={menu} className="mobile-menu" onToggle={(event) => setOpen(event.currentTarget.open)}
+    onKeyDown={(event) => {
+      if (event.key === "Escape" && menu.current?.open) {
+        event.preventDefault();
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    }} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget) && menu.current) menu.current.open = false;
+    }}>
+    <summary aria-label={open ? "Close menu" : "Open menu"} aria-controls="landing-mobile-links">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={open ? "M6 6l12 12M6 18 18 6" : "M4 7h16M4 12h16M4 17h16"} /></svg>
+    </summary>
+    <div className="mobile-menu-panel" id="landing-mobile-links" onClick={(event) => {
+      if (event.target instanceof Element && event.target.closest("a") && menu.current) menu.current.open = false;
+    }}>
+      <div className="mobile-menu-group"><span>Explore SolvePlot</span><a href="#solver">Solver</a><a href="#learn">Learn</a><a href="#question-bank">Question bank</a><a href="#tutor">AI Tutor</a></div>
+      <div className="mobile-menu-group"><span>Resources</span><a href="#guides">Guides</a><a href="#faq">FAQ</a><Link href="/updates" prefetch={false}>Updates</Link><a href="#history">History &amp; Saved tricks</a></div>
+      <Link className="mobile-menu-login" href="/login" prefetch={false}>Log in</Link>
+    </div>
+  </details>;
+}
+
+/** Native disclosure keeps ordinary links accessible by keyboard and touch. */
+export function LandingResources() {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && menu.current && !menu.current.contains(event.target)) menu.current.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+  return <details ref={menu} className="resources-menu" onKeyDown={event => {
+    if (event.key === "Escape" && menu.current?.open) {
+      event.preventDefault(); menu.current.open = false;
+      menu.current.querySelector("summary")?.focus();
+    }
+  }} onBlur={event => {
+    if (menu.current && !event.currentTarget.contains(event.relatedTarget)) menu.current.open = false;
+  }}>
+    <summary>Resources <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></summary>
+    <div className="resources-panel" onClick={event => {
+      if (event.target instanceof Element && event.target.closest("a") && menu.current) menu.current.open = false;
+    }}>
+      <a href="#guides">Guides<span>Worked SAT examples</span></a>
+      <a href="#faq">FAQ<span>How SolvePlot works</span></a>
+      <Link href="/updates" prefetch={false}>Updates<span>What’s new</span></Link>
+      <a href="#history">History &amp; Saved tricks<span>Review your methods</span></a>
+    </div>
+  </details>;
+}
+
+type VideoKind = "solver" | "desmos" | "sat";
+const recordings: Record<VideoKind, { desktop: string; phone: string; label: string }> = {
+  solver: { desktop: "auto-solve-desktop", phone: "auto-solve-phone", label: "SolvePlot solving an SAT question, filling Desmos and explaining the solution" },
+  desmos: { desktop: "learn-desmos-desktop", phone: "learn-desmos-phone", label: "The Desmos skills learning path in SolvePlot" },
+  sat: { desktop: "learn-sat-desktop", phone: "learn-sat-phone", label: "The SAT math learning path in SolvePlot" },
+};
+
+/** Attach only the chosen recording near the viewport. A poster is enough until
+ * then, and for reduced motion. No video source is included in server HTML. */
+export function LandingVideo({ kind }: { kind: VideoKind }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const phone = matchMedia("(max-width: 600px)");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let near = false;
+    const update = () => {
+      const recording = recordings[kind][phone.matches ? "phone" : "desktop"];
+      const source = `/landing/video/${recording}.webm`;
+
+      if (!near || reduced.matches) {
+        video.pause();
+        if (reduced.matches && video.hasAttribute("src")) {
+          video.removeAttribute("src");
+          video.load();
+        }
+        return;
+      }
+      if (video.getAttribute("src") !== source) {
+        video.src = source;
+        video.load();
+      }
+      video.play().catch(() => { /* Browsers may decline autoplay; retain the poster. */ });
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      update();
+    }, { rootMargin: "250px 0px" });
+    observer.observe(video);
+    phone.addEventListener("change", update);
+    reduced.addEventListener("change", update);
+    update();
+    return () => {
+      observer.disconnect();
+      phone.removeEventListener("change", update);
+      reduced.removeEventListener("change", update);
+      video.pause();
+    };
+  }, [kind]);
+  return <div className={`demo-media ${kind === "solver" ? "solver-demo" : "learn-demo"}`}>
+    <picture>
+      <source media="(max-width: 600px)" srcSet={`/landing/video/${recordings[kind].phone}-poster.webp`} />
+      <img src={`/landing/video/${recordings[kind].desktop}-poster.webp`} width={kind === "solver" ? 3600 : 1120} height={kind === "solver" ? 2250 : 1216} alt="" loading="lazy" decoding="async" />
+    </picture>
+    <video ref={ref} className="demo-video"
+    width={kind === "solver" ? 3600 : 1120} height={kind === "solver" ? 2250 : 1216}
+    autoPlay muted loop playsInline preload="none" tabIndex={-1}
+    onLoadedData={event => { event.currentTarget.dataset.ready = "true"; }}
+    onEmptied={event => { delete event.currentTarget.dataset.ready; }}
+    disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback"
+    aria-label={recordings[kind].label} />
+  </div>;
+}
+
+export function LandingMediaGuard({ children, className }: { children: ReactNode; className: string }) {
+  const guard = (event: SyntheticEvent) => {
+    if (event.target instanceof Element && event.target.closest(".shot-frame, .shot-card, .video-frame")) event.preventDefault();
+  };
+  return <div className={className} id="top" data-landing-mock onContextMenu={guard} onDragStart={guard} onDoubleClick={guard}>{children}</div>;
+}
+
+export function LearnPaths({ desmosTopics, satTopics, children }: { desmosTopics: ReactNode; satTopics: ReactNode; children: ReactNode }) {
+  const [path, setPath] = useState<"desmos" | "sat">("desmos");
+  const tabs = useRef<HTMLDivElement>(null);
+  const chooseByKey = (event: KeyboardEvent) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? "desmos" : event.key === "End" ? "sat" : path === "desmos" ? "sat" : "desmos";
+    setPath(next);
+    tabs.current?.querySelector<HTMLButtonElement>(`#landing-tab-${next}`)?.focus();
+  };
+  return <>
+    <div ref={tabs} className="tabs" role="tablist" aria-label="Learning path" onKeyDown={chooseByKey}>
+      <button type="button" className={`tab ${path === "desmos" ? "on" : ""}`} id="landing-tab-desmos" role="tab" aria-selected={path === "desmos"} aria-controls="landing-panel-desmos" tabIndex={path === "desmos" ? 0 : -1} onClick={() => setPath("desmos")}><svg className="trace" viewBox="0 0 160 50" aria-hidden="true"><path pathLength="1" d="M-4 34 C 14 10, 34 10, 52 26 S 90 42, 108 26 S 146 10, 164 26" /></svg>Desmos skills</button>
+      <button type="button" className={`tab ${path === "sat" ? "on" : ""}`} id="landing-tab-sat" role="tab" aria-selected={path === "sat"} aria-controls="landing-panel-sat" tabIndex={path === "sat" ? 0 : -1} onClick={() => setPath("sat")}><svg className="trace" viewBox="0 0 130 50" aria-hidden="true"><path pathLength="1" d="M14 -2 Q 65 84 116 -2" /></svg>SAT math</button>
+    </div>
+    <div className="learn-panel">
+      <div id="landing-panel-desmos" role="tabpanel" aria-labelledby="landing-tab-desmos" hidden={path !== "desmos"} tabIndex={0}>{desmosTopics}</div>
+      <div id="landing-panel-sat" role="tabpanel" aria-labelledby="landing-tab-sat" hidden={path !== "sat"} tabIndex={0}>{satTopics}</div>
+      <div className="learn-preview"><div className="video-frame learn-video">
+        <LandingVideo kind={path} />
+      </div></div>
+    </div>
+    {children}
+    <div className="center"><Link className="btn btn-green" href={path === "sat" ? "/learn?path=sat" : "/learn"} prefetch={false}>Start learning <span className="fly" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span></Link></div>
+  </>;
+}

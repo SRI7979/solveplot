@@ -4,8 +4,10 @@
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  /* Only the vertical padding is offset. A negative inline margin makes a
+     shrink-to-fit parent (the answer card) a hair too narrow, so the formula wraps. */
   padding: 0.12em 0.04em;
-  margin: -0.12em -0.04em;
+  margin: -0.12em 0;
   vertical-align: middle;
   scrollbar-width: none;
   scrollbar-color: #b6cad5 transparent;

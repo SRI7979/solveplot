@@ -8,6 +8,15 @@
 export type Rate = { input: number; cachedInput: number; output: number };
 
 export const MODEL_RATES: Record<string, { default: Rate; priority?: Rate }> = {
+  // Official model pages checked 2026-11-01 for the compact diagnostic.
+  "gpt-6-sol": {
+    default: { input: 2, cachedInput: 0.2, output: 10 },
+    priority: { input: 4, cachedInput: 0.4, output: 20 },
+  },
+  "gpt-6.1-terra": {
+    default: { input: 1, cachedInput: 0.05, output: 5 },
+    priority: { input: 2, cachedInput: 0.1, output: 10 },
+  },
   // Official model/pricing pages checked 2026-10-26. Diagnostic only; not a solver default.
   "gpt-6.1-sol": {
     default: { input: 2, cachedInput: 0.1, output: 10 },

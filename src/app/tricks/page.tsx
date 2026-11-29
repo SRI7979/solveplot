@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Bookmark, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { SavedIcon } from "@/components/product-icons";
 import { getCurrentUser } from "@/lib/auth";
 import { GuestSignInButton } from "@/components/guest-auth-provider";
 import { listTricks } from "@/lib/saved-tricks";
@@ -54,7 +55,7 @@ export default async function TricksPage() {
         <header className={styles.heading}>
           <div className={styles.title}>
             <span className={styles.pageIcon}>
-              <Bookmark size={24} />
+              <SavedIcon size={24} />
             </span>
             <div>
               <h1>Saved tricks</h1>
@@ -67,7 +68,7 @@ export default async function TricksPage() {
         </header>
         {!user ? (
           <div className={styles.empty}>
-            <Bookmark size={28} aria-hidden="true" />
+            <SavedIcon size={28} aria-hidden="true" />
             <h2>No saved tricks</h2>
             <p>Sign in to save methods from your solutions</p>
             <GuestSignInButton next="/tricks" reason="save" />

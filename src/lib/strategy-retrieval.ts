@@ -1,16 +1,21 @@
 import { constrainedPolynomial } from "./constrained-polynomial";
+import { hasGraphChoiceCue } from "./fixed-graph-comparison";
+import { hasRepeatedPowerCue } from "./representation-discovery";
+import { hasOffsetPointsCue } from "./relative-positions";
+import { unwrapMathDelimiters } from "./math-delimiters";
 import type { GoldSolution } from "./gold-solutions";
 import type { AnswerChoice } from "./solver-schema";
 import { hasKnownRootCue, hasSimilarityCue } from "./geometry-grounding";
 import { isTechniqueId, TECHNIQUE_ANNOTATION, type TechniqueId } from "./technique-vocabulary";
 
 /** Bump when trigger recipes or hint generation change, even if library text does not. */
-export const RETRIEVAL_VERSION = "structure-shortlist-v4-student-math";
+export const RETRIEVAL_VERSION = "structure-shortlist-v11-choice-graphs";
 
 /** Prompt-only discovery aid. Retrieval never certifies an answer or selects a winner. */
-export const SHORTCUT_CHALLENGE_INSTRUCTIONS = `Before returning candidates, challenge the first workable method: can an original equation, graph feature, identity fit, shared zero, invariant, or choice list remove student algebra? Compare genuinely different representations internally. Compare each complete workflow: original-entry setup, hidden derivation, manual adjustments, visual interpretation, and direct readout. Do not rank families in a fixed order or count an answer-seeded slider as automatic discovery. Return 2–4 useful, distinct methods when available, not every vocabulary variation of the same setup; keep the reliable method requiring the least student mathematical reasoning and the optional simplest paper alternative. Do not pad. A fifth or sixth method is appropriate only when it teaches a materially different useful approach. Retain all correctness checks: a fitted branch, a few samples, or rounded residuals alone do not prove a universal claim. Do not report your internal exploration as extra explanation.
+export const SHORTCUT_CHALLENGE_INSTRUCTIONS = `Before returning candidates, challenge the first workable method: can an original equation, graph feature, identity fit, shared zero, invariant, or choice list remove student algebra? Compare genuinely different representations internally. Compare each complete workflow: original-entry setup, hidden derivation, manual adjustments, visual interpretation, and direct readout. Do not rank families in a fixed order or count an answer-seeded slider as automatic discovery. Return 2–4 useful, distinct methods when available, not every vocabulary variation of the same setup; keep the reliable method requiring the least student mathematical reasoning and the optional simplest paper alternative. Do not pad. A fifth or sixth method is appropriate only when it teaches a materially different useful approach. Retain all correctness checks: a fitted branch, a few samples, or rounded residuals alone do not prove a universal claim. Ask whether unknown offsets or positions can be removed by re-anchoring at 0 and keeping only distances, and whether a fitted letter reuses a question letter for a different quantity (rename it). Do not report your internal exploration as extra explanation.
 For polynomial identities with unknown coefficients, compare fitting the ORIGINAL sides over distinct inputs with choosing a special value to reveal the requested coefficient combination. The special-value insight is student math even if it saves rows. Prefer the original identity fit when it removes that insight; verify degree, identifiability, and the full original identity internally. A data list and final readout are useful work, not padding.
 For constraints plus a target expression, compare fitting the ORIGINAL constraints and evaluating the ORIGINAL target against manually isolating a variable, substituting it repeatedly, or expanding. Prove the target is constant across the entire allowed solution space before using an underdetermined fit; RMSE=0 or a few samples cannot establish invariance. Count the algebra required to construct rows, not just the number of rows. Do not ask the student to derive an identity used internally for verification.
+Before building substituted expressions, consider whether the student can copy givens directly, reuse clicked graph points as data columns, or fit the unchanged model. Two distinct points determine an affine line; two arbitrary samples do not prove a nonlinear identity. Compare the work of constructing the representation, not a fixed ordering of techniques.
 For a geometry diagram, preserve explicit point connections, point order, angle markings, and given lengths in the transcription; distinguish these from deductions. Before building a coordinate construction, investigate whether justified triangle similarity gives corresponding-side proportions that a scalar regression can solve (strategies 61/73). Establish the vertex correspondence first. Do not infer right angles or a circle from an unmarked crossing, or equal lengths/angles from visual appearance. For known roots and unknown polynomial coefficients, investigate bracketed zero-output constraints on the original polynomial; check identifiability and all stated domains before accepting a fitted value.`;
 
 export type IndexedStrategy = {
@@ -53,6 +58,10 @@ function safeguards(techniques: readonly TechniqueId[], number: number) {
   if (number === 78) {
     prerequisites.push(ROOT_PREREQUISITES);
     counterexamples.push(ROOT_COUNTEREXAMPLE);
+  }
+  if (techniques.includes("answer-choice-list")) {
+    prerequisites.push("For parameter-dependent proposed solutions, prove the residual's zero/nonzero pattern over the entire allowed parameter domain before choosing a convenient sample. Keep statement positions distinct from answer-choice labels.");
+    counterexamples.push("A residual that is zero at one parameter value may be nonzero elsewhere. A list of I/II/III is not a list of A/B/C/D answer choices.");
   }
   return { prerequisites, counterexamples };
 }
@@ -97,6 +106,31 @@ type Recipe = { id: string; strategies: readonly number[]; matches: (question: s
 // IDs point to curated methods, never to benchmark cases, coefficient values, or answers.
 const RECIPES: readonly Recipe[] = [
   {
+    id: "compare-choice-graphs", strategies: [63, 2, 8, 5, 1, 13, 20], hypothesis: true,
+    matches: hasGraphChoiceCue,
+    guidance: "Search hypothesis: the answer choices themselves may be calculator inputs. Compare graphing the original relation and each printed choice unchanged with algebra or choice-list testing. Fixed equations need no slider, regression, or coefficient rearrangement. For a system, compare each choice with the original, not with the other choices: intersecting, parallel distinct, and coincident are different outcomes. Retain every label and sign; identify the relevant row pair in the visual readout. Internally verify the condition and all distractors; no intersection in the visible window alone is not proof. Explain toggling individual graphs to distinguish overlap. For nonlinear graphs, check domains and all intersections; do not apply line-only reasoning. Do not force graphs for a purely verbal model-interpretation question.",
+  },
+  {
+    id: "repeated-power-representation", strategies: [9, 19, 75, 73, 65, 22], hypothesis: true,
+    matches: hasRepeatedPowerCue,
+    guidance: "Search hypothesis only: repeated powers may make this a lower-degree polynomial in one placeholder. Check EVERY term and all conditions before replacing that repeated expression. Compare the reduced graph's features, the original factor/form fit, and a justified finite search. A factor identity may use negative placeholder roots even when the original even power is nonnegative; an equation asking for real original-variable solutions must keep the transformed domain and map back. Rational roots need reduced integer factors and an exact minimality check when integers are required. Do not pretend a clicked decimal is ab, or that one continuous fit proves an integer minimum. Complete the root-to-factor bridge instead of stopping at graph roots. Try the factor structure printed in the question as a fit, with integer-step or fixed coefficients only when justified. Give an attainable positive-integer witness and exclude smaller products exactly; do not require student coefficient matching. Account for the transformation and root-to-factor interpretation; keep a list if it automates more student work.",
+  },
+  {
+    id: "function-conditions-boundary", strategies: [73,79,61,17,9,12], hypothesis: true,
+    matches: q => /\b(?:coefficients?|constants?)\b/i.test(q) && /\b(?:asymptote|intercept|tangen(?:t|cy)|slope)\b/i.test(q) && /\b(?:greatest|least|maximum|minimum)\b/i.test(q),
+    guidance: "Search hypothesis only: combine original function conditions in one bracket regression. For optimization, independently prove whether an equality boundary attains the global extremum; check strict inequalities, excluded points, uncanceled poles, and all other conditions. Normalize a coefficient only if it preserves the target and feasible conditions. Then let Desmos fit the remaining parameters and evaluate the unchanged target. Count deriving a ratio-coordinate graph as student algebra even if it has only one row. A fitted example or an arbitrary boundary is not an extremum proof.",
+  },
+  {
+    id: "symbolic-offset-points", strategies: [80, 14, 30, 61, 73, 17], hypothesis: true,
+    matches: hasOffsetPointsCue,
+    guidance: "Search hypothesis only: several printed positions share one unknown offset (k, k plus a number). A quantity that depends only on the distances between those positions does not need the offset, so compare re-anchoring the first position at 0 and keeping the printed distances (a table, a fit, a vertical line) with solving for the offset or packing symbolic coordinates into one regression. This applies only when the offset appears nowhere else, the shape is a line (or another form unchanged by sliding sideways), and the question does not ask for the offset or an absolute position such as the origin or an axis crossing. Name each fitted letter so it differs from every letter in the question.",
+  },
+  {
+    id: "proposed-solutions", strategies: [21, 20, 56, 57, 3, 4], hypothesis: true,
+    matches: q => /\bwhich\b[\s\S]*\bsolutions?\b/i.test(q) && /=/.test(q) && /\bI[.)]/.test(q) && /\bII[.)]/.test(q),
+    guidance: "Compare one list of the printed proposed values in the ORIGINAL left-minus-right expression with separate candidate graphs or repeated substitutions. Zero entries identify statements, whose combination must map to the transcribed answer choice. For an unknown parameter, first prove the zero pattern over its entire permitted domain; one convenient sample does not prove it. Keep a graph when it gives an easier complete workflow. Do not make the student simplify residuals or factor the equation used for the internal proof.",
+  },
+  {
     id: "similarity-proportions", strategies: [61, 73, 79, 3, 4, 17], hypothesis: true,
     matches: hasSimilarityCue,
     guidance: "Search hypothesis: similar triangles -> corresponding sides -> a proportion -> a scalar regression. First establish similarity from the stated angle markings, collinearity, parallel lines, or other givens. Name the vertex correspondence in order; then keep corresponding lengths in the same order on both sides of the proportion. Fit the requested positive length directly instead of cross-multiplying by hand or reconstructing every point. Equal-looking angles alone do not prove similarity. A crossing is not a right angle; intersecting segments do not imply a circle or a chord theorem. If correspondence is genuinely unreadable, identify the missing fact. Never invent it. Use a non-coordinate fitted variable, not bare x or y.",
@@ -106,9 +140,18 @@ const RECIPES: readonly Recipe[] = [
     matches: hasKnownRootCue,
     guidance: "Search hypothesis: known roots supply zero-output constraints on the ORIGINAL polynomial. Compare a bracket regression of those conditions with factoring. Count independent constraints and free coefficients: two roots alone do not identify three coefficients. Encode any integer/bound conditions and justify a requested minimum over the entire allowed domain; do not call an arbitrary fitted branch unique or prove a minimum by a few slider trials.",
   },
+  {
+    id: "graph-roots-relationship", strategies: [9, 78, 61, 73], hypothesis: true,
+    matches: q => /\broots?\b/i.test(q) && /\b(?:product|sum|relationship)\b/i.test(q),
+    guidance: "Search hypothesis: graph the ORIGINAL polynomial, click the needed roots, name their coordinates, then fit the unknown directly in the supplied root relationship. Compare this complete workflow with formula construction; extra copied rows can avoid student algebra. Convenient parameter values require proof that the requested quantity is constant over the allowed domain, legal sample values, and readable real roots. Verify copied coordinate precision and exactness independently; approximate root clicks do not prove an exact fraction. Explain each root's source and what the fit adjusts. Do not silently factor or rearrange the relation.",
+  },
   { id: "polynomial-identity", strategies: [59, 60, 72, 73, 61, 74], matches: q => /\b(?:identity|equivalent|true for (?:all|every)|for (?:all|every) (?:real )?(?:numbers?|values|x)|infinitely many solutions)\b/i.test(q) && !/\b(?:sin|cos|tan|periodic)\b/i.test(q) },
   { id: "radical-root-form", strategies: [78, 61, 73, 9, 3, 17], matches: q => /\b(?:root|solution|zero)s?\b/i.test(q) && /(?:written|in the form|of the form)/i.test(q) && /(?:sqrt|\\sqrt|√)/.test(q) },
-  { id: "factor-shared-zero", strategies: [75, 72, 59, 65, 57, 22, 9], matches: q => /\b(?:is|as|has) a factor(?: of)?\b|\bfactors of\b/i.test(q) },
+  {
+    id: "factor-shared-zero", strategies: [75, 9, 72, 59, 65, 57, 22], hypothesis: true,
+    matches: q => /\b(?:is|as|has) a factor(?: of)?\b|\bfactors (?:of|in|are)\b|\bfactorization\b/i.test(q),
+    guidance: "Search hypothesis: factors share zeros with the polynomial. Compare graph roots with the original factor form and a justified integer search. Before constructing a Cartesian search, check whether graph features or a lower-dimensional representation expose the same information with less preparation. An automatically evaluated coefficient identity still requires student derivation if it was not given. Do not penalize the number of candidates alone: large copied lists can be easier than interpreting roots. Prove minimum/maximum and integer feasibility separately from finding one fitted factorization.",
+  },
   { id: "solution-count", strategies: [57, 76, 61, 8, 13, 73, 79], matches: q => /\b(?:no solutions?|exactly one (?:real )?(?:solution|point)|parallel|tangent)\b/i.test(q) },
   { id: "simultaneous-equations", strategies: [79, 61, 73, 5, 1, 2], matches: q => (q.match(/=/g)?.length ?? 0) >= 2 && /\b(?:system|equations|solution|constants)\b/i.test(q) },
   { id: "invariant-target", strategies: [79, 73, 61, 59, 60, 74], matches: q => /\b(?:invariant|regardless|same value|every solution|fixed value)\b/i.test(q) },
@@ -148,7 +191,7 @@ export type StrategyRetrieval = {
 };
 
 export function retrieveStrategies(index: StrategyRetrievalIndex, question: string, choices: readonly AnswerChoice[] | null = null): StrategyRetrieval {
-  const normalized = question.replace(/[−–]/g, "-");
+  const normalized = unwrapMathDelimiters(question).replace(/[−–]/g, "-");
   const recipes = RECIPES.filter(recipe => recipe.matches(normalized));
   const query = keywords(`${normalized} ${choices?.map(choice => choice.text).join(" ") ?? ""}`);
   const scores = index.strategies.map(strategy => ({
@@ -183,7 +226,10 @@ export function retrieveStrategies(index: StrategyRetrievalIndex, question: stri
   ].join("\n");
   return {
     strategyIds, techniques, structures, confidence, fallback, focusHint,
-    focusedLibrary: fallback ? index.fullLibrary : [index.preamble, ...selected.map(strategy => strategy.body), index.footer].filter(Boolean).join("\n\n"),
+    focusedLibrary: fallback ? index.fullLibrary : [index.preamble,
+      "COMPLETE STRATEGY CATALOG (the detailed shortlist is not an exclusion list):\n" + index.strategies.map(strategy =>
+        `${strategy.number}. ${strategy.title} [${strategy.techniques.join(", ")}]\n${[...strategy.triggers, ...strategy.prerequisites, ...strategy.counterexamples].join(" ")}`).join("\n"),
+      ...selected.map(strategy => strategy.body), index.footer].filter(Boolean).join("\n\n"),
     selectedGoldPrompt: formatGold(fallback ? index.goldSolutions : relevantGold),
   };
 }

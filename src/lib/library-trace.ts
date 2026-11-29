@@ -24,6 +24,8 @@ import {
   type MethodSelection,
 } from "./strategy-selection";
 import { getTechnique, isTechniqueId, TECHNIQUE_ANNOTATION, type TechniqueId } from "./technique-vocabulary";
+import { hasOffsetPointsCue } from "./relative-positions";
+import { hasGraphChoiceCue } from "./fixed-graph-comparison";
 
 export type LibraryStrategy = { number: number; title: string; techniques: TechniqueId[] };
 
@@ -66,6 +68,7 @@ const SINGLE_LETTER = /(?:^|[^a-z])[a-z](?:[^a-z]|$)/i;
  * detector would bury real library misses.
  */
 export const STRUCTURE_DETECTORS: readonly Detector[] = [
+  { id: "compare-choice-graphs", techniques: ["graph-each-choice", "count-intersections", "graph-both-sides"], test: hasGraphChoiceCue },
   { id: "similarity-proportions", techniques: ["parameter-regression", "bracket-regression", "story-system"], test: hasSimilarityCue },
   { id: "known-roots-coefficients", techniques: ["bracket-regression", "parameter-regression"], test: hasKnownRootCue },
   {
@@ -124,6 +127,13 @@ export const STRUCTURE_DETECTORS: readonly Detector[] = [
       const system = parseLinearSystem(question);
       return system !== null && needsSystemRegression(system);
     },
+  },
+  {
+    // (k, 13) and (k + 7, -15): positions that share one unknown offset depend only on
+    // their distances, so a table anchored at 0 replaces solving for k (strategy 80).
+    id: "symbolic-offset-points",
+    techniques: ["linear-regression"],
+    test: hasOffsetPointsCue,
   },
   {
     // Not on a "which equation represents" question: translating the words is the task there.

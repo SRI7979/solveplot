@@ -201,6 +201,13 @@ test("the engine waits for every row, ignores a stale analysis of the previous b
   const engine = createPreflightEngine(desmos, doc, { quietMs: 15, timeoutMs: 300 });
   const batch = calculatorPayload(CORRECTED_ROWS.map((latex) => ({ latex, slider: null })), null);
 
+  const invalidTable = await engine.check({ key: "invalid-table", items: [{
+    id: "table", type: "table", latex: "x_{1}=[0,1]", color: "#169ed5",
+    columns: [{ id: "x", latex: "x_{1}", values: ["0", "1"], color: "#169ed5" },
+      { id: "y", latex: "y_{1}", values: ["unknown(", "2"], color: "#169ed5" }],
+  }] });
+  assert.equal(invalidTable.status, "error", "a clean table container cannot hide an invalid cell");
+
   // Row 2's readout settles after the fit: a first update has it erroring, the last is clean.
   emissions = [
     { delay: 1, next: (ids) => ({ [ids[0]]: { isError: false }, [ids[1]]: { isError: true, errorMessage: "k is not defined" } }) },
@@ -269,7 +276,7 @@ test("regression test 7: a problem with one genuine technique gets one candidate
   assert.equal(eligible(selection.methods).length, 1);
   assert.deepEqual(selection.methods[0].badges, ["Recommended"]);
   assert.match(CANDIDATE_INSTRUCTIONS, /A problem with only one way is rare; claim it only\s+after checking the library/);
-  assert.match(CANDIDATE_INSTRUCTIONS, /Still forbidden: inventing a technique that does not solve the problem in\s+order to pad the list/);
+  assert.match(CANDIDATE_INSTRUCTIONS, /Validity is mandatory; compare student prerequisites before calculator\s+effort, never technique-rung order\. Do not pad/);
 });
 
 test("regression test 8: the shape's row count is the number of rows the calculator inserts", async () => {

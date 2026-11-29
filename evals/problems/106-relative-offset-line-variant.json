@@ -1,0 +1,49 @@
+{
+  "group": "hard",
+  "domain": "Algebra",
+  "choices": null,
+  "routing": {
+    "representation": false,
+    "condition": null,
+    "integerParameters": [],
+    "continuousInterval": false,
+    "integerFactorExtremum": false
+  },
+  "source": "original",
+  "topic": "Line through positions from an unknown offset, changed numbers",
+  "problem": "The table gives the coordinates of two points on a line in the xy-plane: (t, 8) and (t − 6, −10). The line also passes through (t + 4, s), where t and s are constants. What is the value of s?",
+  "correctAnswer": "20",
+  "expectedResultType": "intersection",
+  "gold": [
+    "linear-regression"
+  ],
+  "acceptable": [
+    "bracket-regression"
+  ],
+  "bad": [
+    {
+      "technique": "direct-arithmetic",
+      "why": "Computing the slope and substituting by hand is the math way."
+    }
+  ],
+  "goldRows": [
+    "x_{1}=[0,-6]",
+    "y_{1}=[8,-10]",
+    "y_{1}\\sim mx_{1}+h",
+    "x=4"
+  ],
+  "burden": {
+    "gold": {
+      "manualMath": 0,
+      "hiddenDerivation": 0
+    },
+    "algebraFirst": {
+      "manualMath": 2,
+      "hiddenDerivation": 0,
+      "description": "Compute the slope (-10-8)/(-6) and evaluate the line 4 units right of the first point."
+    }
+  },
+  "explanationNotes": "Same structure with the second point to the left: x-list 0 and -6, vertical line x=4, slope 3, (4, 20).",
+  "labelProvenance": "agent_generated_silver",
+  "notes": "Synthetic changed-number variant authored by an agent; method labels remain silver, not human-verified."
+}

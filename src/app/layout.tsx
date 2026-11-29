@@ -17,7 +17,7 @@ import GuestAuthProvider from "@/components/guest-auth-provider";
 
 // Carry existing browser preferences into the renamed keys before the first paint.
 // The previous prefix is retained only for this migration.
-const themeInit = `(()=>{try{for(const [storage,keys] of [[localStorage,["theme","sidebar-collapsed"]],[sessionStorage,["appearance","solver:split"]]]){for(const key of keys){if(storage.getItem("solveplot-"+key)===null){const previous=storage.getItem("desmo-"+key);if(previous!==null)storage.setItem("solveplot-"+key,previous)}}}const value=localStorage.getItem("solveplot-theme");const dark=value==="dark"||(value==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light"}catch{document.documentElement.dataset.theme="light"}})()`;
+const themeInit = `(()=>{try{for(const [storage,keys] of [[localStorage,["theme","sidebar-collapsed"]],[sessionStorage,["appearance","solver:split"]]]){for(const key of keys){if(storage.getItem("solveplot-"+key)===null){const previous=storage.getItem("desmo-"+key);if(previous!==null)storage.setItem("solveplot-"+key,previous)}}}const value=localStorage.getItem("solveplot-theme");const dark=value==="system"?matchMedia("(prefers-color-scheme: dark)").matches:value!=="light";document.documentElement.dataset.theme=dark?"dark":"light"}catch{document.documentElement.dataset.theme="dark"}})()`;
 
 export const metadata: Metadata = {
   ...SITE_METADATA,
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={workspaceFonts} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={workspaceFonts} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>

@@ -274,10 +274,19 @@ function matchesImageSignature(bytes: Buffer, mime: string) {
   );
 }
 
+function explanationFailureEvent(error: unknown) {
+  if (error instanceof SolveValidationError && error.stage === "method_invalid") {
+    return {type:"error",invalidMethod:true,error:"The solver detected a problem with its calculator method and could not verify it. Please try again."};
+  }
+  return {type:"error",error:"The explanation could not be loaded. The calculator steps above are complete."};
+}
+
 function errorFor(error: unknown, diagnosticId: string, inputKind: "image" | "text" = "image"): Response {
   if (error instanceof SolveValidationError) {
     const development = process.env.NODE_ENV === "development";
-    const message = error.stage === "semantic_inputs"
+    const message = error.stage === "method_invalid"
+      ? "The solver detected a problem with its calculator method and could not verify it. Please try again."
+      : error.stage === "semantic_inputs"
       ? inputKind === "text"
         ? "The solver could not confirm all of the problem's values. Include the full question and every table row, then try again."
         : "The solver could not read all of the problem's values reliably. Try a clearer screenshot showing the full question and any tables or diagrams."
@@ -289,6 +298,7 @@ function errorFor(error: unknown, diagnosticId: string, inputKind: "image" | "te
     return Response.json(
       {
         error: message,
+        ...(error.stage === "method_invalid" ? { invalidMethod: true } : {}),
         diagnosticId,
         ...(development ? { validation: { stage: error.stage, message: error.message, issues: error.issues } } : {}),
       },
@@ -654,7 +664,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
           .then(deliver)
           .catch((error: unknown) => {
             failed(error, "explanation");
-            send({ type: "error", error: "The explanation could not be loaded. The calculator steps above are complete." });
+            send(explanationFailureEvent(error));
           })
           .finally(() => {
             controller.close();
@@ -747,7 +757,7 @@ export function createMethodHandler(dependencies: MethodDependencies) {
             send({ type: "solution", solution: explained.solution, explanation: explained.source });
           } catch (error) {
             switchFailed(error);
-            send({ type: "error", error: "The explanation could not be loaded. The calculator steps above are complete." });
+            send(explanationFailureEvent(error));
           }
           await telemetry.flush();
           controller.close();

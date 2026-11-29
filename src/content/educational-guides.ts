@@ -2,6 +2,10 @@
 export type EducationalGuide = {
   slug: string;
   title: string;
+  seoTitle: string;
+  updated: string;
+  sections: readonly { id: string; heading: string; paragraphs: readonly string[]; rows?: readonly string[] }[];
+  questions: readonly { question: string; answer: string }[];
   description: string;
   shortTitle: string;
   answer: string;
@@ -11,6 +15,7 @@ export type EducationalGuide = {
     question: string;
     answer: string;
     chart: "linear" | "systems" | "regression" | "quadratic";
+    table?: { caption: string; columns: readonly string[]; values: readonly (readonly string[])[] };
     rows: readonly { entry: string; purpose: string }[];
     readout: string;
     check: string;
@@ -26,17 +31,37 @@ export type EducationalGuide = {
 
 const calculatorPolicy = { title: "College Board: SAT Suite calculator policy", url: "https://satsuite.collegeboard.org/in-school-assessments/calculator-policy" };
 const desmosGuide = { title: "Desmos: graphing calculator user guide", url: "https://help.desmos.com/hc/en-us/articles/202529279-Desmos-Graphing-Calculator-User-Guide" };
-const desmosTables = { title: "Desmos: tables and custom regressions", url: "https://help.desmos.com/hc/en-us/articles/4405489674381-Tables" };
+const desmosTables = { title: "Desmos: tables", url: "https://help.desmos.com/hc/en-us/articles/4405489674381-Tables" };
+
+const desmosRegressions = { title: "Desmos: regressions", url: "https://help.desmos.com/hc/en-us/articles/4406972958733-Regressions" };
 
 export const EDUCATIONAL_GUIDES = [
   {
     slug: "desmos-sat",
+    seoTitle: "How to Use Desmos for SAT Math | SolvePlot",
+    updated: "2026-11-17",
+    sections: [
+      { id: "calculator-basics", heading: "How to use the Desmos graphing calculator: first steps", paragraphs: [
+        "Open a blank graph and select an expression row on the left. Type an equation, keeping its parentheses and minus signs. Press Enter to start another row. Use ^ for a power, / for a fraction, and the on-screen keypad when a symbol is hard to find.",
+        "Select a curve to reveal useful points, then select a point to see its coordinates. The first coordinate is x and the second is y. For a question asking where a function equals zero, read an x-intercept; for the minimum output, read the vertex’s y-coordinate.",
+        "Drag the graph to pan and use the zoom controls to change the window. If a crossing is off-screen, zoom out; then zoom in near it. Graph Settings lets you enter axis bounds. A blank window is not an answer.",
+      ] },
+      { id: "sat-workflow", heading: "A practical SAT Desmos workflow", paragraphs: [
+        "First identify what the question asks you to report: an input, an output, a coefficient, or a count of solutions. Copy the given relationship before doing algebra. For two equations, use separate rows; for paired data, use a table.",
+        "If one unknown number makes an equation true, direct regression can sometimes preserve the equation better than graphing two sides. For example, type 5(t+3)-7(t+3)~38 and read t = −22 under the row. The tilde tells Desmos to fit t; do not create a slider for t first. This linear example has one solution; a nonlinear regression is not a reliable way to enumerate every root.",
+        "Finish by matching the result to the question’s units, domain, and answer choices. Do not round intermediate values. During preparation, use Bluebook’s test preview to practice the calculator you will have on the SAT; SolvePlot’s solver and tutoring are study tools, not test-day tools.",
+      ], rows: ["5(t+3)-7(t+3)~38"] },
+    ],
+    questions: [
+      { question: "Can I use Desmos throughout SAT Math?", answer: "The digital SAT includes an embedded calculator for Math. Practice with the Bluebook test preview and check College Board’s current calculator policy. This does not mean you can open SolvePlot or other outside websites during the exam." },
+      { question: "Do I always have to rewrite an equation as y = ...?", answer: "No. Desmos can graph many equations exactly as written, including numerical systems in x and y. Rearrange only if it helps the actual task; copying the givens often avoids extra work." },
+    ],
     title: "How to use Desmos on SAT Math",
     shortTitle: "Desmos on the SAT",
     description: "Learn when to graph, fit a model, or use algebra on SAT Math, with an original worked equation and calculator steps.",
     answer: "Enter the relationships the question gives you, then read the quantity it asks for. Graphs help with intersections, roots, and minimum values. Regression helps fit unknown parameters. Check the result against every condition before choosing an answer.",
     introduction: [
-      "The digital SAT includes Desmos inside Bluebook. Practise in Bluebook before test day so the controls feel familiar. SolvePlot is a study tool for learning these methods; it is separate from the calculator available during the exam.",
+      "The digital SAT includes Desmos inside Bluebook. Practice in Bluebook before test day so the controls feel familiar. SolvePlot is a study tool for learning these methods; it is separate from the calculator available during the exam.",
       "A calculator can do the calculation, but you still decide what the variables mean and which result answers the question. Start with the original equation whenever possible. Rearranging it first can add work and introduce mistakes.",
     ],
     concept: { heading: "Which calculator method should you try?", paragraphs: [
@@ -61,6 +86,23 @@ export const EDUCATIONAL_GUIDES = [
   },
   {
     slug: "systems-of-equations",
+    seoTitle: "Systems of Equations in Desmos: SAT Guide | SolvePlot",
+    updated: "2026-11-17",
+    sections: [
+      { id: "intersection-controls", heading: "How to find the intersection in Desmos", paragraphs: [
+        "Enter each equation on its own row, then select one of the graphs. Select the point where the two graphs cross to display its coordinates. In the worked example, read (5, 7), not either line’s crossing with an axis.",
+        "If the question asks for y, report 7. If it asks for x + y, the first equation already says the sum is 12. Reading a graph is useful only when it supplies the quantity you need.",
+      ] },
+      { id: "solution-count", heading: "One, no, or infinitely many solutions", paragraphs: [
+        "Two lines that cross have one shared point. Try y=2x+1 and y=2x+4 in a blank graph: they are distinct parallel lines and have no solution. They have the same coefficient of x but different constant terms; that confirms what the graph shows beyond the visible window.",
+        "Try x+y=6 and 2x+2y=12. These graphs overlap, so every point on the line satisfies both equations. The second equation is twice the first, confirming infinitely many solutions. Toggle a graph’s colored icon to see the other line underneath it.",
+        "For a line and a curve there may be multiple intersections. For example, y=x^2 and y=4 meet at (−2, 4) and (2, 4). Check all intersections and any restrictions, such as x > 0, before reporting a solution.",
+      ] },
+    ],
+    questions: [
+      { question: "Why can’t I see an intersection?", answer: "Check the signs and both equations first, then zoom out or set a wider window. An intersection may be outside your view. A lack of visible crossings does not by itself prove that a system has no solution." },
+      { question: "Should I graph or use regression for a system?", answer: "Graphing is a direct choice for finding x and y from two given numerical equations. Regression is useful when unknown model parameters must fit data or other constraints. An arbitrary slider setting does not solve a parameter question." },
+    ],
     title: "Solve SAT systems of equations with Desmos",
     shortTitle: "Systems of equations",
     description: "Graph two equations, read their intersection, and check the coordinates. Compare the same original system with elimination.",
@@ -85,9 +127,34 @@ export const EDUCATIONAL_GUIDES = [
   },
   {
     slug: "regression",
-    title: "When to use regression on SAT Math in Desmos",
+    seoTitle: "Desmos Regression: Quadratic & SAT Examples | SolvePlot",
+    updated: "2026-11-17",
+    sections: [
+      { id: "regression-setup", heading: "How to do regression on Desmos", paragraphs: [
+        "Start with a blank graph. Choose + (Add Item), then Table. Put inputs in the x_1 column and their matching outputs in y_1. Each table row is one pair. The subscripts name the columns; they do not mean multiplication by 1.",
+        "In a new expression row, copy the model and replace its data variables with the column names. For a quadratic, type y_1~ax_1^2+bx_1+c. The tilde (~) asks Desmos to adjust a, b, and c to fit the table. Read the fitted values in Regression Parameters below that row.",
+        "Do not define a, b, or c with sliders beforehand: those are the values the regression must find. If your graph already uses them, use a blank graph. There is no need to calculate slopes, differences, or coefficient ratios for this example.",
+      ] },
+      { id: "model-choice", heading: "Linear regression or quadratic regression?", paragraphs: [
+        "For a stated linear model, use y_1~mx_1+b. For a stated quadratic model, use y_1~ax_1^2+bx_1+c. The first fits a line; the second fits a parabola. Choose the family from the problem’s conditions, not whichever gives the most attractive fit.",
+        "As a quick linear example, put (0, 4), (2, 10), and (4, 16) into a fresh table and enter y_1~mx_1+b. Desmos gives m = 3 and b = 4. If the question asks for the rate in that specified linear model, read m; no extra graph row is needed.",
+        "When the problem asks for a fitted parameter, stop at its readout. When it asks for a new function value, as in the quadratic example below, define the fitted function and evaluate the requested input. Those additional rows perform the calculation rather than redraw the same model without a purpose.",
+      ] },
+      { id: "when-regression", heading: "When should you use regression on the SAT?", paragraphs: [
+        "Use regression when a question gives enough independent data to determine a stated model, or when it explicitly asks for a best-fit model. It can spare you a system of equations for the coefficients. If the equation and all its coefficients are already given, evaluation or graphing is usually more direct.",
+        "Exact model data and measured data are different. The quadratic example gives exact values and specifies the model family. Measurements may scatter around a fitted curve; predictions from those data are estimates, especially outside the observed range.",
+        "A small residual or a high R² describes agreement with the data, not whether the model is justified. Three points can fit a quadratic exactly without proving that a real-world process is quadratic. Also check whether the requested parameter is uniquely determined; too little data can leave multiple possible answers.",
+      ] },
+    ],
+    questions: [
+      { question: "What does the tilde mean in Desmos regression?", answer: "The ~ symbol requests a fit. Desmos adjusts free parameters to reduce the differences between the model and the data. An equals sign instead defines an equation or relationship; it does not request that fit." },
+      { question: "Why use x_1 and y_1 instead of x and y?", answer: "In a table regression, x_1 and y_1 refer to the table’s lists of inputs and outputs. Plain x and y are graph coordinates. Using the table names tells Desmos which paired data to fit; it is a change in notation, not a manual algebra step." },
+      { question: "Can I use lists instead of a table?", answer: "Yes. For the quadratic example, enter x_1=[0,1,2] and y_1=[3,6,11], then the same regression row. Use either the table or those two list definitions, not both, so each name has just one definition." },
+      { question: "Why is my regression giving an error or a different result?", answer: "Check that both columns have the same number of entries, each input is paired with the correct output, the subscripts match, and you typed ~. Remove previous definitions of the fitted parameters. Keep coefficients unrounded when calculating a prediction." },
+    ],
+    title: "Desmos regression: quadratic tables and SAT examples",
     shortTitle: "Regression",
-    description: "Fit an original quadratic table in Desmos, evaluate the fitted function, and understand when a fitted model is justified.",
+    description: "Learn Desmos quadratic and linear regression with exact entries, original SAT-style examples, and clear advice on when to use a table, ~, or a graph.",
     answer: "Use regression when a question gives data or constraints for a model with unknown parameters. Enter the data, use a tilde (~) to fit the stated model, and evaluate the quantity requested. A fit is only useful if the model and its assumptions match the question.",
     introduction: ["An equals sign defines an equation. A tilde asks Desmos to fit free parameters to data. For a quadratic model, three distinct input values can determine its three coefficients when the data are consistent.", "Fitting three points does not establish that an unknown real-world relationship is quadratic. In the example below, the question explicitly tells us that the function is quadratic."],
     concept: { heading: "How do you fit a quadratic from a table?", paragraphs: ["Keep the input and output values in matching order. You can use a table, or enter two lists called x_1 and y_1. The quadratic model uses a, b, and c as the parameters to fit.", "After the fit, define a function using those parameters and evaluate it. This lets Desmos do the arithmetic while keeping the connection to the original model visible."] },
@@ -95,7 +162,8 @@ export const EDUCATIONAL_GUIDES = [
       question: "A quadratic function has values $f(0)=3$, $f(1)=6$, and $f(2)=11$. What is $f(4)$?",
       answer: "$f(4)=27$",
       chart: "regression",
-      rows: [{ entry: "x_1=[0,1,2]", purpose: "Enter the three inputs in the order given. The underscore makes the subscript." }, { entry: "y_1=[3,6,11]", purpose: "Enter the corresponding outputs in the same order." }, { entry: "y_1~ax_1^2+bx_1+c", purpose: "Use a tilde, not an equals sign. Desmos fits a = 1, b = 2, and c = 3." }, { entry: "f(x)=ax^2+bx+c", purpose: "Define the fitted quadratic as a function." }, { entry: "f(4)", purpose: "Evaluate the requested input. The result is 27." }],
+      table: { caption: "Quadratic example: given inputs and outputs", columns: ["x_1", "y_1"], values: [["0", "3"], ["1", "6"], ["2", "11"]] },
+      rows: [{ entry: "y_1~ax_1^2+bx_1+c", purpose: "Use a tilde, not an equals sign. Desmos fits a = 1, b = 2, and c = 3." }, { entry: "f(x)=ax^2+bx+c", purpose: "Define the fitted quadratic as a function." }, { entry: "f(4)", purpose: "Evaluate the requested input. The result is 27." }],
       readout: "Read 27 beside f(4). The fitted curve passes through all three data points. The three fitted coefficients describe this specified quadratic; do not round them before evaluating the function.",
       check: "The fitted function is $f(x)=x^2+2x+3$. It returns 3, 6, and 11 at inputs 0, 1, and 2. At 4, it gives $16+8+3=27$.",
     },
@@ -105,10 +173,23 @@ export const EDUCATIONAL_GUIDES = [
     pitfalls: ["Start with a blank graph so a, b, and c are free parameters, rather than values left over from another problem.", "Use ~ for a fit. Using = may graph a relationship or create sliders instead.", "Keep x_1 paired with y_1; reversing just one list changes the data.", "Use the model named by the problem. A good-looking fit is not evidence that you chose the right model.", "A fit to approximate data is approximate. Do not treat a rounded regression coefficient as an exact proof."],
     practice: { question: "A quadratic has $g(0)=2$, $g(1)=5$, and $g(2)=10$. Find $g(3)$", answer: "$g(3)=17$", explanation: "The fitted model is $g(x)=x^2+2x+2$, so $g(3)=9+6+2=17$. The three given outputs agree with this model.", rows: ["x_1=[0,1,2]", "y_1=[2,5,10]", "y_1~ax_1^2+bx_1+c", "g(x)=ax^2+bx+c", "g(3)"] },
     related: ["systems-of-equations", "quadratics", "desmos-sat"],
-    sources: [desmosTables, desmosGuide],
+    sources: [desmosRegressions, desmosTables, desmosGuide],
   },
   {
     slug: "quadratics",
+    seoTitle: "Desmos Quadratics: Roots, Vertex & SAT Math | SolvePlot",
+    updated: "2026-11-17",
+    sections: [
+      { id: "quadratic-features", heading: "Read the feature the SAT question asks for", paragraphs: [
+        "For this example, select the parabola to reveal its points of interest. Its vertex is (4, −4), so the least output is −4 and it occurs at input 4. Its x-intercepts are (2, 0) and (6, 0), so the equation f(x)=0 has two real solutions.",
+        "If the question asks when the output is 5, enter y=5 on a second row and read both intersections with the curve. They occur at x=1 and x=7. The horizontal line adds a new condition here; it is useful, unlike graphing a duplicate equation after you already have the answer.",
+        "If you are given a table and told the function is quadratic, you need to determine its coefficients before inspecting its features. That is a quadratic regression task, covered in the related regression guide, rather than this graph-reading task.",
+      ] },
+    ],
+    questions: [
+      { question: "Does the vertex always give the minimum?", answer: "Only for an upward-opening parabola when its vertex is in the allowed domain. A downward-opening parabola has a maximum at the vertex. A restricted interval can put an extremum at an endpoint instead." },
+      { question: "Why is the calculator showing two answers?", answer: "A quadratic equation can have two real roots or two intersections with a horizontal line. Both may be valid. Read the question’s domain and whether it asks for the greater, smaller, positive, or negative solution." },
+    ],
     title: "Solve SAT quadratic questions with Desmos",
     shortTitle: "Quadratics",
     description: "Use a parabola's vertex and intercepts to answer SAT-style quadratic questions, with a checked example and algebra comparison.",

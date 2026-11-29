@@ -486,6 +486,12 @@
   margin-inline: auto;
   flex-shrink: 0;
 }
+.bankMain {
+  padding: 0;
+}
+.bankMain > * {
+  width: 100%;
+}
 .mobilePanels {
   display: none;
 }
@@ -574,6 +580,9 @@
   .historyMain {
     padding: 29px 22px 35px;
   }
+  .bankMain {
+    padding: 64px 0 0;
+  }
   .uploadHeading h2 {
     font-size: 27px;
   }
@@ -646,3 +655,25 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.solutionPending { padding: 16px 0 28px; }
+.solutionPending > p { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+.solutionSkeleton { display: grid; gap: 16px; }
+.solutionSkeleton > div, .pendingRow > span, .pendingRow > div {
+  background: var(--border); border-radius: 10px;
+  animation: solutionBreathe 2s ease-in-out infinite alternate;
+}
+.pendingAnswer { height: 64px; margin-bottom: 16px; }
+.pendingHeading { height: 26px; width: 48%; }
+.pendingText { height: 12px; width: 90%; }
+.pendingText + .pendingText { width: 68%; margin-bottom: 16px; }
+.solutionSkeleton .pendingRow { background: transparent; display: flex; gap: 16px; align-items: center; min-height: 88px; animation: none; }
+.pendingRow > span { width: 34px; height: 34px; flex-shrink: 0; }
+.pendingRow > div { width: 100%; height: 68px; }
+@keyframes solutionBreathe { from { opacity: .35; } to { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) {
+  .solutionSkeleton > div, .pendingRow > span, .pendingRow > div { animation: none; opacity: .5; }
+}
+
+/* Separate light workspace pages from their white content cards. */
+:global(html[data-theme="light"]) .historyMain { background:var(--canvas); }

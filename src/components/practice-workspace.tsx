@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Lightbulb, LoaderCircle, Repeat2, RotateCcw, ScanLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, Repeat2, RotateCcw } from "lucide-react";
+import { HintIcon, SolverIcon } from "@/components/product-icons";
 import type { PracticeChallenge, PracticeError, PracticeGrade, PracticeHint, PracticeRequest, PracticeReveal, PracticeSource } from "@/lib/practice-types";
 import type { Solution } from "@/lib/solver-schema";
 import { CalculatorVerificationProvider } from "./calculator-verification";
@@ -176,10 +177,10 @@ function Exercise({ challenge, onAnother }: { challenge: PracticeChallenge; onAn
           <form onSubmit={submit} className={styles.answerForm}>
             {exercise.answerFormat === "choice" && exercise.choices ? <fieldset disabled={Boolean(pending) || Boolean(solution) || expired}><legend>Your answer</legend><div className={styles.choices}>{exercise.choices.map((choice) => <label key={choice.label} className={styles.choice} data-selected={answer === choice.label}><input type="radio" name={answerId} value={choice.label} checked={answer === choice.label} onChange={() => { setAnswer(choice.label); setGrade(null); }} /><span className={styles.choiceLetter}>{choice.label}</span><MathText>{choice.text}</MathText></label>)}</div></fieldset>
               : <><label htmlFor={answerId}>Your answer</label><div className={styles.answerInput}><input id={answerId} autoComplete="off" spellCheck={false} value={answer} maxLength={80} placeholder="Enter a number or fraction" aria-describedby={grade ? feedbackId : undefined} disabled={Boolean(pending) || Boolean(solution) || expired} onChange={(event) => { setAnswer(event.target.value); setGrade(null); }} /></div></>}
-            {!solution && <div className={styles.buttonRow}><button type="submit" className="primaryButton" disabled={!answer.trim() || Boolean(pending) || expired}>{pending === "grade" ? <LoaderCircle size={17} className={styles.spinner} /> : <Check size={17} />} Check answer</button><button type="button" className="outlinedControl" disabled={Boolean(pending) || Boolean(hint) || expired} onClick={() => void perform("hint")}><Lightbulb size={16} />{pending === "hint" ? "Getting hint…" : "Give me a hint"}</button></div>}
+            {!solution && <div className={styles.buttonRow}><button type="submit" className="primaryButton" disabled={!answer.trim() || Boolean(pending) || expired}>{pending === "grade" ? <LoaderCircle size={17} className={styles.spinner} /> : <Check size={17} />} Check answer</button><button type="button" className="outlinedControl" disabled={Boolean(pending) || Boolean(hint) || expired} onClick={() => void perform("hint")}><HintIcon size={16} />{pending === "hint" ? "Getting hint…" : "Give me a hint"}</button></div>}
           </form>
           {grade && <div id={feedbackId} className={styles.feedback} data-correct={grade.correct} role="status"><strong>{grade.correct ? "Correct" : "Not quite"}</strong><p>{grade.feedback}</p></div>}
-          {hint && <aside className={styles.hint}><Lightbulb size={18} /><div><h3>Hint</h3><p><MathText>{hint}</MathText></p></div></aside>}
+          {hint && <aside className={styles.hint}><HintIcon size={18} /><div><h3>Hint</h3><p><MathText>{hint}</MathText></p></div></aside>}
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.nextActions}>
             {!solution && <button type="button" className="secondaryButton" disabled={Boolean(pending) || expired} onClick={() => void perform("reveal")}>{pending === "reveal" ? "Loading solution…" : "Show solution"}<ChevronDown size={16} /></button>}
@@ -187,7 +188,7 @@ function Exercise({ challenge, onAnother }: { challenge: PracticeChallenge; onAn
           </div>
           {solution && <section className={styles.solution}><h3 tabIndex={-1} ref={solutionHeading}>Solution</h3><SolutionExplanation solution={solution} onShowCalculator={showCalculator} /></section>}
         </div>
-        {exercise.calculatorUseful && <section ref={calculator} className={styles.calculator} aria-label="Practice calculator"><button type="button" className={`${styles.calculatorToggle} outlinedControl`} aria-expanded={calculatorOpen} onClick={() => setCalculatorOpen((value) => !value)}><ScanLine size={17} />{calculatorOpen ? "Hide calculator" : "Open calculator"}<ChevronDown size={16} /></button><div className={styles.calculatorBody} hidden={!calculatorOpen}><DesmosCalculator expressions={solution?.expressions ?? EMPTY_EXPRESSIONS} bounds={solution?.graphBounds ?? null} answerState={solution?.answerState ?? null} revision={calculatorRevision + (solution ? 1 : 0)} stateKey={`practice:${exercise.id}`} initialExpressionsOpen /><div className={styles.calculatorNote}><span>{solution ? "Solution entries are loaded." : "Use Desmos to work through the question."}</span>{!solution && <button type="button" className="textControl" onClick={() => setCalculatorRevision((value) => value + 1)}>Clear calculator</button>}</div></div></section>}
+        {exercise.calculatorUseful && <section ref={calculator} className={styles.calculator} aria-label="Practice calculator"><button type="button" className={`${styles.calculatorToggle} outlinedControl`} aria-expanded={calculatorOpen} onClick={() => setCalculatorOpen((value) => !value)}><SolverIcon size={17} />{calculatorOpen ? "Hide calculator" : "Open calculator"}<ChevronDown size={16} /></button><div className={styles.calculatorBody} hidden={!calculatorOpen}><DesmosCalculator expressions={solution?.expressions ?? EMPTY_EXPRESSIONS} bounds={solution?.graphBounds ?? null} answerState={solution?.answerState ?? null} revision={calculatorRevision + (solution ? 1 : 0)} stateKey={`practice:${exercise.id}`} initialExpressionsOpen /><div className={styles.calculatorNote}><span>{solution ? "Solution entries are loaded." : "Use Desmos to work through the question."}</span>{!solution && <button type="button" className="textControl" onClick={() => setCalculatorRevision((value) => value + 1)}>Clear calculator</button>}</div></div></section>}
       </div>
     </CalculatorVerificationProvider>
   );

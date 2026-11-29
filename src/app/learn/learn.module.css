@@ -66,3 +66,10 @@
 @media(max-width:620px) { .overview { padding:20px 17px; border-radius:21px; }.overviewHeader { margin-bottom:20px; gap:12px; }.courseMark { width:42px; height:42px; }.stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }.stats > div { padding:17px 14px; border-radius:15px; }.stats > div:first-child { grid-column:1 / -1; }.stats dt { gap:6px; font-size:11px; }.stats dt > svg { width:15px; }.stats dd { margin-top:13px; font-size:31px; }.stats dd[data-empty="true"] { font-size:25px; min-height:36px; }.stats dd > span { font-size:17px; }.stats > div > small { font-size:10px; }.levelProgress { gap:13px; padding-top:18px; margin-top:20px; }.levelProgress > div > span { flex-wrap:wrap; gap:3px; font-size:10px; }.levelProgress strong { font-size:10px; } }
 
 @media(max-width:620px) { .levelProgress[data-levels="4"] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 20px; } }
+
+/* Quiet depth and a dotted finish for the unit checkpoints. */
+.checkpoint { position:relative; overflow:hidden; isolation:isolate; border-color:var(--learn-accent-border); background:linear-gradient(115deg,var(--learn-accent-soft),var(--paper) 75%); }
+.checkpoint::before { content:""; position:absolute; z-index:-1; inset:0 0 0 55%; opacity:.17; background-image:radial-gradient(var(--learn-accent) 1px,transparent 1px); background-size:12px 12px; mask-image:linear-gradient(90deg,transparent,#000); pointer-events:none; }
+.checkpointIcon { width:42px; height:42px; color:var(--learn-accent); border-color:var(--learn-accent-border); background:var(--paper); box-shadow:0 3px 0 var(--learn-accent-soft); }
+.checkpointIcon svg { stroke-width:2.2; }
+.checkpoint:hover { background:linear-gradient(115deg,var(--learn-accent-soft),var(--paper) 75%); }
