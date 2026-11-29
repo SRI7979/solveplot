@@ -57,6 +57,7 @@ const saved = {
   effort: process.env.OPENAI_REASONING_EFFORT,
   explanationEffort: process.env.OPENAI_EXPLANATION_REASONING_EFFORT,
   tier: process.env.OPENAI_SERVICE_TIER,
+  simplicity: process.env.SOLVEPLOT_SIMPLICITY_REVIEW,
 };
 
 beforeEach(() => {
@@ -73,6 +74,9 @@ beforeEach(() => {
   delete process.env.OPENAI_REASONING_EFFORT;
   delete process.env.OPENAI_EXPLANATION_REASONING_EFFORT;
   delete process.env.OPENAI_SERVICE_TIER;
+  // These lifecycle fixtures exercise the original two-call path. The
+  // optional review has separate failure/cache tests and a metering test below.
+  process.env.SOLVEPLOT_SIMPLICITY_REVIEW = "off";
   mock.method(globalThis, "fetch", async () => {
     throw new Error("Unexpected external request in a unit test");
   });
@@ -86,6 +90,7 @@ afterEach(() => {
     ["OPENAI_REASONING_EFFORT", saved.effort],
     ["OPENAI_EXPLANATION_REASONING_EFFORT", saved.explanationEffort],
     ["OPENAI_SERVICE_TIER", saved.tier],
+    ["SOLVEPLOT_SIMPLICITY_REVIEW", saved.simplicity],
   ] as const) {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
@@ -357,7 +362,7 @@ test("the candidates call is terse, strict, cached by prefix, and sees the image
   const [call1] = requests.candidates;
   const [call2] = requests.explanation;
   for (const body of [call1, call2]) {
-    assert.equal(body.model, "gpt-6-luna");
+    assert.equal(body.model, "gpt-6.1-terra");
     assert.equal(body.store, false);
     assert.equal(body.service_tier, "priority");
     const text = body.text as { verbosity: string; format: { strict: boolean; type: string } };
@@ -763,6 +768,7 @@ const rationalQuestion = (table: string) =>
   `${table}\nWhat is the value of g(3)?`;
 
 const rationalExplanation = () => explanation(3, {
+  handMath: "Concepts: the table gives matching input and output pairs. Manual algebra: None. Manual calculations: None. Desmos: fits the given function to the table and evaluates it.",
   why: "The intercept supplies the constant term 10 in f. Bracket regression fits the two coefficients directly to the printed g values, with no rearranging of the table.",
   readAnswer: "Line 3 evaluates g(3) and displays 6.2, which is 31/5.",
   purposes: [
@@ -800,7 +806,7 @@ for (const [format, table] of [
     assert.equal(data.solution.result.row, 3);
     assert.equal(data.solution.result.value, 6.2);
     assert.equal(data.solution.answer, "6.2");
-    assert.equal(data.solution.handMath, null);
+    assert.match(data.solution.handMath ?? "", /Concepts: the table/);
     assert.equal(save.mock.callCount(), 1);
   });
 }
@@ -1048,6 +1054,18 @@ test("when a written explanation is unavailable, the fallback admits that its st
   assert.doesNotMatch(data.solution.steps[0], /apply .* answer is/i);
 });
 
+test("an admitted broken calculator method retracts the streamed rows and is never saved", async () => {
+  const {requests}=mockModel({candidates:candidatesResponse([graphCandidate()]),explanation:explanation(1,{purposes:["This row does not represent the original equation. The correct entry needs multiplication instead of a subscript."]})});
+  const save=mock.method(dependencies,"saveProblem");
+  const result=await events(await POST(upload(png,"image/png",{Accept:"application/x-ndjson"})));
+  const failure=result.find(event=>event.type==="error")!;
+  assert.equal(failure.invalidMethod,true,"client must clear provisional rows, not show a prose retry");
+  assert.doesNotMatch(String(failure.error),/steps above are complete/);
+  assert.equal(result.some(event=>event.type==="solution"),false);
+  assert.equal(save.mock.callCount(),0);
+  assert.equal(requests.explanation.length,1);
+});
+
 test("when every candidate is rejected, call 1 is retried once with the reasons; a second rejection fails loudly", async () => {
   const broken = candidatesResponse([graphCandidate({ rows: [{ latex: "y=x^2-9\\text{ then read it}", slider: null, copiesRow: null }] })]);
   let model = mockModel({ candidates: (_body: unknown, call: number) => (call === 1 ? broken : candidatesResponse()) });
@@ -1160,7 +1178,7 @@ test("regression test 4: candidates calls past CANDIDATES_TIMEOUT_MS stop after 
     const timedOut = usage.records.filter((record) => record.status === "timeout");
     assert.equal(timedOut.length, 4);
     assert.equal(timedOut[0].estimated, true, "OpenAI may have billed it; usage never arrives, so it is estimated high");
-    assert.equal(timedOut[0].costUsd, costUsd(timeoutEstimate("candidates", 8000), rateFor("gpt-6-luna", "priority").rate), "the conservative timeout allowance uses the active Luna Fast price");
+    assert.equal(timedOut[0].costUsd, costUsd(timeoutEstimate("candidates", 8000), rateFor("gpt-6.1-terra", "priority").rate), "the conservative timeout allowance uses the active Terra Fast price");
   } finally {
     delete process.env.CANDIDATES_TIMEOUT_MS;
   }
@@ -1810,4 +1828,21 @@ test("a later Desmos error overrides cached clean and promotes an existing metho
   const lateClean=await PREFLIGHT(report(solved.cacheKey,[{methodId:"intercept-read",status:"clean"}]));
   assert.equal((await lateClean.json()).selectedMethodId,"graph-both-sides");
   assert.equal(requests.candidates.length,1);
+});
+
+test("the enabled simplicity review is metered and does not bypass auth or cache", async () => {
+  process.env.SOLVEPLOT_SIMPLICITY_REVIEW = "on";
+  const {requests}=mockModel({ candidates:(body:Record<string,unknown>) =>
+    (body.text as {format:{name:string}}).format.name === 'solveplot_simplicity_review'
+      ? {givens:['x² = 9'],target:'Positive solution',conditions:['positive'],avoidableStudentWork:[],candidates:[]}
+      : candidatesResponse(), extra:{candidates:CANDIDATES_USAGE,explanation:EXPLANATION_USAGE} });
+  const response=await POST(upload()); assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(requests.candidates.length,2);
+  assert.equal(named('solve_succeeded')[0].context.costUsd,0.014743,'both candidate calls and explanation are charged');
+  const again=await POST(upload());assert.equal(again.status,200);assert.equal((await again.json()).cacheKey,data.cacheKey);
+  assert.equal(requests.candidates.length,2,'cached solve skips the review');
+  dependencies.getCurrentUser=async()=>null;
+  assert.equal((await POST(upload())).status,401);
+  assert.equal(requests.candidates.length,2);
 });

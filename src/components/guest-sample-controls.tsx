@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Bookmark, BookOpen, Repeat2 } from "lucide-react";
+import { ArrowRight, Bookmark, Repeat2 } from "lucide-react";
+import { LearnIcon } from "@/components/product-icons";
 import { useGuestAuth } from "./guest-auth-provider";
 import type { Tutor } from "./tutor-panel";
 import explanation from "./solution-explanation.module.css";
@@ -20,6 +21,7 @@ export function useGuestSampleTutor(): Tutor {
     retry: ask,
     edit: ask,
     requestPractice: () => requestSignIn("practice", "/solve"),
+    stop: () => {},
     close: () => {},
   };
 }
@@ -38,7 +40,7 @@ export function GuestSamplePracticeActions() {
       <Repeat2 size={17} /> Practice this trick <ArrowRight size={16} />
     </button>
     <Link href="/learn/bracket-regression" className={practice.lessonLink}>
-      <BookOpen size={16} /><span>Learn Bracket regression<small>Example and interactive lesson</small></span>
+      <LearnIcon size={16} /><span>Learn Bracket regression<small>Example and interactive lesson</small></span>
     </Link>
   </div>;
 }

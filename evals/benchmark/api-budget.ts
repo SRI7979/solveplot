@@ -6,7 +6,7 @@ import path from "node:path";
 import { costUsd, rateFor, usageFrom } from "../../src/lib/model-pricing";
 
 type Request = OpenAI.Responses.ResponseCreateParamsNonStreaming;
-type Entry = { id: string; label: string; model: string; reservedUsd: number; chargedUsd: number; status: "pending" | "reported" | "unknown"; createdAt: string };
+type Entry = { id: string; label: string; model: string; reservedUsd: number; chargedUsd: number; status: "pending" | "reported" | "unknown"; createdAt: string; countedInputTokens?: number };
 type Ledger = { version: 1; limitUsd: number; entries: Entry[] };
 export class BenchmarkBudgetError extends Error { override readonly name = "BenchmarkBudgetError"; }
 const roundUp = (usd: number) => Math.ceil(usd * 1_000_000) / 1_000_000;
@@ -23,7 +23,7 @@ function requestModel(body: Request): string {
  * billing cannot be bounded by text bytes. This is a local experiment guard,
  * not a replacement for the provider's billing records.
  */
-export function reservationUsd(body: Request): number {
+function requestReservation(body: Request, countedImages: boolean): number {
   const model = requestModel(body);
   if (!Number.isSafeInteger(body.max_output_tokens) || !body.max_output_tokens || body.max_output_tokens < 1) {
     throw new BenchmarkBudgetError("A positive max_output_tokens is required for budgeted calls.");
@@ -32,7 +32,8 @@ export function reservationUsd(body: Request): number {
     throw new BenchmarkBudgetError("Budgeted benchmarks support standalone, non-streaming text calls only.");
   }
   const json = JSON.stringify(body);
-  if (/"type"\s*:\s*"input_(?:image|file|audio)"/.test(json)) {
+  if (/"type"\s*:\s*"input_(?:file|audio)"/.test(json) ||
+      (!countedImages && /"type"\s*:\s*"input_image"/.test(json))) {
     throw new BenchmarkBudgetError("Image, file, and audio calls require a separate cost bound.");
   }
   const standard = rateFor(model, "default");
@@ -42,6 +43,8 @@ export function reservationUsd(body: Request): number {
   const output = Math.max(standard.rate.output, priority.rate.output);
   return roundUp(((Buffer.byteLength(json, "utf8") + 4096) * input + body.max_output_tokens * output) / 1_000_000);
 }
+
+export const reservationUsd = (body: Request) => requestReservation(body, false);
 
 export function createBenchmarkBudget(file: string, limitUsd: number, label: string) {
   if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new BenchmarkBudgetError("Budget must be positive.");
@@ -90,18 +93,36 @@ export function createBenchmarkBudget(file: string, limitUsd: number, label: str
 
   return {
     summary,
-    async call(body: Request, send: () => Promise<OpenAI.Responses.Response>) {
+    async call(body: Request, send: () => Promise<OpenAI.Responses.Response>, countInput?: (body: Request) => Promise<number>) {
       const model = requestModel(body);
-      const reservedUsd = reservationUsd(body);
+      // Image input is allowed only with the provider's exact input counter.
+      // The byte estimate is never used as an image cost bound.
+      let reservedUsd = requestReservation(body, Boolean(countInput));
+      const serialized = JSON.stringify(body);
+      let countedInputTokens: number | undefined;
+      if (countInput) {
+        // Opt-in benchmark-only path: the caller must use OpenAI's input-token
+        // count endpoint on this exact request, including its output schema.
+        // Retain framing slack, 10% count slack, worst tier, 2.5x cache-write
+        // input premium and the COMPLETE output cap. Never assume a cache hit.
+        countedInputTokens = await countInput(body);
+        if (!Number.isSafeInteger(countedInputTokens) || countedInputTokens < 1 || JSON.stringify(body) !== serialized) {
+          throw new BenchmarkBudgetError("Invalid token count or request changed during counting.");
+        }
+        const standard = rateFor(model, "default").rate;
+        const fast = rateFor(model, "priority").rate;
+        reservedUsd = roundUp(((Math.ceil(countedInputTokens * 1.1) + 4096) * Math.max(standard.input, fast.input) * 2.5 + body.max_output_tokens! * Math.max(standard.output, fast.output)) / 1_000_000);
+      }
       const id = randomUUID();
       await update((ledger) => {
         const used = ledger.entries.reduce((sum, entry) => sum + entry.chargedUsd, 0);
         if (used + reservedUsd > ledger.limitUsd + 1e-9) {
           throw new BenchmarkBudgetError(`Benchmark budget exhausted: $${used.toFixed(4)} accounted + $${reservedUsd.toFixed(4)} reservation exceeds $${ledger.limitUsd.toFixed(2)}.`);
         }
-        ledger.entries.push({ id, label, model, reservedUsd, chargedUsd: reservedUsd, status: "pending", createdAt: new Date().toISOString() });
+        ledger.entries.push({ id, label, model, reservedUsd, chargedUsd: reservedUsd, status: "pending", createdAt: new Date().toISOString(), ...(countedInputTokens ? { countedInputTokens } : {}) });
       });
       try {
+        if (JSON.stringify(body) !== serialized) throw new BenchmarkBudgetError("Request changed after reservation; refusing inference.");
         const response = await send();
         const usage = usageFrom(response.usage);
         if (!response.usage || usage.totalTokens === 0) throw new BenchmarkBudgetError("API returned no usage; retaining the full reservation.");

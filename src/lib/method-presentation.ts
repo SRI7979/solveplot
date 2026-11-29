@@ -1,3 +1,5 @@
+import { tableText } from "./desmos-data-table";
+import { constructedRootFactors, rootProductQuotientRows } from "./root-construction-burden";
 import {
   AnswerConsistencyError,
   deriveConsistentSolution,
@@ -71,7 +73,7 @@ export function explanationInput(entry: CacheEntry, method: Method): string {
     ? method.rows
         .map((row, index) => {
           const slider = row.slider ? `   [slider: min ${row.slider.min}, max ${row.slider.max}, step ${row.slider.step}]` : "";
-          return `${index + 1}. ${row.latex}${slider}`;
+          return `${index + 1}. ${row.table ? `Native Desmos table (not an expression):\n${tableText(row.table)}\nUse + → Table; enter each coordinate in its column. The x/y subscripts name the data columns.` : row.latex}${slider}`;
         })
         .join("\n")
     : "(none: this is a paper technique)";
@@ -95,17 +97,25 @@ export function explanationInput(entry: CacheEntry, method: Method): string {
     `Expected readout (candidate claim, NOT an observed engine result): ${readout}`,
     "Evidence boundary: these rows passed server checks; no live calculator evaluation is supplied to this explanation call. Describe the intended operation, not a test you performed. A numeric readout alone does not prove geometry, uniqueness, a domain condition, or a universal identity. Separate stated givens, justified deductions, and calculator operations. Do not add a point, angle marking, circle, or perpendicular relationship that the question does not supply or the method does not justify.",
     `Calculator rows:\n${rows}`,
+    method.studentWork ? `Candidate-reported student prerequisites (not independent proof; explain only those actually required by these rows): ${JSON.stringify(method.studentWork)}` : null,
+    method.completion ? `Candidate completion claim (NOT observed calculator evidence): ${JSON.stringify(method.completion)}` : null,
+    method.verifiedCompletion ? `Verified internally, independently of the calculator: ${method.verifiedCompletion}` : "No independent exact-check certificate is supplied. Candidate completion claims are NOT evidence that SolvePlot performed an exact check. Do not claim an internal check confirmed the answer, uniqueness, or identity; explain the supported mathematical reason instead.",
+    method.rows.some(row => row.table) && method.verifiedCompletion ? "For this graph-to-table workflow, the first graph's purpose MUST tell the student to click/tap BOTH axis intercepts (where the line crosses each axis) to inspect their coordinates. The table uses the corresponding exact fractions checked by SolvePlot, since a clicked label can be rounded. Include those graph clicks, copying paired coordinates, entering ~, and reading the named parameter in Student actions; do not skip the discovery step by only saying enter the supplied points." : null,
+    "Complete the output-to-answer bridge, including work AFTER the final row. Explain a transformed graph's placeholder and how its features relate to the original question. If an exact internal check establishes feasibility or optimality, attribute that check to SolvePlot; do not call it student algebra or claim the graph/fit proves it. For a minimum, state both why the answer is attainable and why smaller allowed values fail. Keep each row purpose concise and identify source, operation, purpose, and next readout together.",
+    "Use very simple language. Each calculator purpose and readAnswer is one paragraph of 2–4 useful sentences explaining source or meaning, purpose, actual Desmos operation, and the exact next action; combine these naturally, with no separate what/why headings or filler. Explain every nonobvious number, letter, sign, subscript, list, restriction, and operation when first used. Identify givens, earlier named readouts, chosen values and why they are allowed, and constructions or calculations. Refer back for repeated tokens. Written steps also combine action and reason. If the chosen method rearranges an equation, name the operation done to both sides, what cancels, and the equation left over. Do not add algebra the method does not use.",
+    "Read Result needs the same care as a row: name exactly where to look or click, what should appear, what it means in the original question, and any remaining operation or condition. Connect the displayed value to the answer and original choice letter. Attribute arithmetic to Desmos only when a row performs it; distinguish the student's interpretation or hand work from an internal SolvePlot check.",
     method.answerState ? `The answer condition occurs at ${method.answerState.param} = ${method.answerState.value}. The visible calculator starts from the slider row, not the answer. Explain how to adjust it and recognize the condition; never claim the slider automatically solved it.` : null,
+    "Use the labels Concepts, Manual algebra, Manual calculations, Student actions, and Desmos in Math Required. If this method has a table, explain where EACH column's entries came from, how each row pairs the same point's x/y coordinates, and how to add the table. Explain ~ as asking Desmos to adjust the named unknowns so both columns fit the copied original equation. If the supplied exact certificate establishes a fraction, distinguish that fraction from the calculator's decimal display; never make the student reconstruct a rounded fraction or falsely say the graph displays it exactly.",
     ...clickedValues(entry.question, method.rows).map(({ row, value }) =>
       `Line ${row} types ${value}, a decimal the question does not state. Identify its actual source: a named earlier calculator readout, a justified calculation (disclose it in handMath), or an approximation. An earlier graph alone is NOT evidence that this number was obtained by clicking it. If it is a clicked value, name the feature and retain adequate precision.`),
     method.conditionType ? `The question asks when the system has ${method.conditionType === "no-solution" ? "no solution" : "infinitely many solutions"}; explain how this method tells that case apart from the opposite one.` : null,
     needsHandMath(method)
-      ? `Besides typing the rows, this method asks the student for ${method.cost.derivationSteps} hand step(s) and ${method.cost.oneOffFacts} memorized fact(s). Return handMath naming each one in plain words and why it is needed.`
+      ? `The workflow audit counts ${method.cost.derivationSteps} construction or hand step(s) and ${method.cost.oneOffFacts} memorized fact(s). Return handMath naming the actual work and why it is needed, separating concepts, manual algebra, manual calculations, student actions, and Desmos operations. Distinguish choosing or constructing an expression from arithmetic performed by a calculator row. Do not attribute automated fits, graph calculations, or internal SolvePlot checks to the student.`
       : method.rows.length
-        ? "If the student must decide or know anything beyond typing these rows and reading the result (which given number to type for a constant, a fact the setup relies on), name it in handMath; otherwise handMath is null."
+        ? "Return handMath describing the actual concepts, manual algebra, manual calculations, student actions, and operations delegated to Desmos. Explain restrictions on chosen values and interpretation of graph features when used. Name any expression the student builds from the givens and any shift or choice of convenient values, with the simple idea behind it. Manual work may be None; understanding a root or a fit is still a concept. Never claim No math required."
         : "Return handMath: null; the written steps already are the math.",
     method.rows.length
-      ? `Return why, readAnswer, an empty steps list, and exactly ${method.rows.length} purposes: one plain explanation per calculator row, in row order. Trace every number in a row that was calculated from the givens or an earlier row; say what operation produces it. For a regression, explain what Desmos adjusts and which supplied conditions it makes agree.`
+      ? `Return why, readAnswer, an empty steps list, and exactly ${method.rows.length} purposes: one plain explanation per calculator row, in row order. Trace each new token to the givens, an earlier row, or an explained choice or calculation. For a regression, explain which unknown letters Desmos adjusts and which supplied conditions it makes agree. Name the exact readout or action after each entry; for a setup-only row, identify the later row that uses it. If a fitted letter differs from the question's letter for the same kind of quantity, say why, so one symbol never carries two meanings.`
       : `Return why, readAnswer, 1–4 written steps that reach the answer, and an empty purposes list. ${method.cost.derivationSteps >= 3 ? "Show the intermediate equation or calculation for each nontrivial change; do not compress the work into one 'solve to get the answer' sentence." : "Show any non-obvious calculation instead of skipping to the answer."}`,
   ];
   return lines.filter(Boolean).join("\n");
@@ -120,6 +130,16 @@ export function explanationInput(entry: CacheEntry, method: Method): string {
  */
 const PAPER_ALGEBRA = /quadratic formula|discriminant|completing the square|b\s*\^?\s*2\s*-\s*4\s*ac|matching coefficients|factor theorem/gi;
 const CONTRAST = /\b(?:without|instead of|no|never|not|skip|skips|avoid|avoids|rather than|replaces?|in place of)\b[^.;]*$/i;
+const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+function validateStepFormat(text: string, label: string): void {
+  if (/\n\s*\n/.test(text) || /(?:^|\n|[.!?]\s+)(?:what (?:it|this (?:line|row)) does|why(?: (?:it|this (?:line|row)) is used)?|purpose)\s*:/i.test(text)) {
+    throw new ExplanationError(`${label} must combine what it does and why it helps in one short paragraph, without separate headings or sections.`, "explanation_quality");
+  }
+  if ([...sentenceSegmenter.segment(text)].filter(({ segment }) => segment.trim()).length > 4) {
+    throw new ExplanationError(`${label} is too long. Use 2–4 useful, short sentences explaining the source, action, purpose, and next step together.`, "explanation_quality");
+  }
+}
 
 /**
  * THE IDEA of a Desmos way that leans on paper algebra ("the quadratic formula
@@ -135,10 +155,27 @@ export function leansOnPaperAlgebra(method: Pick<Method, "techniqueId" | "rows" 
   return null;
 }
 
-export function validateExplanationQuality(method: Method, explanation: Explanation): void {
+export function validateExplanationQuality(method: Method, explanation: Explanation, requireDisclosure = false): void {
+  // Model completion prose must not turn into a claim of independent proof.
+  // Apply to fresh prose; existing authored planner explanations have their
+  // own proofs and are not generated from the candidate's completion claim.
+  const allProse = [explanation.why, explanation.handMath, explanation.readAnswer, ...explanation.purposes, ...explanation.steps].join(" ");
+  if (requireDisclosure && !method.verifiedCompletion && /\bSolvePlot(?:['’]s)?\s+(?:(?:exact|internal|independent)\s+(?:check|proof|verification)\s+(?:confirms?|proves?|establishes?|shows?)|(?:has\s+)?(?:(?:exactly|independently)\s+)?(?:checked|verified|confirmed|proved))\b/i.test(allProse)) {
+    throw new ExplanationError("No independent exact-check certificate was supplied. Do not claim SolvePlot checked or proved the result; explain the supported mathematical reason instead.", "explanation_grounding");
+  }
+  // An admission that the submitted rows are broken is method evidence, not
+  // prose that should be polished away or replaced by a generic fallback.
+  if (method.rows.length && explanation.purposes.some(text =>
+    /\b(?:this|the|current|submitted)\s+(?:row|entry|expression|method|plan)\b[^.!?]*\b(?:is (?:incorrect|invalid|wrong)|does not (?:connect|work|represent|implement)|cannot (?:work|solve)|needs? to be (?:replaced|corrected|fixed))\b/i.test(text) ||
+    /\b(?:intended|correct) entry\b[^.!?]*\b(?:in place of|instead of|needs)\b/i.test(text))) {
+    throw new ExplanationError("The explanation reports that a submitted calculator row is invalid. Repair and validate the method before explaining it.", "method_invalid");
+  }
+  if (requireDisclosure && method.rows.length && !["Concepts", "Manual algebra", "Manual calculations", "Desmos"].every(label => new RegExp(`${label}:\\s*\\S`, "i").test(explanation.handMath ?? ""))) {
+    throw new ExplanationError("Math required must describe this method under Concepts, Manual algebra, Manual calculations, and Desmos. Use None only for manual work the method avoids.", "explanation_quality");
+  }
   const why = explanation.why.trim();
   const paper = leansOnPaperAlgebra(method, why);
-  if (paper) {
+  if (paper && !needsHandMath(method)) {
     throw new ExplanationError(
       `The idea explains this Desmos way through paper algebra (${paper}). Explain the Desmos trick itself: what the student recognizes, what the graph, regression, slider, or list does, and why that answers the question. Mention ${paper} only as what this method avoids.`,
       "explanation_quality",
@@ -150,11 +187,30 @@ export function validateExplanationQuality(method: Method, explanation: Explanat
       "explanation_quality",
     );
   }
+  if (/\bno math(?:ematics)? (?:is )?required\b/i.test(explanation.handMath ?? "")) {
+    throw new ExplanationError("Disclose the concepts and calculator operations; no manual calculation does not mean no mathematical understanding.", "explanation_quality");
+  }
+  if (needsHandMath(method) && /manual algebra:\s*none/i.test(explanation.handMath ?? "") && method.cost.derivationSteps > 0) {
+    throw new ExplanationError("Manual algebra is marked None but the selected workflow contains derivation steps. Name those steps instead.", "explanation_quality");
+  }
   if (/^(?:use|apply|try)\s+(?:desmos|regression|graphing|this (?:method|technique))\s*(?:to solve(?: the problem)?)?[.!]?$/i.test(why)) {
     throw new ExplanationError("The idea only names a tool. Explain why this method answers the question.", "explanation_quality");
   }
+  for (const index of constructedRootFactors("roots", method.rows)) {
+    const purpose = explanation.purposes[index] ?? "";
+    if (!/root|zero|intercept/i.test(purpose) || !/factor|zero|vanish/i.test(purpose) || !/original|given|leading|coefficient/i.test(purpose)) {
+      throw new ExplanationError(`Line ${index + 1} uses a factored polynomial. Explain why each root makes its factor zero and how the original leading coefficient fixes the scale.`, "explanation_quality");
+    }
+  }
+  for (const index of rootProductQuotientRows("product of the roots", method.rows)) {
+    const purpose = explanation.purposes[index] ?? "";
+    if (!/divid|quotient|ratio/i.test(purpose) || !/root|product|constant|isolat|relationship/i.test(purpose)) {
+      throw new ExplanationError(`Line ${index + 1} divides a root product to isolate the requested constant. Explain what is divided and how that follows from the stated relationship.`, "explanation_quality");
+    }
+  }
   for (const [index, purpose] of explanation.purposes.entries()) {
     const text = purpose.trim();
+    validateStepFormat(text, `Line ${index + 1}`);
     if (
       /^(?:enter|type|copy|write|plot|graph|evaluate|calculate|read|use|apply|define|show|check|solve)\s+(?:this|the)\s+(?:row|line|equation|expression|function|list|graph|regression)(?:\s+(?:in|with)\s+desmos)?[.!]?$/i.test(text) ||
       /^explains? what line \d+ makes desmos do[.!]?$/i.test(text) ||
@@ -162,6 +218,14 @@ export function validateExplanationQuality(method: Method, explanation: Explanat
     ) {
       throw new ExplanationError(`Line ${index + 1} needs the given information it uses, what Desmos does with it, and why that helps.`, "explanation_quality");
     }
+  }
+  for (const [index, step] of explanation.steps.entries()) validateStepFormat(step.trim(), `Written step ${index + 1}`);
+  // Check the requested presentation shape for fresh prose only. Sentence
+  // counts and keywords cannot establish teaching quality or mathematical
+  // completeness, so the 2–4 target is assessed offline rather than used as
+  // a minimum that adds retries for otherwise useful concise explanations.
+  if (requireDisclosure && method.rows.length && explanation.readAnswer?.trim()) {
+    validateStepFormat(explanation.readAnswer.trim(), "Read Result");
   }
   const prose = [why, ...explanation.purposes, explanation.readAnswer ?? "", ...explanation.steps].join(" ");
   const hasSlider = method.rows.some((row) => row.slider !== null);
@@ -267,6 +331,7 @@ export function presentMethod(entry: CacheEntry, method: Method, explanation: Ex
     readAnswer: consistent.readAnswer,
     expressions: method.rows.map((row, index) => ({
       latex: row.latex,
+      ...(row.table ? { table: row.table } : {}),
       purpose: explanation.purposes[index].trim(),
       ...(row.slider ? { slider: row.slider } : {}),
     })),
@@ -288,11 +353,11 @@ export function presentMethod(entry: CacheEntry, method: Method, explanation: Ex
 
 function describeRow(latex: string, slider: boolean): string {
   if (slider) return `This creates a slider for ${latex.split("=")[0].trim()}. Move it until the graph meets the condition in the question; then read the slider's value.`;
-  if (/\\sim(?![A-Za-z])|~/.test(latex)) return "Desmos adjusts the unknown values so the expressions on both sides agree for the listed inputs. The fitted values appear under Regression Parameters.";
+  if (/\\sim(?![A-Za-z])|~/.test(latex)) return "The ~ sign asks Desmos to adjust the unknown numbers until both sides match. This finds the numbers needed for the later rows; look for them below this line.";
   if (/^\s*[A-Za-z](?:_\{[^{}]*\})?\s*=\s*(?:\\left)?\[/.test(latex)) return "This stores the displayed inputs as a list so the following row can test them together.";
-  if (/^\s*[A-Za-z](?:_\{[^{}]*\})?\s*\([^()]*\)\s*=/.test(latex)) return "This names a function so a later row can evaluate or graph it without retyping the expression.";
-  if (/^\s*[xy]\s*=/.test(latex)) return "This draws the equation on the graph. Inspect the feature named under Read the result.";
-  if (/^\s*[A-Za-z](?:_\{[^{}]*\})?\s*\([^()]*\)\s*$/.test(latex)) return "This evaluates a function defined above at the input shown here, so Desmos displays its value.";
+  if (/^\s*[A-Za-z](?:_\{[^{}]*\})?\s*\([^()]*\)\s*=/.test(latex)) return "This gives the calculation a name, so a later row can use it without typing it again.";
+  if (/^\s*[xy]\s*=/.test(latex)) return "This draws the equation so you can see the points that make it true. The result instructions tell you which point or part of the graph to read.";
+  if (/^\s*[A-Za-z](?:_\{[^{}]*\})?\s*\([^()]*\)\s*$/.test(latex)) return "This uses the value inside the parentheses in the calculation defined above. Desmos shows the result so you can use it in your answer.";
   return "This row is part of the calculator setup. Its detailed role could not be loaded; retry the explanation for the full walkthrough.";
 }
 
@@ -305,7 +370,7 @@ export function fallbackExplanation(method: Method): Explanation {
   return {
     why: `The detailed explanation for ${method.name} did not load. Retry the explanation to see how the given information leads to the answer.`,
     handMath: needsHandMath(method) ? `Besides typing the rows, this method needs ${method.cost.derivationSteps + method.cost.oneOffFacts} short step(s) done by hand; retry the explanation to see them.` : null,
-    purposes: method.rows.map((row) => describeRow(row.latex, Boolean(row.slider))),
+    purposes: method.rows.map((row) => row.table ? "Use +, then Table in Desmos. Copy the displayed pairs into the named columns, keeping each point’s x and y together on one row; the following regression uses these columns. The detailed source explanation did not load; retry it before relying on these coordinates." : describeRow(row.latex, Boolean(row.slider))),
     readAnswer: null,
     steps: method.rows.length ? [] : ["The written steps did not load. Retry the explanation to see the calculation that produces the answer."],
   };

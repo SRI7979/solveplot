@@ -1,0 +1,63 @@
+{
+  "group": "hard",
+  "source": "user-screenshot",
+  "domain": "Advanced Math",
+  "topic": "Simultaneous proposed-solution testing with a parameter",
+  "problem": "(x+a)(4x+28)=4x+28, where a>15. Which are solutions? I. 1-a II. -a III. -7",
+  "choices": [
+    "I and II only",
+    "I and III only",
+    "II and III only",
+    "I, II, and III"
+  ],
+  "correctAnswer": "I and III only",
+  "expectedResultType": "visual_choice",
+  "gold": [
+    "answer-choice-list"
+  ],
+  "acceptable": [
+    "function-evaluation"
+  ],
+  "bad": [
+    {
+      "technique": "graph-each-choice",
+      "why": "Separate graphs repeat the same test for each proposal. Valid as an alternative, but needlessly long as the default here."
+    }
+  ],
+  "goldRows": [
+    "a=16",
+    "L=[1-a,-a,-7]",
+    "(L+a)(4L+28)-(4L+28)"
+  ],
+  "burden": {
+    "gold": {
+      "manualMath": 0,
+      "hiddenDerivation": 0
+    },
+    "algebraFirst": {
+      "manualMath": 2,
+      "hiddenDerivation": 1,
+      "description": "Substitute three candidates separately and simplify each residual by hand."
+    }
+  },
+  "routing": {
+    "representation": false,
+    "condition": null,
+    "integerParameters": [],
+    "continuousInterval": false,
+    "integerFactorExtremum": false
+  },
+  "explanationNotes": "Internally prove residuals [0,4a-28,0]; a>15 implies the middle residual is nonzero. The displayed a=16 sample alone is not a proof. List entries correspond to I/II/III, not A/B/C/D. A function of the original residual evaluated at a candidate list is equally useful.",
+  "labelProvenance": "human_verified_gold",
+  "humanReview": {
+    "source": "user-provided-worked-example",
+    "reference": "2026-11-01 SolvePlot strategy-quality + six-configuration comparison brief",
+    "example": "proposed-solutions",
+    "reviewedFields": [
+      "problem",
+      "correctAnswer",
+      "gold"
+    ]
+  },
+  "notes": "User-provided reference. Not added verbatim to the production prompt. Changed coefficients/bounds in unit tests are agent-authored controls, not independently human-reviewed labels."
+}

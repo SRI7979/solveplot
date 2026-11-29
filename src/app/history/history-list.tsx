@@ -33,7 +33,7 @@ export default function HistoryList({
           {query.trim() ? `${matching.length} of ${problems.length}` : problems.length}{" "}
           {problems.length === 1 ? "problem" : "problems"}
         </p>
-        <label className={styles.search}>
+        <label className={styles.search} data-textbox>
           <Search size={17} />
           <input
             type="search"

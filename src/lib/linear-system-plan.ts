@@ -156,10 +156,10 @@ export function linearSystemPlan(question: string): LinearSystemPlan | null {
       : `Read line 2: ${asked} = ${answer}.`,
     steps: [],
     purposes: [
-      `Copies the ${word(count)} equations into one regression: each left side goes in the first list and its right side in the same position in the second. ${renameNote}Desmos adjusts ${fitted} until the two lists match, which makes every equation true.`,
+      `Put each equation's left side in the first list and its right side in the same place in the second list. ${renameNote}The ~ tells Desmos to adjust ${fitted} until the lists match, which makes all ${word(count)} equations true at once.`,
       fewer
-        ? `Computes ${proseNames(asked)} from the fitted values. Every solution of the system gives this same value, so it is the answer even though the fitted values on their own are not unique.`
-        : `Computes ${proseNames(asked)} from the fitted values: the quantity the question asks for.`,
+        ? `Use the numbers Desmos just found to calculate ${proseNames(asked)}, the value the question asks for. There can be more than one set of numbers that makes the equations true, but every such set gives this same answer.`
+        : `Use the numbers Desmos just found to calculate ${proseNames(asked)}. This displays the value the question asks for without solving the equations by hand.`,
     ],
   };
   const structure = fewer

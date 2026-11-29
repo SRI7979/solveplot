@@ -266,7 +266,7 @@ test("a calculator line is explained from the server's own context, metered as o
   assert.equal(requests.length, 1);
   const request = requests[0];
   assert.deepEqual(Object.keys(request).sort(), ["input", "instructions", "max_output_tokens", "model", "prompt_cache_key", "reasoning", "service_tier", "store", "text"]);
-  assert.equal(request.model, "gpt-6-luna");
+  assert.equal(request.model, "gpt-6.1-terra");
   assert.equal(request.prompt_cache_key, TUTOR_CACHE_KEY);
   assert.equal(request.store, false);
   assert.equal(request.instructions, TUTOR_INSTRUCTIONS);
@@ -306,7 +306,7 @@ test("a calculator line is explained from the server's own context, metered as o
 });
 
 test("GPT-6 tutors retain explicit Low controls while legacy overrides remain supported", () => {
-  for (const model of ["gpt-6-luna", "gpt-6.1-sol", "gpt-5-mini"]) {
+  for (const model of ["gpt-6.1-terra", "gpt-6-luna", "gpt-6.1-sol", "gpt-5-mini"]) {
     const request = tutorRequest("Explain the selected calculator row.", false, model);
     assert.equal(request.model, model);
     assert.deepEqual(request.reasoning, { effort: "low" });

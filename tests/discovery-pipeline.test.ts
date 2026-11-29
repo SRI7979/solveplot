@@ -6,7 +6,7 @@ test("retrieval experiments separate caches, retain the baseline and restore ful
   const previous = process.env.SOLVEPLOT_STRATEGY_RETRIEVAL;
   try {
     delete process.env.SOLVEPLOT_STRATEGY_RETRIEVAL;
-    assert.equal((await loadSolveContext()).discovery?.mode, "hint", "default keeps the full library with local hints");
+    assert.equal((await loadSolveContext()).discovery?.mode, "focused", "default keeps the complete catalog with detailed relevant recipes");
     process.env.SOLVEPLOT_STRATEGY_RETRIEVAL = "off";
     const baseline = await loadSolveContext();
     const input = { kind: "text" as const, problem: "The identity ax^2+c=(4x+b)(x-2)-(x-1)^2 is true for all real x. Find a+b+c.", choices: null };
@@ -19,6 +19,7 @@ test("retrieval experiments separate caches, retain the baseline and restore ful
     assert.equal(prompt.trace?.fallback, false);
     assert.ok(prompt.instructions.length < baseline.candidateInstructions.length);
     assert.match(prompt.instructions, /REGRESSION SAFETY/);
+    assert.match(prompt.instructions, /COMPLETE STRATEGY CATALOG/);
     for (const variant of [discoveryPrompt(focused, input, true), discoveryPrompt(focused, { kind: "image", bytes: Buffer.from("fixture"), mime: "image/png" })]) {
       assert.equal(variant.trace?.fallback, true);
       assert.ok(variant.instructions.startsWith(baseline.candidateInstructions));

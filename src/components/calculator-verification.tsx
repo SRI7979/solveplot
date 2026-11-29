@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { DataTable } from "@/lib/desmos-data-table";
 import type { RowEvaluation } from "@/lib/answer-consistency";
 
 export type CalculatorRow = {
@@ -40,9 +41,9 @@ const CalculatorVerificationContext = createContext<ContextValue>({
 });
 
 export function expressionsKey(
-  expressions: ReadonlyArray<{ latex: string }>,
+  expressions: ReadonlyArray<{ latex: string; table?: DataTable }>,
 ): string {
-  return expressions.map((expression) => expression.latex).join("\n");
+  return expressions.map((expression) => (expression.table ? JSON.stringify(expression.table) : expression.latex)).join("\n");
 }
 
 function sameRows(left: CalculatorRows | null, right: CalculatorRows | null) {

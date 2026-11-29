@@ -41,6 +41,7 @@ export function provisionalSolution(base: Solution, method: MethodSummary): Solu
     readAnswer: null,
     expressions: method.rows.map((row) => ({
       latex: row.latex,
+      ...(row.table ? { table: row.table } : {}),
       purpose: "",
       ...(row.slider ? { slider: row.slider } : {}),
     })),

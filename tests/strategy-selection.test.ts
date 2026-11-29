@@ -231,7 +231,7 @@ test("Rule 3 applies to every candidate of a no-solution question, even one that
   assert.equal(rejectedRule(input, "derivative-regression"), "condition-incomplete");
   const winner = selection.methods[0];
   assert.equal(winner.distinguishes, "visual-parallel-vs-overlap");
-  assert.equal(winner.total, 4, "3 rows + 1 slider drag, as in the spec's sanity check");
+  assert.equal(winner.total, 6, "3 rows + 1 slider drag + 2 chosen-input setup units");
 
   // A paper method that genuinely compares the constants may say so.
   const ratioChecked = { ...slopeOnlyPaper, conditionType: "no-solution" as const, distinguishes: "constant-ratio-checked" as const };
@@ -769,4 +769,23 @@ test("routing detectors on held-out phrasings (not the benchmark's wording)", as
   // An integer factorization can be written without the word "factor".
   assert.equal(isIntegerFactorExtremumQuestion("For integers a and b, x^2 + kx + 6 = (x + a)(x + b). What is the greatest possible value of k?"), true);
   assert.equal(isIntegerFactorExtremumQuestion("What is the greatest possible value of k if (x + 2)(x + 3) = x^2 + kx + 6?"), false, "no integer restriction");
+});
+
+test("setup floor participates in same-technique selection without double charging", () => {
+  const chosen = graphCandidate({
+    rows: [{ latex: "r=1", slider: null, copiesRow: null }, { latex: "y=x^2-9", slider: null, copiesRow: null }],
+    result: { ...graphCandidate().result, row: 2 },
+  });
+  for (const candidates of [[chosen, graphCandidate()], [graphCandidate(), chosen]]) {
+    const selected = select(candidatesResponse(candidates));
+    const winner = selected.methods.find((method) => method.id === selected.winnerId)!;
+    const other = selected.methods.find((method) => method.rejected)!;
+    assert.deepEqual(winner.rows.map((row) => row.latex), ["y=x^2-9"]);
+    assert.equal(other.cost.setupConstructions, 2);
+    assert.equal(other.total, 4);
+  }
+  const supplied = select(candidatesResponse([chosen], { question: "Given r=1, what is the positive solution of x²=9?" }));
+  assert.equal(supplied.methods[0].cost.setupConstructions, 0);
+  const reported = select(candidatesResponse([{ ...chosen, cost: { ...zeroCost, setupConstructions: 3 } }]));
+  assert.equal(reported.methods[0].cost.setupConstructions, 3);
 });

@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        userAgent: "*",
+        userAgent: ["*", "OAI-SearchBot"],
         allow: "/",
         // The public solver entrance is indexable. Other workspace shells remain
         // crawlable so search engines can read their noindex directives.

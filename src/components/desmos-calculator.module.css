@@ -13,6 +13,7 @@
   width: 100%;
   min-height: 390px;
 }
+.shell[data-bare] .calculatorFrame { min-height: 0; }
 .calculator {
   color-scheme: light;
   background: #fff;
@@ -31,6 +32,10 @@
   background: var(--surface-muted);
   color: var(--muted);
   text-align: center;
+}
+.loadingFallback {
+  position: absolute;
+  inset: 0;
 }
 .placeholder p {
   max-width: 340px;
@@ -63,6 +68,8 @@
 }
 .graphControls {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
@@ -87,6 +94,12 @@
 }
 .graphIconButton:disabled {
   opacity: 0.4;
+}
+.shell > .graphHeader .graphControls > button:is(.graphIconButton, .expressionToggle)[data-motion]::after {
+  box-shadow: none;
+}
+.shell > .graphHeader .graphControls > button:is(.graphIconButton, .expressionToggle)[data-motion]:is(:hover, :focus-visible, :active) > svg {
+  filter: none;
 }
 .fullscreenBackdrop {
   position: fixed;
@@ -277,7 +290,7 @@
 }
 .calculatorFrame {
   min-height: 0;
-  border-inline: 1px solid var(--border);
+  /* Desmos draws its own border, flush with the guidance strip above it. */
 }
 .toolbar {
   flex-wrap: wrap;
@@ -328,4 +341,79 @@
   .traceBar button {
     font-size: 11px;
   }
+}
+
+/* Lessons keep light calculator chrome. In the solver, only the step-trace
+   strip is white; the title and footer follow the workspace theme. */
+.shell[data-light-footer] > .graphHeader,
+.shell[data-light-footer] > .toolbar {
+  /* Shared button faces use these tokens, including their hover overlays. */
+  --paper: #fff;
+  --raised: #eef5f8;
+  --selection-soft: #e7f2f8;
+  --selection-border: #c6dce7;
+  --selection-accent: #087da6;
+  --control-border: #d8e0e4;
+  --control-edge: #d4dce1;
+  --muted: #657078;
+  --foreground: #20262b;
+  --ui-control-glow: #7399ae;
+  --ui-hover-blur: 6px;
+  --ui-light-hover-blur: 8px;
+  background: #fff;
+  color: #20262b;
+}
+.shell[data-light-footer] > .graphHeader {
+  border-color: #e1e5e8;
+}
+.shell[data-light-footer] > .graphHeader h2 {
+  color: #20262b;
+}
+.shell[data-light-footer] .graphIconButton {
+  color: #657078;
+}
+.shell[data-light-footer] .graphIconButton:hover:not(:disabled) {
+  background: #eef1f3;
+  color: #20262b;
+}
+.shell[data-light-footer] .graphIconButton:active:not(:disabled) {
+  background: #e2e8eb;
+}
+.shell[data-light-footer] > .graphHeader .graphControls > button.expressionToggle[aria-pressed] {
+  --press-face: #fff;
+  --press-base: #d4dce1;
+  --press-outline: #cbd4da;
+  --press-ring: none;
+  background: transparent;
+  color: #53616a;
+}
+.shell[data-light-footer] > .graphHeader .graphControls > button.expressionToggle[aria-pressed="true"] {
+  --press-outline: #b9dce9;
+  color: #087da6;
+}
+.shell > .traceBar {
+  --muted: #657078;
+  --hover: #eef7fb;
+  --selection-accent: #087da6;
+  --selection-soft: #e9f7fc;
+  --accent-ink: #087da6;
+  background: #fff;
+  border-color: #e1e5e8;
+  color: #657078;
+}
+.shell[data-light-footer] > .toolbar {
+  border-top-color: #e1e5e8;
+}
+.shell[data-light-footer] .toolbar .status {
+  color: #657078;
+}
+.shell[data-light-footer] .toolbar button.replay {
+  border-color: #d8e0e4;
+  background: #f7f9fa;
+  color: #53616a;
+}
+.shell[data-light-footer] .toolbar button.replay:hover:not(:disabled) {
+  border-color: #b9dce9;
+  background: #edf8fc;
+  color: #087da6;
 }

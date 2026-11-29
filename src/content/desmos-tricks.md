@@ -123,7 +123,7 @@ distinguishes them.
 
 Each listed technique is one canonical method: its ordered calculator
 entries, their purposes, and the final answer instruction describe exactly
-that method. The routing policy at the end applies across all 79 strategies.
+that method. The routing policy at the end applies across all 80 strategies.
 
 1. Graph two equations and click the intersection
 [technique: graph-both-sides | Graph both sides]
@@ -264,6 +264,17 @@ Don't expand the circle.
 8. Number of solutions = number of intersections
 [technique: count-intersections | Count the intersections]
 
+Trigger: A system's solution count, or equation choices distinguished by
+intersections, parallel distinct lines, or overlap. Graph the original
+equation and the choices exactly as printed; do not isolate y. Compare one
+choice at a time with the original and keep its label matched to its row.
+Toggle a graph's visibility when two lines overlap. Fixed equations require
+no slider or fitted parameter. Verify the complete relationship internally:
+a finite graph window alone cannot prove that curves never intersect.
+Use a visual readout naming the original and selected graph rows, with no
+extra numeric-answer row. Distinguish intersecting lines (one solution),
+parallel distinct lines (none), and coincident lines (infinitely many).
+
 Questions asking:
 
 exactly one solution
@@ -298,6 +309,16 @@ zeros
 factors
 positive/negative root
 difference between roots
+
+Also investigate repeated-expression structure before building a long search.
+If every power in a polynomial is a multiple of the same exponent, a single
+placeholder may reduce its degree. Keep all coefficients and every term;
+explain the replacement. For real-variable solutions, preserve the placeholder
+domain and convert back. For a polynomial factor identity, negative placeholder
+zeros can identify factors even when an even power cannot be negative on the
+original real graph. A root is not automatically the requested coefficient
+product: translating a rational root to a primitive integer factor, comparing
+the factors, and proving a minimum are real prerequisites, not a free readout.
 10. Find quadratic vertex instantly
 [technique: vertex-read | Click the vertex]
 
@@ -405,7 +426,9 @@ prediction
 
 For where the fitted line reaches zero ("crosses the x-axis", "when will the
 tank be empty"), also graph y=mx+b and click its x-intercept; typing -b/m is
-the hand-solved formula. Three points on a line are still this linear fit.
+the hand-solved formula. Three points on a line are still this linear fit. If the printed coordinates
+are positions from one unknown offset, (k, 9) and (k + 4, 1), do not solve for
+k: use strategy 80.
 15. Quadratic regression from three points
 [technique: three-point-regression | Three-point regression]
 
@@ -570,6 +593,21 @@ f(A)
 Compare outputs.
 
 This is great for multiple-choice questions.
+
+When the question gives several proposed solutions, including symbolic ones,
+compare putting those printed expressions in a single list L and evaluating
+the ORIGINAL left side minus the ORIGINAL right side at L. Each zero means
+the matching proposal satisfies the equation. A function with a list of
+candidate inputs is another equivalent way to do this. Avoid repeated manual
+substitution or separate graphs when the same test can run on the whole list.
+
+For a free parameter, a convenient allowed value is only a display choice.
+First prove internally which residuals are identically zero and which cannot
+be zero anywhere in the allowed domain. Decline that shortcut if the pattern
+can change. Do not make the student reproduce the symbolic proof as setup.
+Map the passing statements (such as I/II/III) to the answer combinations;
+their list positions are not the A/B/C/D choice positions. Keep valid graphs
+as alternatives and prefer them when they reduce the complete student effort.
 
 22. Generate integer lists
 [technique: integer-list-filter | Integer list filter]
@@ -1259,6 +1297,17 @@ Tables or paired lists plus regression let Desmos infer the parameters without
 requiring the student to construct and solve a system. Prefer that reduction in
 human algebra even when a manually derived formula would use fewer entries.
 
+Graph points can also supply the data. When two straight lines coincide, click
+two distinct intercepts of the given line and copy the coordinates into a table.
+Fit the other equation in its ORIGINAL form, replacing x/y with x_1/y_1 and =
+with ~. This avoids building a separate substituted expression for each point.
+The server may encode the table as adjacent x/y lists; these are paired data,
+not coefficient bookkeeping. Preserve checked exact fractions rather than long
+rounded coordinates. Explain where the clicked coordinates came from and which
+unknowns the fit adjusts. Two points determine a line, not an arbitrary curve.
+This is a discovery option, not a rule to prefer tables over direct graphs,
+sliders, or brackets that simply copy complete supplied equations.
+
 Several equations with unknown constants → direct bracket regression
 [technique: bracket-regression | Bracket regression]
 
@@ -1430,6 +1479,15 @@ problem: a stated bound, a positivity or digit condition, or a divisor list
 such as the factor pairs of a constant term. Never use an arbitrary range like
 [1...5] because the answer is "probably small"; if no bound is justified,
 choose another method (regression, shared zero, answer-choice testing).
+
+Before deriving a filter or constructing a Cartesian product, compare a
+different representation that might expose the answer directly. Do not reject
+a long automated list just for its length; charge the algebra needed to invent
+its test, bounds, and readout. A coefficient relationship derived from a
+factorization needs an explanation even if every number in it was printed.
+An original-expression test may require less student insight. A graph may
+require more interpretation. Compare complete workflows, with exact domain
+and extremum checks, rather than always preferring a graph, fit, or list.
 
 66. Frequency tables with repeat()
 [technique: frequency-repeat | repeat() for frequencies]
@@ -1625,6 +1683,15 @@ fit is underdetermined and the extra freedom must come from the question's
 constraints, not from whichever branch Desmos returned. Both sides of the
 regression are lists of the same length; keep the condition order aligned.
 
+For coefficient optimization, an inequality boundary can supply another
+condition only after an independent proof that it gives an attainable global
+extremum. Check strict inequalities, other restrictions, and cancellation at
+an asserted asymptote. A convenient coefficient normalization must preserve
+the requested ratio and every condition. Fit the original conditions at that
+proved boundary and evaluate the original target; do not ask the student to
+derive a new coordinate graph merely to save rows. A fitted sample by itself
+does not prove a maximum or minimum.
+
 74. Strategic-value testing for symbolic multiple choice
 [technique: strategic-value-test | Strategic-value testing]
 
@@ -1730,6 +1797,18 @@ then the final row gives a+b=248. The two clicked roots provide two conditions,
 so the regression can solve both unknowns without first setting either one by
 hand.
 
+Related workflow: if a question relates the roots to a requested parameter,
+graph the original polynomial, copy the root coordinates into named helpers,
+and fit the ORIGINAL supplied relationship with ~. Do not rearrange it into a
+quotient or introduce a factored polynomial merely to save a row. When other
+parameters are free, a convenient legal sample is usable only if the requested
+quantity is proved constant over the stated domain. Check that real roots exist
+for the sample, that the graph window exposes them, and that copied precision
+is adequate. Approximate roots support an approximate fit; an exact fraction
+requires independent exact validation. The student needs to understand roots,
+the stated relationship, and what the fit adjusts, not reproduce the internal
+proof. Keep a useful formula or graph alternative with its actual burden charged.
+
 BAD, the math way dressed up as Desmos: typing (16+\sqrt{16^{2}-4(3)(2)})/6
 or 16^{2}-4(3)(2) is the quadratic formula and its discriminant with a
 calculator. The student still recalls and sets up the formula; Desmos only does
@@ -1766,6 +1845,54 @@ BAD, the math way: scaling the equations by hand (subtract the second from the
 first to get 3x+3y+3z=24, then divide by 3) or typing (61-37)/3 into Desmos.
 That is elimination, or Desmos as a calculator over a combination the student
 derived. It is listed, at most, as the math way.
+
+80. Positions given from one unknown offset → re-anchor at 0, fit, read a vertical line
+[technique: linear-regression | Linear regression]
+
+Trigger: points on a line, or the values of a linear function, are printed
+relative to the same unknown, such as (k, 9) and (k + 4, 1), and the question
+asks for the height of another position written the same way, such as
+(k - 3, b). The line's steepness and that height depend only on how far apart
+the positions are, never on k. Do not solve for k. Put the first point at x=0,
+keep the printed distances, fit the line, and read the requested position by
+its distance on a vertical line.
+
+(k, 9) and (k + 4, 1) are on a line; find b for (k - 3, b):
+x_{1}=[0,4]
+y_{1}=[9,1]
+y_{1}\sim mx_{1}+h
+x=-3
+
+Click where x=-3 meets the fitted line: (-3, 15), so b=15. The second point is
+4 units to the right of the first and the requested position is 3 units to the
+left, so the x-list holds 0 and 4 and the vertical line is x=-3. The "table" is
+the two lists x_{1} and y_{1}, entered once each, in matching order. Name the
+fitted intercept h, or any letter the question does not use, so it is not
+confused with the question's b. The second point may also lie to the left
+(a negative distance), and the requested position may lie between the points.
+
+Why this is easy: the student does not solve for k, compute a slope, or write
+the line formula over symbolic coordinates. The one idea is that only the
+distances between the positions matter. An extra clause such as "the
+y-intercept of the line is (k - 3, b)" is not needed for the height and is not
+used.
+
+BAD, hidden derivation: turning the intercept clause into k=3 by hand and then
+typing x_{1}=[3,7], or writing one packed row such as
+[mk+b,m(k+4)+b,k-3]\sim[9,1,0]. The first needs the student to derive k; the
+second makes the student write the line formula over symbolic coordinates and
+read "y-intercept" as x=0. The packed row is a valid bracket regression (73),
+kept as an alternative with that construction counted; it is never the way
+with no student reasoning.
+
+Do NOT: re-anchor when the question asks for the offset itself; when the offset
+appears in any other condition (k > 3, k is an integer, an equation containing
+k); when the shape is not unchanged by sliding sideways (a parabola through the
+origin, an exponential's initial value at x=0, a periodic function with a fixed
+phase); when the requested position is absolute, such as an axis crossing the
+points are not offset from; or when the points are only approximately on a line
+(line of best fit, strategy 14). The server checks that the offset appears
+nowhere else before it supplies this plan.
 
 REGRESSION SAFETY
 

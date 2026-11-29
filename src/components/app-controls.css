@@ -299,7 +299,7 @@
     min-height: 44px;
     padding: 10px 13px;
     border: 2px solid var(--control-border);
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--paper);
     color: var(--foreground);
     font: inherit;
@@ -692,4 +692,35 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Opt-in text fields share one rounded surface, including wrapped search and
+   chat fields. Never style the native Desmos editor or non-text inputs here. */
+[data-textbox],
+.solveplot-shell[data-palette] [data-textbox] {
+  border-radius: 999px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+[data-textbox="multiline"],
+.solveplot-shell[data-palette] :is([data-textbox="multiline"], textarea.appField) {
+  border-radius: 28px;
+}
+[data-textbox]:hover:not(:disabled):not(:has(:disabled)),
+.solveplot-shell[data-palette] [data-textbox]:hover:not(:disabled):not(:has(:disabled)) {
+  box-shadow: 0 0 0 1px rgb(139 214 255 / 12%), 0 0 12px rgb(139 214 255 / 13%);
+}
+[data-textbox]:is(:focus-visible, :focus-within):not(:disabled),
+.solveplot-shell[data-palette] [data-textbox]:is(:focus-visible, :focus-within):not(:disabled) {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(139 214 255 / 22%), 0 0 12px rgb(139 214 255 / 10%);
+}
+.solveplot-shell[data-palette] [data-textbox]:is(:hover, :focus-visible, :focus-within):not(:disabled):not(:has(:disabled)):not([aria-invalid="true"]):not([data-invalid="true"]):not([data-correct="true"]):not(:has([aria-invalid="true"])):not([data-state] *) {
+  border-color: color-mix(in srgb, var(--selection-accent, #63b9e7) 55%, var(--control-border, #8b9aa6));
+}
+/* The send/stop control stays anchored, even inside shared animated controls. */
+.solveplot-shell[data-palette] [data-tutor-send],
+.solveplot-shell[data-palette] [data-tutor-send]:is(:hover, :focus-visible, :active) > svg {
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
 }

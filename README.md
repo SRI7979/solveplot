@@ -1,6 +1,6 @@
 # Desmo
 
-An SAT Math workspace: upload a screenshot, get a concise answer, and watch the solution appear in an editable Desmos calculator. The solver is Desmos first: it holds every method to the human-verified gold solutions in `src/content/gold-solutions`, searches the curated 78-strategy library in `src/content/desmos-tricks.md`, and lists the Desmos ways (graphing, regression, sliders, lists, answer-choice testing) ahead of one math way, which is the default only when no Desmos way works. See [PHILOSOPHY.md](PHILOSOPHY.md) for the product's Desmos-first design philosophy — read it before changing the solver's prompt, strategy library, or scoring.
+An SAT Math workspace: upload a screenshot, get a concise answer, and watch the solution appear in an editable Desmos calculator. The solver is Desmos first: it holds every method to the human-verified gold solutions in `src/content/gold-solutions`, searches the curated 80-strategy library in `src/content/desmos-tricks.md`, and lists the Desmos ways (graphing, regression, sliders, lists, answer-choice testing) ahead of one math way, which is the default only when no Desmos way works. See [PHILOSOPHY.md](PHILOSOPHY.md) for the product's Desmos-first design philosophy — read it before changing the solver's prompt, strategy library, or scoring.
 
 ## Run locally
 

@@ -1,3 +1,4 @@
+import { dataTableSchema, type DataTable } from "./desmos-data-table";
 import { z } from "zod";
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -82,6 +83,7 @@ export type Parameter = z.infer<typeof parameterSchema>;
 export const CONDITION_TYPES = ["no-solution", "infinitely-many"] as const;
 export type ConditionType = (typeof CONDITION_TYPES)[number];
 export const DISTINGUISH_METHODS = [
+  "two-point-fit-checked",
   "visual-parallel-vs-overlap",
   "constant-ratio-checked",
 ] as const;
@@ -122,6 +124,7 @@ export const solutionSchema = z.object({
       z.object({
         latex: z.string().min(1).max(1000),
         purpose: z.string().max(600),
+        table: dataTableSchema.optional(),
         slider: sliderSchema.nullable().default(null),
       }),
     )
@@ -140,6 +143,7 @@ export type SliderBounds = { min: number; max: number; step: number };
 export type DesmosExpression = {
   latex: string;
   purpose: string;
+  table?: DataTable;
   slider?: SliderBounds | null;
 };
 // The server drops a null slider so plain rows stay {latex, purpose}.

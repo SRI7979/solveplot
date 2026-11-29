@@ -18,7 +18,7 @@ test("every learning palette has readable accent text and primary-action text in
 });
 
 test("Candy stays green and other palette choices retain their own hue", () => {
-  assert.deepEqual(learnThemeColors("candy",false),{accent:"#087f3e",strong:"#20c565",onAccent:"#101814"});
+  assert.deepEqual(learnThemeColors("candy",false),{accent:"#087f3e",strong:"#087f3e",onAccent:"#ffffff"});
   for (const palette of PALETTES.filter(item=>item.id!=="candy")) assert.equal(learnThemeColors(palette.id,false).accent,palette.accent);
   assert.deepEqual(learnThemeColors("missing-palette",true),learnThemeColors("candy",true));
 });

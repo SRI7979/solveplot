@@ -1,7 +1,7 @@
 "use client";
 
 import { captureAnalytics } from "@/lib/posthog-client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { List, RotateCcw } from "lucide-react";
 import type { RowEvaluation } from "@/lib/answer-consistency";
 import {
@@ -14,7 +14,7 @@ import {
   type DesmosAnalysis,
 } from "@/lib/desmos-preflight";
 import { DESMOS_READY_EVENT, loadDesmos } from "@/lib/desmos-loader";
-import type { AnswerState, SolutionResult } from "@/lib/solver-schema";
+import type { AnswerState, SolutionResult, DesmosExpression } from "@/lib/solver-schema";
 import {
   expressionsKey,
   usePublishCalculatorRows,
@@ -34,11 +34,7 @@ type DesmosInstance = DesmosCalculatorInstance & {
 };
 
 type Props = {
-  expressions: Array<{
-    latex: string;
-    purpose: string;
-    slider?: { min: number; max: number; step: number } | null;
-  }>;
+  expressions: DesmosExpression[];
   bounds: Bounds | null;
   revision: number;
   /** Moves this parameter's slider to this value before the student sees it. */
@@ -50,6 +46,12 @@ type Props = {
    * hiding is retained for rerenders and restoring the same loaded entries. */
   openExpressionsOnLoad?: boolean;
   showStepTrace?: boolean;
+  /** Lessons keep light chrome; the solver uses a white step-trace strip. */
+  lightFooter?: boolean;
+  /** The practice window supplies its own chrome; keep the native Desmos UI. */
+  bare?: boolean;
+  /** Optional screen-specific placeholder while the calculator API loads. */
+  loadingFallback?: ReactNode;
 };
 
 const graphDrafts = new Map<string, unknown>();
@@ -69,7 +71,7 @@ function loadedRows(instance: DesmosInstance): string {
   return instance
     .getExpressions()
     .filter((item) => item.id && rowIdPattern.test(item.id))
-    .map((item) => `${item.id}=${item.latex ?? ""}`)
+    .map((item) => `${item.id}=${item.columns ? JSON.stringify(item.columns.map(({ latex, values }) => ({ latex, values }))) : item.latex ?? ""}`)
     .join("\n");
 }
 
@@ -113,6 +115,9 @@ export default function DesmosCalculator({
   initialExpressionsOpen = false,
   openExpressionsOnLoad = false,
   showStepTrace = true,
+  lightFooter = false,
+  bare = false,
+  loadingFallback,
 }: Props) {
   const graphKey = useRef(stateKey);
   const analyticsOpened = useRef(false);
@@ -345,12 +350,11 @@ export default function DesmosCalculator({
     if (
       !calculator ||
       !batch ||
-      selection?.key !== batch.key ||
       loadedRows(calculator) !== batch.rows
     )
       return;
-    const id = `${ROW_ID_PREFIX}${selection.row}`;
-    if (typeof calculator.setSelectedExpressionId === "function")
+    const id = selection?.key === batch.key ? `${ROW_ID_PREFIX}${selection.row}` : null;
+    if (id && typeof calculator.setSelectedExpressionId === "function")
       calculator.setSelectedExpressionId(id);
     // v1.11 exposes row styling; this fallback highlights the corresponding
     // curve without editing its mathematics or forcing the keypad open.
@@ -485,6 +489,12 @@ export default function DesmosCalculator({
   const withheld =
     payload.items.length > 0 &&
     (blocked || gate.status === "error" || gate.status === "unverified");
+  const withheldReason = withheld
+    ? gate.status === "unverified"
+      ? "These lines could not be checked in Desmos, so they are not shown. Retry the check."
+      : "These entries did not pass the calculator checks, so they are hidden. Solve the problem again for a working method."
+    : undefined;
+  const retryCheck = withheld && gate.status === "unverified" && !unavailableMessage && scriptReady;
   const status = unavailableMessage
     ? "Calculator unavailable"
     : !scriptReady
@@ -511,8 +521,10 @@ export default function DesmosCalculator({
       <div
         className={`${styles.shell} ${expanded ? styles.expanded : ""}`}
         data-testid="desmos-calculator"
+        data-light-footer={lightFooter || undefined}
+        data-bare={bare || undefined}
       >
-        <div className={styles.graphHeader}>
+        {!bare && <div className={styles.graphHeader}>
           <h2>Calculator</h2>
           <div className={styles.graphControls}>
             <button
@@ -598,8 +610,8 @@ export default function DesmosCalculator({
               )}
             </button>
           </div>
-        </div>
-        {showStepTrace && expressions.length > 0 && (
+        </div>}
+        {!bare && showStepTrace && expressions.length > 0 && (
           <div className={styles.traceBar}>
             {selection &&
             selection.key === expressionsKey(expressions) &&
@@ -639,7 +651,9 @@ export default function DesmosCalculator({
             className={styles.calculator}
             aria-label="Interactive Desmos graphing calculator"
           />
-          {(!scriptReady || unavailableMessage) && (
+          {!scriptReady && !unavailableMessage && loadingFallback ? (
+            <div className={styles.loadingFallback}>{loadingFallback}</div>
+          ) : (!scriptReady || unavailableMessage) && (
             <div className={styles.placeholder}>
               <p>{unavailableMessage || "Loading calculator…"}</p>
               {unavailableMessage && apiKey && (
@@ -654,7 +668,7 @@ export default function DesmosCalculator({
             </div>
           )}
         </div>
-        {(lineCount > 0 ||
+        {!bare && (lineCount > 0 ||
           expressions.length > 0 ||
           entriesEdited ||
           unavailableMessage ||
@@ -665,6 +679,8 @@ export default function DesmosCalculator({
               className={styles.status}
               role="status"
               aria-live="polite"
+              aria-label={withheldReason}
+              title={withheldReason}
               data-testid="desmos-status"
             >
               {status}
@@ -672,39 +688,16 @@ export default function DesmosCalculator({
             <button
               type="button"
               className={`${styles.replay} textControl`}
-              title="Restore the original loaded equations"
+              title={retryCheck ? "Retry checking the calculator entries" : "Restore the original loaded equations"}
               data-motion="restore"
-              disabled={!scriptReady || !!unavailableMessage || !insertable}
-              onClick={() => {
+              disabled={!retryCheck && (!scriptReady || !!unavailableMessage || !insertable)}
+              onClick={retryCheck ? retryCalculator : () => {
                 if (stateKey) graphDrafts.delete(stateKey);
                 setReplay((value) => value + 1);
               }}
             >
-              <RotateCcw size={15} aria-hidden="true" /> Restore entries
+              <RotateCcw size={15} aria-hidden="true" /> {retryCheck ? "Retry check" : "Restore entries"}
             </button>
-          </div>
-        )}
-        {withheld && !unavailableMessage && scriptReady && (
-          <div
-            className={styles.expressionWarning}
-            role="status"
-            data-testid="rows-withheld"
-          >
-            {gate.status === "unverified" ? (
-              <>
-                These lines could not be checked in Desmos, so they are not
-                shown.{" "}
-                <button
-                  type="button"
-                  className={`${styles.replay} textControl`}
-                  onClick={retryCalculator}
-                >
-                  Retry check
-                </button>
-              </>
-            ) : (
-              "These entries did not pass the calculator checks, so they are hidden. Solve the problem again for a working method."
-            )}
           </div>
         )}
         {expressionError && !withheld && !unavailableMessage && (

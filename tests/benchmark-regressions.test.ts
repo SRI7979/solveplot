@@ -87,7 +87,7 @@ test("074: the recorded arc-length output solves with one explanation call, and 
   const winner = selectMethods(recorded as CandidatesResponse).methods[0];
   const { requests } = mockModel({ candidates: recorded, explanation: explanation(winner.rows.length, {
     why: "Divide the arc length by the radius to find the central angle in radians, then convert it to degrees.",
-    handMath: "Use the arc-length relationship to decide to divide length by radius, then multiply by 180/pi for degrees.",
+    handMath: "Concepts: arc length equals radius times angle in radians. Manual algebra: rearrange to divide length by radius, then multiply by 180/pi for degrees. Manual calculations: None. Desmos: evaluates the resulting formula.",
     readAnswer: "Read 150 degrees from the final row.",
   }) });
   const result = await solveProblem(deps(), { kind: "text", problem: ARC_PROBLEM, choices: null });
@@ -214,7 +214,13 @@ test("010/040: the recorded first attempts need no validation retry; 010's math-
     // recorded reply has none that passes, so the paper method is kept.
     assert.equal(requests.candidates.length, prefix === "010" ? 2 : 1, `${prefix}: no validation retry`);
     assert.equal(result.rescue, prefix === "010" ? "kept" : null);
-    assert.equal(result.method.techniqueId, winner.techniqueId);
+    if (prefix === "040") {
+      assert.equal(result.method.techniqueId, "slider-parallel", "the source-proved slider replaces the old generic condition label");
+      assert.equal(result.method.answer, winner.answer);
+      assert.equal(result.method.rows.length, 3);
+      assert.ok(result.resolved.methods.some(method=>method.techniqueId === "derivative-regression"));
+      assert.equal(requests.explanation.length, 0, "the repaired family has an authored explanation");
+    } else assert.equal(result.method.techniqueId, winner.techniqueId);
   }
 });
 

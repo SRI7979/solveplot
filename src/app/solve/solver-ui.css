@@ -299,7 +299,7 @@ html[data-theme="dark"] .solveplot-shell {
     border-radius: var(--radius-lg);
     background: var(--primary-button);
     color: var(--primary-foreground);
-    font-size: 15px;
+    font-size: 14px;
   }
   .primaryButton:hover {
     --press-face: var(--primary-button-hover);
@@ -365,4 +365,32 @@ html[data-theme="dark"] .solveplot-shell {
 }
 .solveplot-shell .katex {
   position: relative;
+}
+
+/* Input-mode icons move gently while the tabs and labels stay in place. */
+@media (prefers-reduced-motion: no-preference) {
+  .solveplot-shell[data-palette] .solverInputModes > .choiceControl:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) > .solverInputImageIcon {
+    animation: solver-input-image 340ms ease-out;
+  }
+  .solveplot-shell[data-palette] .solverInputModes > .choiceControl:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) > .solverInputTextIcon {
+    animation: solver-input-text 340ms ease-out;
+  }
+}
+@keyframes solver-input-image {
+  45% { transform: rotate(-5deg) scale(1.07); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes solver-input-text {
+  40% { transform: translateY(-1px) rotate(-4deg); }
+  70% { transform: rotate(2deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+/* Keep both segmented choices readable when text is enlarged. */
+.solveplot-shell[data-palette] .segmentedControl:is(.solverInputModes, .workspacePanelSwitch):not(.themeControlGroup) > .choiceControl {
+  min-width: 0;
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }

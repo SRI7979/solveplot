@@ -1,0 +1,60 @@
+{
+  "group": "hard",
+  "source": "user-screenshot",
+  "domain": "Advanced Math",
+  "topic": "Fit original function conditions at a proven optimization boundary",
+  "problem": "The function f is defined by f(x)=(ax^2+bx+c)/(2x+d), where a, b, c, and d are constants. The graph of y=f(x) in the xy-plane has a vertical asymptote at x=5 and an x-intercept at (2,0). The parabola y=ax^2+bx+c opens downward, and f(0)>=0. What is the greatest possible value of b/a?",
+  "choices": null,
+  "correctAnswer": "-2",
+  "expectedResultType": "numeric",
+  "gold": [
+    "bracket-regression"
+  ],
+  "acceptable": [
+    "intercept-read",
+    "graph-inequality",
+    "substitution"
+  ],
+  "bad": [
+    {
+      "technique": "reference-formula",
+      "why": "Do not replace the original conditions with a derived formula solely to reduce row count."
+    }
+  ],
+  "goldRows": [
+    "a=-1",
+    "[2(5)+d,a(2)^2+b(2)+c,c]~[0,0,0]",
+    "b/a"
+  ],
+  "burden": {
+    "gold": {
+      "manualMath": 0,
+      "hiddenDerivation": 0
+    },
+    "algebraFirst": {
+      "manualMath": 3,
+      "hiddenDerivation": 3,
+      "description": "Find d and the coefficient sign, then divide and rearrange the intercept into ratio coordinates."
+    }
+  },
+  "routing": {
+    "representation": false,
+    "condition": null,
+    "integerParameters": [],
+    "continuousInterval": false,
+    "integerFactorExtremum": false
+  },
+  "explanationNotes": "Prove d=-10, c<=0, and b/a=-2-c/(2a)<=-2; c=0 attains equality with nonzero numerator at x=5. Normalize a=-1 by positive scaling of numerator coefficients. The student copies original conditions into the bracket fit and reads b/a; no manual algebra or arithmetic. Explain the boundary and normalization.",
+  "labelProvenance": "human_verified_gold",
+  "humanReview": {
+    "source": "user-provided-worked-example",
+    "reference": "2026-11-05 Weaponized Desmos reasoning and model-comparison brief",
+    "example": "condition-boundary",
+    "reviewedFields": [
+      "problem",
+      "correctAnswer",
+      "gold"
+    ]
+  },
+  "notes": "User-supplied problem, answer and exact three-row gold. Changed-coefficient and invalid-boundary tests are separate agent-authored controls. The screenshot shows a saved algebra-heavy graph, not a raw candidate payload."
+}

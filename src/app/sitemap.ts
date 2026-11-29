@@ -8,6 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = ["/", "/solve", "/guides", "/faq", "/privacy", "/terms", "/updates"].map(path => ({ url: new URL(path, SITE_ORIGIN).href }));
   // Dates describe authored publication/update dates, never a fresh timestamp per request.
   for (const update of PRODUCT_UPDATES) pages.push({ url: new URL(`/updates/${update.id}`, SITE_ORIGIN).href, lastModified: update.date });
-  for (const guide of EDUCATIONAL_GUIDES) pages.push({ url: new URL(guideHref(guide), SITE_ORIGIN).href });
+  for (const guide of EDUCATIONAL_GUIDES) pages.push({ url: new URL(guideHref(guide), SITE_ORIGIN).href, lastModified: guide.updated });
   return pages;
 }

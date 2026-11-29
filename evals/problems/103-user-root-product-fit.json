@@ -1,0 +1,63 @@
+{
+  "group": "hard",
+  "source": "user-screenshot",
+  "domain": "Advanced Math",
+  "topic": "Graph roots and fit the supplied root-product relationship",
+  "problem": "Given: 32x\u00b2+(8a+5b)x+(20a+12b)=0, where a and b are positive constants. The product of the roots is k(5a+3b). Find k.",
+  "choices": null,
+  "correctAnswer": "1/8",
+  "expectedResultType": "numeric",
+  "gold": [
+    "parameter-regression"
+  ],
+  "acceptable": [
+    "bracket-regression",
+    "reference-formula"
+  ],
+  "bad": [
+    {
+      "technique": "quadratic-formula",
+      "why": "Unnecessary formula construction when the graph supplies roots and the original relationship can be fitted directly."
+    }
+  ],
+  "goldRows": [
+    "a=100",
+    "b=100",
+    "f(x)=32x^2+(8a+5b)x+(20a+12b)",
+    "p=-37.992931450",
+    "q=-2.632068550",
+    "p*q~k(5a+3b)",
+    "k"
+  ],
+  "burden": {
+    "gold": {
+      "manualMath": 0,
+      "hiddenDerivation": 0
+    },
+    "algebraFirst": {
+      "manualMath": 2,
+      "hiddenDerivation": 1,
+      "description": "Substitute three candidates separately and simplify each residual by hand."
+    }
+  },
+  "routing": {
+    "representation": false,
+    "condition": null,
+    "integerParameters": [],
+    "continuousInterval": false,
+    "integerFactorExtremum": false
+  },
+  "explanationNotes": "Choose legal positive values because the requested k is constant; internally prove the original constant coefficient is 4(5a+3b) and the leading coefficient is 32. Click both x-intercepts and retain nine decimal places. The root copies are approximate; the exact relationship independently establishes 1/8. Concepts: roots, product, constant parameter freedom, and regression. Manual algebra: None. Manual calculations: None. Desmos: root finding, arithmetic, and parameter fitting.",
+  "labelProvenance": "human_verified_gold",
+  "humanReview": {
+    "source": "user-provided-worked-example",
+    "reference": "2026-11-04 Weaponized Desmos philosophy brief",
+    "example": "root-product",
+    "reviewedFields": [
+      "problem",
+      "correctAnswer",
+      "gold"
+    ]
+  },
+  "notes": "User-approved workflow. Nine-decimal root coordinates were computed for a reproducible fixture, not obtained from a new live Desmos session. No claim of fresh model discovery."
+}
