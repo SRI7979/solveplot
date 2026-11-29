@@ -1752,3 +1752,16 @@ test("the Supabase sink writes one app_events row per record, with context split
   assert.deepEqual(rows[0].context, { stage: "method_switch" });
   assert.match(String(rows[0].error_stack), /boom/);
 });
+
+test("existing Terra configuration keeps Low effort and uses only candidates plus explanation", async () => {
+  process.env.OPENAI_MODEL = "gpt-6.1-terra";
+  process.env.OPENAI_REASONING_EFFORT = "low";
+  const model = mockModel({ candidates: candidatesResponse() });
+  assert.equal((await POST(upload())).status, 200);
+  assert.equal(model.requests.candidates.length, 1);
+  assert.equal(model.requests.explanation.length, 1);
+  for (const body of [...model.requests.candidates, ...model.requests.explanation]) {
+    assert.equal(body.model, "gpt-6.1-terra");
+    assert.deepEqual(body.reasoning, { effort: "low" });
+  }
+});

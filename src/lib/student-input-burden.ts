@@ -8,10 +8,13 @@
  */
 export type StudentRow = { latex: string };
 
+export const STUDENT_INPUT_BURDEN_VERSION = "student-input-burden-v2";
+
 function sourceContainsNumber(source: string, value: string): boolean {
-  // Match full numbers, not "1" inside "10" or "2026".
-  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^0-9.])${escaped}(?=$|[^0-9.])`).test(source);
+  // Compare complete numeric literals, preserving signs and accepting equivalent
+  // decimal spellings. Mere occurrence is a heuristic, not provenance proof.
+  const literals = source.replace(/[−–]/g, "-").match(/[-+]?(?:\d+(?:\.\d+)?|\.\d+)/g) ?? [];
+  return literals.some((literal) => Number(literal) === Number(value));
 }
 
 export function measuredSetupFloor(
@@ -23,10 +26,10 @@ export function measuredSetupFloor(
   let inventedScalars = 0;
   let unwieldyRows = 0;
   for (const { latex } of rows) {
-    const typed = latex.replace(/\\left|\\right|\s/g, "");
+    const typed = latex.replace(/[−–]/g, "-").replace(/\\left|\\right|\s/g, "");
     // Only literal assignments count here. A fitted coefficient, expression,
     // or coordinate read from Desmos is NOT assumed to be student-invented.
-    const chosen = typed.match(/^[a-zA-Z](?:_\{?\d+\}?)?=(-?(?:\d+(?:\.\d+)?))$/);
+    const chosen = typed.match(/^[a-zA-Z](?:_\{?\d+\}?)?=([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/);
     if (chosen && !sourceContainsNumber(supplied, chosen[1])) inventedScalars += 1;
     if (typed.length > 170) unwieldyRows += 2;
     else if (typed.length > 100) unwieldyRows += 1;

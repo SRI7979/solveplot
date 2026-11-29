@@ -22,3 +22,14 @@ test("long constructions carry a bounded typing/setup penalty", () => {
 test("expressions and fitted or copied Desmos values are not mislabeled invented literals", () => {
   assert.equal(measuredSetupFloor([{ latex: "a+b" }, { latex: "x_{1}=[0,1,2]" }, { latex: "k=f(2)" }], "Find a+b.", null), 0);
 });
+
+test("numeric provenance preserves signs, decimal values and token boundaries", () => {
+  for (const [row, source, expected] of [
+    ["r=5", "Given -5", 2], ["r=-5", "Given 5", 2],
+    ["r=1", "Given 10 and 2026", 2], ["r=1.5", "Given 1a5", 2],
+    ["r=1.5", "Given 1.50", 0], ["r=-.5", "Given −0.5", 0],
+    ["r=.5", "No supplied numbers", 2],
+  ] as const) {
+    assert.equal(measuredSetupFloor([{ latex: row }], source, null), expected, row + " / " + source);
+  }
+});

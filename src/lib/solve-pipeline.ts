@@ -1,3 +1,4 @@
+import { STUDENT_INPUT_BURDEN_VERSION } from "./student-input-burden";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { readFile } from "node:fs/promises";
@@ -164,7 +165,7 @@ export async function loadSolveContext(): Promise<SolveContext> {
     strategyLibrary: library,
     goldSolutions: gold.prompt,
     candidatePrompt: buildCandidatePrompt(),
-    costWeights: COST_WEIGHTS,
+    costWeights: { weights: COST_WEIGHTS, studentInputBurdenVersion: STUDENT_INPUT_BURDEN_VERSION },
     vocabulary: TECHNIQUES,
     schemas: [candidateFormat, explanationFormat],
     model,
@@ -442,8 +443,8 @@ export type SolveResult =
   | { kind: "clarification"; solution: Solution; calls: CallCounts; timings: { methodsMs: number; completeMs: number } }
   | SolvedResult;
 
-function isGpt5(model: string) {
-  return model.startsWith("gpt-5");
+function supportsReasoningControls(model: string) {
+  return /^gpt-(?:5|6)(?:[.-]|$)/.test(model);
 }
 
 /**
@@ -594,8 +595,8 @@ function candidateRequest(deps: PipelineDeps, input: SolveInput, rejection?: Rej
         ],
       },
     ],
-    text: { format: candidateFormat, ...(isGpt5(model) ? { verbosity: "low" } : {}) },
-    ...(isGpt5(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
+    text: { format: candidateFormat, ...(supportsReasoningControls(model) ? { verbosity: "low" } : {}) },
+    ...(supportsReasoningControls(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
     max_output_tokens: outputTokenLimit(8000, rejection),
     store: false,
   };
@@ -616,8 +617,8 @@ function explanationRequest(deps: PipelineDeps, entry: CacheEntry, method: Metho
         ],
       },
     ],
-    text: { format: explanationFormat, ...(isGpt5(model) ? { verbosity: "low" } : {}) },
-    ...(isGpt5(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
+    text: { format: explanationFormat, ...(supportsReasoningControls(model) ? { verbosity: "low" } : {}) },
+    ...(supportsReasoningControls(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
     max_output_tokens: outputTokenLimit(4000, rejection),
     store: false,
   };
