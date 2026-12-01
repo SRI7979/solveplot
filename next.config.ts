@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     ? ".solveplot-debug/ui-review-next"
     : ".next",
   async headers() {
-    const privatePaths = ["api", "auth", "login", "learn", "question-bank", "history", "tricks", "settings", "profile"];
+    const privatePaths = ["api", "auth", "login", "learn", "predictions", "question-bank", "history", "tricks", "settings", "profile"];
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
     return [
       ...privatePaths.map((path) => ({ source: `/${path}/:path*`, headers: noindex })),

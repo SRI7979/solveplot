@@ -1,3 +1,4 @@
+import { BANK_BATCH_3 } from "./question-bank-batch-3";
 import { BANK_BATCH_2 } from "./question-bank-batch-2";
 import type { BankSkill, QuestionBankQuestion } from "../lib/question-bank-types";
 
@@ -325,6 +326,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     },
   },
   ...BANK_BATCH_2,
+  ...BANK_BATCH_3,
 ];
 
 export const BANK_QUESTION_SUMMARIES = BANK_QUESTIONS.map(({ id, title, skillId, difficulty }) => ({ id, title, skillId, difficulty }));

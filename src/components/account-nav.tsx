@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Menu, Plus, UserRound, X } from "lucide-react";
+import { CalendarDays, Menu, Plus, UserRound, X } from "lucide-react";
 import { LearnIcon, QuestionBankIcon, SavedIcon, HistoryIcon, SolverIcon, SettingsIcon } from "@/components/product-icons";
 import { NEW_PROBLEM_EVENT } from "@/lib/workspace-events";
 import SolvePlotLogo from "./solveplot-logo";
@@ -12,7 +12,7 @@ import styles from "./account-nav.module.css";
 import { useWorkspaceAccount } from "./workspace-account-provider";
 import { useGuestAuth } from "./guest-auth-provider";
 
-type View = "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
+type View = "predictions" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
 const STORAGE_KEY = "solveplot-sidebar-collapsed";
 const CHANGE_EVENT = "solveplot-sidebar-change";
 let memoryCollapsed = false;
@@ -35,6 +35,7 @@ const links = [
   { href: "/solve", label: "Solver", view: "solve", icon: SolverIcon },
   { href: "/learn", label: "Learn", view: "learn", icon: LearnIcon },
   { href: "/question-bank", label: "Question bank", view: "question-bank", icon: QuestionBankIcon },
+  { href: "/predictions", label: "Predictions", view: "predictions", icon: CalendarDays },
   { href: "/history", label: "History", view: "history", icon: HistoryIcon },
   { href: "/tricks", label: "Saved tricks", view: "tricks", icon: SavedIcon },
   { href: "/settings", label: "Settings", view: "settings", icon: SettingsIcon },

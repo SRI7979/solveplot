@@ -14,6 +14,20 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "december-sat-practice-2026-12-01",
+    date: "2026-12-01",
+    category: "Learn",
+    title: "December SAT Math predictions",
+    summary: "Sign in to practice 44 original questions based on published December SAT forecasts or take a 35-minute timed math module.",
+    changes: [
+      "Predictions has two 22-question tests, individual practice, worked answers, and links to the topic sources.",
+      "Timed tests keep your place when you refresh the tab and show an answer review when you finish.",
+      "The regular question bank now has 52 questions, including eight new hard problems. Question tiles show difficulty with color and a written label.",
+    ],
+    visual: "bank",
+    link: { href: "/predictions", label: "Open December predictions" },
+  },
+  {
     id: "mobile-navigation-and-question-help-2026-11-25",
     date: "2026-11-25",
     category: "Workspace",

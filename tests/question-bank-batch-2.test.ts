@@ -11,9 +11,10 @@ const answer = (n: number) => parseBankNumber(get(n).answer)!;
 
 test("second local batch adds 20 unique items without replacing the first batch", () => {
   assert.equal(BANK_BATCH_2.length, 20);
-  assert.equal(BANK_QUESTIONS.length, 40);
-  assert.equal(new Set(BANK_QUESTIONS.map(q => q.id)).size, 40);
-  assert.equal(new Set(BANK_QUESTIONS.map(q => q.prompt)).size, 40);
+  const firstTwoBatches = BANK_QUESTIONS.filter(q => q.provenance.batch === "batch-1" || q.provenance.batch === "batch-2");
+  assert.equal(firstTwoBatches.length, 40);
+  assert.equal(new Set(firstTwoBatches.map(q => q.id)).size, 40);
+  assert.equal(new Set(firstTwoBatches.map(q => q.prompt)).size, 40);
   assert.deepEqual(BANK_BATCH_2.map(q => q.id), Array.from({ length: 20 }, (_, n) => `qb-${n + 21}`.replace("qb-", "qb-0")));
   assert.deepEqual(new Set(BANK_BATCH_2.map(q => q.skillId)), new Set(BANK_SKILLS.map(s => s.id)));
   assert.deepEqual(["Easy", "Medium", "Hard"].map(d => BANK_BATCH_2.filter(q => q.difficulty === d).length), [6, 8, 6]);

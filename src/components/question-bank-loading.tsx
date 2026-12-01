@@ -6,9 +6,9 @@ function Bone({ width = "100%", height = 14, className = "" }: { width?: CSSProp
 }
 
 /** Match the illustrated domains and question library while data loads. */
-export function BankCatalogSkeleton() {
-  return <div className={styles.page} data-loading-view="question-bank" aria-busy="true">
-    <span className={styles.srOnly} role="status">Loading question bank</span>
+export function BankCatalogSkeleton({ predictions = false }: { predictions?: boolean } = {}) {
+  return <div className={styles.page} data-loading-view={predictions ? "predictions" : "question-bank"} aria-busy="true">
+    <span className={styles.srOnly} role="status">{predictions ? "Loading predictions" : "Loading question bank"}</span>
     <div className={`${styles.catalog} ${styles.catalogPreview}`} aria-hidden="true">
       <div className={styles.heading}><Bone width={120} height={14} /><Bone width="min(310px, 90%)" height={38} /><Bone width="min(470px, 100%)" height={15} /></div>
       <div className={styles.heading}><Bone width={180} height={28} /></div>

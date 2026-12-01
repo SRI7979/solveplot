@@ -15,7 +15,7 @@ export default function HistoryShell({
   email?: string;
   avatarUrl?: string;
   name?: string;
-  active?: "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
+  active?: "predictions" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
   authenticated?: boolean;
   children: ReactNode;
 }) {
@@ -29,7 +29,7 @@ export default function HistoryShell({
           active={active}
         />
       </header>
-      <main className={`${workspace.main} ${workspace.historyMain} ${active === "question-bank" ? workspace.bankMain : ""}`}>
+      <main className={`${workspace.main} ${workspace.historyMain} ${(active === "question-bank" || active === "predictions") ? workspace.bankMain : ""}`}>
         {children}
       </main>
     </WorkspaceAppearance></GuestAuthScope>

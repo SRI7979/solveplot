@@ -1,0 +1,10 @@
+.tile[data-difficulty="Easy"] { --level-color: #29816a; }
+.tile[data-difficulty="Medium"] { --level-color: #b57814; }
+.tile[data-difficulty="Hard"] { --level-color: #9757a4; }
+:global(html[data-theme="dark"]) .tile[data-difficulty="Easy"] { --level-color: #73c8a5; }
+:global(html[data-theme="dark"]) .tile[data-difficulty="Medium"] { --level-color: #e5b662; }
+:global(html[data-theme="dark"]) .tile[data-difficulty="Hard"] { --level-color: #d39add; }
+.tile[data-difficulty] {
+  border-inline-start: 4px solid var(--level-color);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--level-color) 7%, var(--surface)), var(--surface) 72%);
+}

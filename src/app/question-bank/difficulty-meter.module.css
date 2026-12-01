@@ -4,5 +4,5 @@
 .bars i:nth-child(1) { height:6px; }
 .bars i:nth-child(2) { height:9px; }
 .bars i:nth-child(3) { height:12px; }
-.meter[data-level="1"] i:nth-child(-n+1),.meter[data-level="2"] i:nth-child(-n+2),.meter[data-level="3"] i { background:var(--foreground); }
+.meter[data-level="1"] i:nth-child(-n+1),.meter[data-level="2"] i:nth-child(-n+2),.meter[data-level="3"] i { background:var(--level-color,var(--foreground)); }
 .srOnly { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }

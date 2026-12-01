@@ -758,3 +758,7 @@
 }
 
 .root :global(.fact) { min-width: 0; overflow-wrap: anywhere; }
+
+.root .predictionNotice { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px 10px; min-height:40px; padding:8px 14px; background:var(--blue-soft); color:#145775; text-decoration:none; font-size:13px; line-height:1.4; }
+.predictionNotice span { display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:3px; }
+.root .predictionNotice:focus-visible { outline-offset:-3px; }
