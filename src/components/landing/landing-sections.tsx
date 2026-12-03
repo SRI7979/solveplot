@@ -5,7 +5,7 @@ import { ListChecks } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { GUIDE_CALCULATOR_THUMBNAILS } from "@/content/guide-calculator-images";
 import { LANDING_COUNTS } from "./landing-catalog";
-import { LandingMobileMenu, LandingNavigation, LandingVideo, LearnPaths } from "./landing-interactions";
+import { LandingMobileMenu, LandingResources, LandingVideo, LearnPaths } from "./landing-interactions";
 
 const LANDING_SUPPORT_HREF = "mailto:solveplotsupport@gmail.com";
 
@@ -24,7 +24,13 @@ export function LandingHero() {
 <div className={"hero-sky"} aria-hidden={"true"}></div>
 <nav className={"nav"} aria-label="Main navigation">
 <Link className={"brand"} href={"/"} aria-label="SolvePlot home" prefetch={false}><Image src={"/landing/logo.svg"} alt={""} width={34} height={34} unoptimized={true} /><span>{"SolvePlot"}</span></Link>
-<LandingNavigation />
+<div className={"nav-links nav-glass"}>
+<a href={"#solver"}>{"Solver"}</a>
+<a href={"#learn"}>{"Learn"}</a>
+<a href={"#question-bank"}>{"Question bank"}</a>
+<a href={"#tutor"}>{"AI Tutor"}</a>
+<LandingResources />
+</div>
 <div className={"nav-actions"}>
 <Link className={"nav-login"} href={"/login"} prefetch={false}>{"Log in"}</Link>
 <Link className={"btn btn-raised-light btn-solver-cta btn-sm"} href={"/solve"} prefetch={false} data-arrow-flight>{"Open solver "}<span className={"fly ne"} aria-hidden={"true"}><svg viewBox={"0 0 24 24"}><path d={"M7 17 17 7M7 7h10v10"}></path></svg></span></Link>

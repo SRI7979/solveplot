@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
 import {
   authenticate,
@@ -53,45 +52,22 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const submitting = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-  // Claim the submission synchronously: two taps can arrive before React has
-  // rendered the pending/disabled state, including taps on different forms.
-  const guardSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (submitting.current) event.preventDefault();
-    else submitting.current = true;
-  };
-  const prepareAndRun = async (
-    operation: typeof authenticate,
-    previous: AuthState,
-    form: FormData,
-  ): Promise<AuthState> => {
-    try {
-      try { await beforeRedirect?.(); }
-      catch { return { error: "Your question couldn’t be kept while signing in. Please try again." }; }
-      // Closing the dialog or navigating away while draft preservation is
-      // pending must not start a new authentication request afterward.
-      if (!mounted.current) return previous;
-      return await operation(previous, form);
-    } catch (error) {
-      unstable_rethrow(error);
-      return { error: "Sign-in is temporarily unavailable. Please check your connection and try again." };
-    } finally {
-      submitting.current = false;
-    }
-  };
   const [state, action, pending] = useActionState<AuthState, FormData>(
-    (previous, form) => prepareAndRun(authenticate, previous, form),
+    beforeRedirect ? async (previous, form) => {
+      try { await beforeRedirect(); }
+      catch { return { error: "Your question couldn’t be kept while signing in. Please try again." }; }
+      return authenticate(previous, form);
+    } : authenticate,
     {},
   );
   const [googleState, googleAction, googlePending] = useActionState<
     AuthState,
     FormData
-  >((previous, form) => prepareAndRun(signInWithGoogle, previous, form), {});
+  >(beforeRedirect ? async (previous, form) => {
+    try { await beforeRedirect(); }
+    catch { return { error: "Your question couldn’t be kept while signing in. Please try again." }; }
+    return signInWithGoogle(previous, form);
+  } : signInWithGoogle, {});
   useEffect(() => { if (state.authenticated) { window.dispatchEvent(new Event("solveplot:auth-changed")); onAuthenticated?.(); } }, [state.authenticated, onAuthenticated]);
   const modeLink = (target: string) =>
     `/login?mode=${target}&next=${encodeURIComponent(next)}`;
@@ -132,7 +108,7 @@ export function AuthForm({
       )}
       {showGoogle && (
         <>
-          <form action={googleAction} onSubmit={guardSubmit} className={styles.oauthForm}>
+          <form action={googleAction} className={styles.oauthForm}>
             <input type="hidden" name="next" value={next} />
             <button
               type="submit"
@@ -175,7 +151,7 @@ export function AuthForm({
           </p>
         </>
       )}
-      <form action={action} onSubmit={guardSubmit} className={styles.form}>
+      <form action={action} className={styles.form}>
         <input type="hidden" name="mode" value={mode} />
         <input type="hidden" name="next" value={next} />
         {onAuthenticated && <input type="hidden" name="presentation" value="modal" />}
@@ -259,7 +235,7 @@ export function AuthForm({
         </button>}
       </form>
       {mode === "signup" && verificationAccepted && (
-        <form action={action} onSubmit={guardSubmit} className={styles.resendForm}>
+        <form action={action} className={styles.resendForm}>
           <input type="hidden" name="mode" value="resend" />
           <input type="hidden" name="email" value={email.trim()} />
           <input type="hidden" name="next" value={next} />

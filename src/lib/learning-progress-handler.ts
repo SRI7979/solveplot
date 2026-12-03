@@ -77,9 +77,6 @@ export function createLearningProgressHandlers(dependencies: Dependencies) {
         for (let attempt = 0; attempt < 4; attempt++) {
           const previous = await store.read(user.id);
           const progress = mergeLearningProgress(previous?.progress ?? EMPTY_LEARNING_PROGRESS, incoming);
-          // Individually bounded devices can still exceed the shared limit
-          // after a merge. Preserve the readable record instead of corrupting it.
-          if (!validateLearningProgress(progress)) return error("Combined progress is too large to sync. Your changes remain on this device.", 413, "too_large");
           if (previous && stableProgressJSON(previous.progress) === stableProgressJSON(progress)) return Response.json({ userId: user.id, ...previous }, { headers });
           const saved = previous ? await store.replace(user.id, previous.revision, progress) : await store.create(user.id, progress);
           if (saved) return Response.json({ userId: user.id, progress, revision: previous ? previous.revision + 1 : 1 }, { headers });

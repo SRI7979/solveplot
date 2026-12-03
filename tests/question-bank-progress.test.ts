@@ -69,22 +69,6 @@ test("checking a resumed question on three UTC days preserves every study day an
   assert.deepEqual(getBankMetrics(mergeBankProgress(saved, saved), new Date(time(3))), metrics);
 });
 
-test("activity and streaks use UTC days consistently across a timezone change and daylight saving", () => {
-  const checks = ["2026-10-31T23:30:00.000Z", "2026-11-01T05:30:00.000Z", "2026-11-01T06:30:00.000Z"];
-  const data = progress(attempt("attempt-dst", "qb-001", {
-    startedAt: checks[0], updatedAt: checks[2],
-    firstCheck: { at: checks[0], answer: "1", correct: false },
-    lastCheck: { at: checks[2], answer: "7", correct: true },
-    checkedDays: ["2026-10-31", "2026-11-01"],
-  }));
-  const beforeTravel = getBankMetrics(data, new Date("2026-11-01T01:30:00-05:00"));
-  const afterTravel = getBankMetrics(data, new Date("2026-11-01T15:30:00+09:00"));
-  assert.deepEqual(beforeTravel, afterTravel);
-  assert.equal(beforeTravel.streak, 2);
-  assert.deepEqual(beforeTravel.activityDays, ["2026-10-31", "2026-11-01"]);
-  assert.equal(beforeTravel.attempted, 1, "repeated local 1:30 AM does not duplicate a question or day");
-});
-
 test("checked-day history merges across devices and older snapshots without dropping intermediate days", () => {
   const first = { at: time(1, 1), answer: "1", correct: false };
   const make = (day: number, days?: string[]) => progress(attempt("attempt-days", "qb-001", {

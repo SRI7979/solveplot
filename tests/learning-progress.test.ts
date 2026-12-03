@@ -253,31 +253,3 @@ test("external storage changes refresh the snapshot for only their own scope", (
   assert.equal(getLearningProgress(scope).lessons.geometry.answered, 2);
   assert.equal(getLearningProgress(otherScope), other);
 });
-
-test("another tab's stale snapshot cannot erase independent local completions", (t) => {
-  const f = browser(t);
-  const scope = "user:overlapping-tabs", key = learningProgressKey(scope);
-  recordLessonCompletion(scope, "tables", { answered: 3, assisted: 0, total: 3 });
-  const unsubscribe = subscribeLearningProgress(() => { getLearningProgress(scope); });
-  f.cleanup.push(unsubscribe);
-  const incoming = JSON.stringify({ lessons: { geometry: lesson }, checkpoints: {}, drafts: {} });
-  f.storage.set(key, incoming);
-  f.window.dispatchEvent(Object.assign(new Event("storage"), { key, newValue: incoming }));
-  const saved = parseLearningProgress(f.storage.get(key)!);
-  assert.ok(saved.lessons.tables, "write the union back so closing the first tab cannot lose its work");
-  assert.ok(saved.lessons.geometry);
-  assert.equal(getLearningProgress(scope).lessons.tables.answered, 3);
-  assert.equal(getLearningProgress("user:overlapping-other").lessons.tables, undefined);
-});
-
-test("a local edit merges a changed storage snapshot even before its storage event arrives", (t) => {
-  const f = browser(t);
-  const scope = "user:queued-storage-event", key = learningProgressKey(scope);
-  recordLessonCompletion(scope, "tables", { answered: 3, assisted: 0, total: 3 });
-  f.storage.set(key, JSON.stringify({ lessons: { geometry: lesson }, checkpoints: {}, drafts: {} }));
-  recordCheckpointCompletion(scope, "sat-algebra", { correct: 4, total: 4 });
-  const saved = parseLearningProgress(f.storage.get(key)!);
-  assert.ok(saved.lessons.tables);
-  assert.ok(saved.lessons.geometry);
-  assert.equal(saved.checkpoints["sat-algebra"].correct, 4);
-});

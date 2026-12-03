@@ -143,61 +143,11 @@
 .root :global(.brand) { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
 .root :global(.nav > .brand) { justify-self: start; padding: 10px 18px 10px 12px; }
 .root :global(.nav-links) { display: flex; align-items: center; gap: 24px; padding: 0 24px; font-size: 14.5px; color: rgba(255, 255, 255, .82); }
-/* The lens lives behind the content: labels stay sharp and menus can overflow. */
+/* Keep the bar's blur on its own layer so a nested menu can blur the page too. */
 .root :global(.nav-links.nav-glass) { position:relative; isolation:isolate; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
-.root :global(.nav-glass-filter) { position:absolute; pointer-events:none; }
-.root :global(.nav-refractive-glass) {
-  position:absolute; z-index:-1; inset:0; pointer-events:none; border-radius:inherit;
-  /* Also provides a legible clear-glass fallback in browsers without SVG backdrop filters. */
-  background:linear-gradient(170deg,rgba(218,237,255,.16),rgba(153,194,245,.065) 48%,rgba(186,220,255,.13));
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.46),inset 0 -1px 2px rgba(202,231,255,.26),
-    inset 3px 0 6px rgba(224,242,255,.08),inset -3px 0 6px rgba(224,242,255,.08);
-}
-.root :global(.nav-refractive-glass)::before {
-  content:""; position:absolute; inset:1px 18px 52%; border-radius:999px; pointer-events:none;
-  background:radial-gradient(ellipse at 35% 0%,rgba(243,250,255,.16),transparent 74%);
-}
-.root :global(.nav-refractive-glass)::after {
-  content:""; position:absolute; inset:58% 28px 1px; border-radius:999px; pointer-events:none;
-  background:radial-gradient(ellipse at 65% 100%,rgba(192,227,255,.12),transparent 75%);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .root :global(.nav-refractive-glass) { background:#20375d; backdrop-filter:none !important; }
-  .root :global(.nav-hover-pill) { background:#3b5375; -webkit-backdrop-filter:none; backdrop-filter:none; }
-}
-@media (forced-colors: active) {
-  .root :global(.nav-refractive-glass) { background:Canvas; backdrop-filter:none !important; }
-  .root :global(.nav-links.nav-glass) { color:CanvasText; border-color:CanvasText; }
-  .root :global(.nav-hover-pill) { background:transparent; border-color:Highlight; -webkit-backdrop-filter:none; backdrop-filter:none; }
-}
+.root :global(.nav-links.nav-glass)::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; border-radius:inherit; background:linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.06)); -webkit-backdrop-filter:blur(20px) saturate(140%); backdrop-filter:blur(20px) saturate(140%); }
 .root :global(.nav-links > a) { padding: 12px 0; }
 .root :global(.nav-links > a:hover) { color: #fff; }
-.root :global(.nav-links > a), .root :global(.nav-links > .resources-menu) { position: relative; z-index: 1; }
-.root :global(.nav-hover-pill) {
-  --bubble-light: 40%;
-  position: absolute; z-index: 0; left: 0; top: 6px; height: calc(100% - 12px);
-  pointer-events: none; overflow: hidden; border-radius: 999px;
-  border: 1px solid rgba(221, 241, 255, .48);
-  background:
-    radial-gradient(ellipse at var(--bubble-light) 0%, rgba(242, 251, 255, .32), transparent 66%),
-    linear-gradient(165deg, rgba(205, 232, 255, .22), rgba(173, 213, 255, .09) 48%, rgba(221, 243, 255, .2));
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .58), inset 0 -2px 3px rgba(201, 232, 255, .23),
-    inset 2px 0 3px rgba(255, 255, 255, .13), inset -2px 0 3px rgba(255, 255, 255, .13),
-    0 3px 9px rgba(0, 12, 36, .2), 0 0 14px rgba(167, 220, 255, .12);
-  -webkit-backdrop-filter: blur(9px) saturate(155%) brightness(1.12);
-  backdrop-filter: blur(9px) saturate(155%) brightness(1.12);
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-.root :global(.nav-hover-pill)::before {
-  content: ""; position: absolute; inset: 2px 9% 48%; border-radius: 50%;
-  background: radial-gradient(ellipse at var(--bubble-light) 0%, rgba(255, 255, 255, .38), rgba(255, 255, 255, .04) 65%, transparent 75%);
-}
-.root :global(.nav-hover-pill)::after {
-  content: ""; position: absolute; inset: 55% 14% 2px; border-radius: 50%;
-  background: radial-gradient(ellipse at 55% 100%, rgba(196, 232, 255, .2), transparent 70%);
-}
-.root :global(.nav-hover-pill[data-visible="true"]) { opacity: 1; }
 .root :global(.nav-actions) { display: flex; align-items: center; justify-self: end; gap: 14px; padding: 8px 10px 8px 18px; }
 .root :global(.nav-login) { font-size: 14.5px; color: rgba(255, 255, 255, .85); }
 /* Secondary destinations stay discoverable without crowding the product links. */
@@ -270,7 +220,7 @@
 
 /* ---------- facts ---------- */
 /* A ruled strip under the hero: small label, serif figure, one plain line. */
-.root :global(.facts) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 34px; margin: 0 var(--gutter); padding: 34px 0 36px; border-top: 1px solid #dcd7cc; border-bottom: 1px solid #dcd7cc; text-align: center; }
+.root :global(.facts) { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 34px; margin: 0 var(--gutter); padding: 34px 0 36px; border-top: 1px solid #dcd7cc; border-bottom: 1px solid #dcd7cc; text-align: center; }
 .root :global(.fact) { padding: 4px 22px; }
 .root :global(.fact + .fact) { border-left: 1px solid #dcd7cc; }
 .root :global(.fact small) { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -499,7 +449,7 @@
   background: linear-gradient(180deg, rgba(6, 16, 38, .25), rgba(6, 16, 38, .55)), var(--night) url("/landing/coast.webp") center 70% / cover no-repeat;
   box-shadow: 0 40px 80px rgba(6, 16, 38, .2);
 }
-.root :global(.closing-band h2) { font-family: var(--serif); font-weight: 500; font-size: clamp(44px, 6vw, 72px); letter-spacing: -.025em; line-height: 1; overflow-wrap: anywhere; }
+.root :global(.closing-band h2) { font-family: var(--serif); font-weight: 500; font-size: clamp(44px, 6vw, 72px); letter-spacing: -.025em; line-height: 1; }
 .root :global(.closing-band h2 em) { font-style: italic; font-weight: 400; color: #c4e8ff; }
 .root :global(.closing-band p) { margin: 18px auto 30px; max-width: 460px; font-size: 18px; color: rgba(255, 255, 255, .85); }
 .root :global(.closing-band .hero-note) { display: flex; justify-content: center; }
@@ -567,7 +517,7 @@
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {
   .root :global(.nav-links) { gap: 16px; padding-inline: 18px; font-size: 14px; }
-  .root :global(.facts), .root :global(.learn-stats) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .root :global(.facts), .root :global(.learn-stats) { grid-template-columns: repeat(2, 1fr); }
   .root :global(.fact:nth-child(3)) { border-left: 0; }
   .root :global(.guides) { grid-template-columns: repeat(2, 1fr); }
   .root :global(.stage) { transform: scale(.86) rotateX(16deg) rotateY(-20deg) rotateZ(4deg); }
@@ -756,9 +706,3 @@
   :global(html):has(.root) { scroll-behavior: auto; }
   .root :global(*), .root :global(*::before), .root :global(*::after) { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
-.root :global(.fact) { min-width: 0; overflow-wrap: anywhere; }
-
-.root .predictionNotice { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px 10px; min-height:40px; padding:8px 14px; background:var(--blue-soft); color:#145775; text-decoration:none; font-size:13px; line-height:1.4; }
-.predictionNotice span { display:inline-flex; align-items:center; gap:3px; text-decoration:underline; text-underline-offset:3px; }
-.root .predictionNotice:focus-visible { outline-offset:-3px; }

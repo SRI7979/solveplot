@@ -55,7 +55,6 @@ import {
 } from "@/lib/desmos-preflight";
 import type { MethodSummary } from "@/lib/method-summary";
 import { retryCountdown } from "@/lib/retry-countdown";
-import { SOLVER_OFFLINE_MESSAGE, solverRequestError } from "@/lib/solver-request-error";
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -812,12 +811,6 @@ export default function SolverWorkspace({
 
   async function solve() {
     if (!hasInput || busy || request.current || cooldownSeconds > 0) return;
-    // Choosing a local image works offline. Keep it in place and let the user
-    // explicitly retry, rather than starting an upload or a sign-in flow.
-    if (!navigator.onLine) {
-      setError(SOLVER_OFFLINE_MESSAGE);
-      return;
-    }
     if (requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
     inputVersion.current += 1;
     void discardSolverInput().catch(() => {});
@@ -952,7 +945,11 @@ export default function SolverWorkspace({
     } catch (cause) {
       if (!controller.signal.aborted || timedOut) measurement.current?.fail(timedOut ? "timeout" : "request");
       if (!controller.signal.aborted)
-        setError(solverRequestError(cause, navigator.onLine));
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not connect to the solver. Please try again.",
+        );
       else if (timedOut)
         setError("This took too long. Check the question and try again.");
     } finally {

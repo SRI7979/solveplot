@@ -385,12 +385,3 @@ html[data-theme="dark"] .solveplot-shell {
   70% { transform: rotate(2deg); }
   100% { transform: translateY(0) rotate(0deg); }
 }
-
-/* Keep both segmented choices readable when text is enlarged. */
-.solveplot-shell[data-palette] .segmentedControl:is(.solverInputModes, .workspacePanelSwitch):not(.themeControlGroup) > .choiceControl {
-  min-width: 0;
-  flex-wrap: wrap;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-}

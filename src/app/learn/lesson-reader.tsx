@@ -167,7 +167,7 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
     <main className={styles.exercise} data-state={state} data-complete={complete} data-session={sessionId} data-testid="learning-session" onPointerDownCapture={() => { interacted.current = true; }} onKeyDownCapture={() => { interacted.current = true; }}>
       {pulse && pulse.slide === slide.id && !complete && attempt.submitted && <span key={pulse.id} className={styles.feedbackRipple} data-tone={pulse.tone} data-testid="lesson-feedback-ripple" aria-hidden="true" />}
       {complete && <div className={styles.completionRipple} data-testid="completion-ripple" aria-hidden="true"><i /><i /><i /></div>}
-      <div className={styles.lessonName}><span>{checkpoint ? "Section checkpoint" : path === "sat" ? "SAT math topics" : "Desmos skills"}</span><span aria-hidden="true">/</span>{title}</div>
+      <div className={styles.lessonName}><span>{checkpoint ? "Section checkpoint" : "Desmos skills"}</span><span aria-hidden="true">/</span>{title}</div>
       {step > 0 && !complete && <button type="button" className={styles.previous} onClick={() => go(step - 1)} aria-label="Previous slide"><ArrowLeft size={19} /></button>}
       <div className={styles.content} data-calculator={showCalculator}>
         <section ref={question} className={styles.question} aria-label="Lesson exercise" onClickCapture={event => { if (event.target instanceof Element && event.target.closest('button[aria-label="Full screen"]')) swipe.current?.cancel(); }}>
@@ -181,10 +181,9 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             <ul className={styles.takeaways}>{journey.summary.map(text => <li key={text}><Check size={18} /><span><MathText>{text}</MathText></span></li>)}</ul>
             {next && <Link href={next.href} className={styles.nextLesson} onClick={persist}><span>{next.checkpoint ? "Put it together" : "Up next"}<strong>{next.title}</strong></span><ArrowRight size={22} /></Link>}
             {guidesForLesson(sessionId).map(guide => <Link key={guide.guide} href={`/guides/${guide.guide}`} className={styles.textButton} onClick={persist}>Read the guide: {guide.title}</Link>)}
-            <button type="button" className={styles.textButton} onClick={restart}><RotateCcw size={16} />{checkpoint ? "Try this checkpoint again" : "Practice this lesson again"}</button>
+            <button type="button" className={styles.textButton} onClick={restart}><RotateCcw size={16} />Practice this lesson again</button>
           </div> : <>
             <div className={styles.teaching}>{slide.body.map(paragraph => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
-            {path === "sat" && step === 0 && !checkpoint && <p className={styles.prerequisite}><CircleHelp size={16} /><span><strong>Before you start</strong><MathText>{journey.prerequisite}</MathText></span></p>}
             {showExplorer ? <FunctionExplorer /> : slide.visual && <TeachingVisual visual={slide.visual} />}
             {slide.entries && <div className={styles.entries}>{slide.entries.map(entry => <Entry key={entry.latex} {...entry} />)}</div>}
             {showCalculator && <div className={styles.calculator} data-testid="lesson-calculator"><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} stateKey={calculatorKey} initialExpressionsOpen showStepTrace={false} lightFooter /></CalculatorVerificationProvider></div>}

@@ -13,7 +13,6 @@ import BankDifficultyFilter from "./bank-difficulty-filter";
 import { defaultBankFilters, linkedBankFilters, filterBankCatalog, type BankFilters } from "@/lib/question-bank-filters";
 import BankPracticeLoading from "./bank-practice-loading";
 import BankStats, { BankActivity } from "./bank-stats";
-import difficultyTile from "@/components/difficulty-tile.module.css";
 import DifficultyMeter from "./difficulty-meter";
 import { bankStatuses } from "./bank-status";
 import BankDiagram from "./bank-diagram";
@@ -114,7 +113,7 @@ export default function QuestionBank({ questions, catalog, skills, scope, review
           const status = statuses.get(q.id);
           const locked = !questions.some(question => question.id === q.id);
           const bookmarked = Boolean(progress.annotations[q.id]?.review);
-          return <article key={q.id} className={styles.questionCard + " " + difficultyTile.tile} data-difficulty={q.difficulty}>
+          return <article key={q.id} className={styles.questionCard}>
             <div className={styles.questionArt} data-tone={domainDetails[skill.domain].tone}><BankDiagram domain={skill.domain} skill={skill.id} /></div>
             <div className={styles.questionCopy}><p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p><h3>{q.title}</h3><p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p><div className={styles.questionTags}><span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span><span className={styles.status} data-status={status ?? "new"}>{status === "correct" ? <CircleCheck size={14} /> : status === "incorrect" ? <CircleX size={14} /> : null}{status === "correct" ? "Answered correctly" : status === "incorrect" ? "Try again" : "Not attempted"}</span>{bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}</div></div>
             <button className={styles.practiceButton} onClick={() => start(available, q.id)} aria-label={`${locked ? "Sign in to practice" : "Practice"}: ${q.title}`}>{locked ? <LockKeyhole size={15} /> : null}{status ? "Review" : "Practice"}<ArrowRight size={17} /></button>
@@ -124,6 +123,6 @@ export default function QuestionBank({ questions, catalog, skills, scope, review
       </div>
     </section>
     <section className={styles.activity} aria-label="Practice progress"><div className={styles.sectionHeading}><h2>Your practice</h2><Link href="/question-bank/analytics">View analytics<ArrowRight size={16} /></Link></div><BankStats metrics={metrics} compact />{metrics.attempted ? <BankActivity progress={progress} /> : <p className={styles.emptyActivity}>Check your first answer to start your activity trend.</p>}</section>
-    <p className={styles.reviewNote}>Original SolvePlot practice questions</p>
+    <p className={styles.reviewNote}>Original SolvePlot practice questions · Batch 1 is awaiting review</p>
   </div>;
 }

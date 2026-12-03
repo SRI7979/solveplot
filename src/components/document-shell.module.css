@@ -48,7 +48,7 @@
 .skip:focus { top: 10px; }
 
 .bar { position: sticky; top: 0; z-index: 40; --progress: 0; background: color-mix(in srgb, var(--doc-bg) 78%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid var(--doc-border); }
-.barInner { display: flex; align-items: center; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 0 32px; min-height: 72px; }
+.barInner { display: flex; align-items: center; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 0 32px; height: 72px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 20px; letter-spacing: -.03em; }
 .brand img { border-radius: 7px; }
 .actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -57,7 +57,7 @@
 .search kbd { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--doc-border); border-radius: 5px; font: 500 11px var(--mono); color: var(--doc-subtle); }
 .icon { appearance: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--doc-muted); transition: background-color .15s, color .15s; }
 .icon:hover { background: var(--doc-hover); color: var(--doc-text); }
-.solver { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--doc-text); color: var(--doc-bg) !important; font-size: 13.5px; font-weight: 600; transition: box-shadow .2s; }
+.solver { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--doc-text); color: var(--doc-bg) !important; font-size: 13.5px; font-weight: 600; transition: box-shadow .2s; }
 
 @media (hover: hover) { .solver:hover { box-shadow: 0 0 0 3px var(--doc-glow); } }
 
@@ -79,7 +79,7 @@
 .results p { margin: 16px 12px; font-size: 14px; color: var(--doc-muted); }
 
 @media (max-width: 720px) {
-  .barInner { gap: 6px; padding: 0 16px; min-height: 56px; }
+  .barInner { gap: 6px; padding: 0 16px; height: 56px; }
   .brand span { display: none; }
   .search span, .search kbd { display: none; }
   .search { width: 40px; padding: 0; justify-content: center; }

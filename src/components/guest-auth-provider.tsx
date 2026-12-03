@@ -97,22 +97,12 @@ function SignInDialog({ request, onClose }: { request: SignInRequest; onClose: (
   const [mode, setMode] = useState<AuthMode>("signin");
   const router = useRouter();
   const pathname = usePathname();
-  const openedPathname = useRef(pathname);
-  useEffect(() => {
-    if (pathname !== openedPathname.current) onClose();
-  }, [pathname, onClose]);
   useEffect(() => {
     dialog.current?.showModal();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    // Browser Back/Forward can also change only query parameters, without a
-    // pathname change. Never leave an old auth dialog over the new location.
-    window.addEventListener("popstate", onClose);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("popstate", onClose);
-    };
-  }, [onClose]);
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
   return (
     <dialog ref={dialog} className={`${authStyles.card} ${styles.dialog}`} aria-labelledby={headingId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}

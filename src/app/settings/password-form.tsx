@@ -1,40 +1,22 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { useActionState } from "react";
 import { updatePassword, type PasswordState } from "./actions";
 import styles from "./page.module.css";
 
 export default function PasswordForm() {
-  const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const submitting = useRef(false);
   const [state, action, pending] = useActionState<PasswordState, FormData>(
-    async (previous, form) => {
-      try {
-        const result = await updatePassword(previous, form);
-        if (result.message) { setPassword(""); setConfirmation(""); }
-        return result;
-      } catch (error) {
-        unstable_rethrow(error);
-        return { error: "Your password could not be updated. Check your connection and try again." };
-      } finally { submitting.current = false; }
-    },
+    updatePassword,
     {},
   );
   return (
-    <form action={action} className={styles.form} onSubmit={event => {
-      if (submitting.current) event.preventDefault();
-      else submitting.current = true;
-    }}>
+    <form action={action} className={styles.form}>
       <label>
         New password
         <input
           className="appField"
           name="password"
           type="password"
-          value={password}
-          onChange={event => setPassword(event.target.value)}
           autoComplete="new-password"
           required
           minLength={8}
@@ -48,8 +30,6 @@ export default function PasswordForm() {
           className="appField"
           name="confirmation"
           type="password"
-          value={confirmation}
-          onChange={event => setConfirmation(event.target.value)}
           autoComplete="new-password"
           required
           minLength={8}

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BankCatalogSkeleton, BankAnalyticsSkeleton } from "./question-bank-loading";
 import styles from "./workspace-loading.module.css";
 
-export type WorkspaceLoadingView = "predictions" | "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
+export type WorkspaceLoadingView = "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
 
 function Bone({ width = "100%", height = 13, className = "" }: { width?: CSSProperties["width"]; height?: number; className?: string }) {
   return <span className={`${styles.bone} ${className}`} style={{ width, height }} />;
@@ -48,7 +48,7 @@ const titleViews: Record<string, WorkspaceLoadingView> = { "Question bank": "que
 
 /** Route-specific visual hierarchy, shared by route fallbacks and navigation overlays. */
 export default function WorkspacePlaceholder({ title, variant = titleViews[title] ?? "history" }: { title: string; variant?: WorkspaceLoadingView }) {
-  if (variant === "question-bank" || variant === "predictions") return <BankCatalogSkeleton predictions={variant === "predictions"} />;
+  if (variant === "question-bank") return <BankCatalogSkeleton />;
   if (variant === "question-bank-analytics") return <BankAnalyticsSkeleton />;
   return <div className={styles.page} data-loading-view={variant} aria-busy="true"><span role="status" className={styles.srOnly}>Loading {title}…</span><div aria-hidden="true">{variant === "solve" ? <SolverSkeleton /> : variant === "learn" ? <LearnSkeleton /> : variant === "history" ? <LibrarySkeleton /> : variant === "tricks" ? <LibrarySkeleton tricks /> : variant === "settings" ? <SettingsSkeleton /> : variant === "profile" ? <ProfileSkeleton /> : <SavedProblemSkeleton />}</div></div>;
 }

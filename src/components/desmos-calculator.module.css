@@ -68,8 +68,6 @@
 }
 .graphControls {
   display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;

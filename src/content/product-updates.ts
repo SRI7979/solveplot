@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "question-bank-navigation-restored-2026-12-03",
+    date: "2026-12-03",
+    category: "Workspace",
+    title: "Restored the previous homepage and question bank",
+    summary: "The homepage and question bank are back to their November 25 versions.",
+    changes: [
+      "Removed December SAT predictions and timed prediction modules from the site.",
+      "Restored the earlier top navigation and removed the December announcement.",
+    ],
+    visual: "landing",
+    link: { href: "/question-bank", label: "Open the question bank" },
+  },
+  {
     id: "december-sat-practice-2026-12-02",
     date: "2026-12-02",
     category: "Learn",
@@ -27,7 +40,6 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
       "The regular question bank now has 52 questions, including eight new hard problems. Question tiles show difficulty with color and a written label.",
     ],
     visual: "bank",
-    link: { href: "/predictions", label: "Open December predictions" },
   },
   {
     id: "mobile-navigation-and-question-help-2026-11-25",

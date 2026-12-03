@@ -95,12 +95,11 @@
 .steps > li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 36px; bottom: -18px; width: 1px; background: var(--doc-border); }
 .steps p { margin: 10px 0 0; font-size: 15.5px; line-height: 1.65; }
 .code { border: 1px solid var(--doc-border); border-radius: 18px; background: var(--doc-code-bg); color: var(--doc-code-text); overflow: hidden; }
-.codeBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--doc-border); font-size: 12px; font-weight: 650; color: var(--doc-muted); }
+.codeBar { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--doc-border); font-size: 12px; font-weight: 650; color: var(--doc-muted); }
 .codeBar button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent; color: var(--doc-muted); font-family: inherit; font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background-color .15s, color .15s; }
 .codeBar button:hover { background: var(--doc-accent-soft); color: var(--doc-accent-ink); }
 .code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 15px/1.65 var(--mono); }
 .code code { padding: 0; background: none; font-size: inherit; }
-.copyFeedback { margin: 0; padding: 0 16px 14px; color: var(--doc-muted); font-size: 13px; line-height: 1.5; }
 .check { margin: 28px 0; padding: 18px 22px; border: 1px solid var(--doc-border); border-radius: 14px; background: var(--doc-soft); font-size: 16px; }
 .check strong { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; color: var(--doc-text); }
 .check svg { color: var(--doc-plot-point); }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createLearningProgressHandlers, type LearningProgressStore, type StoredLearningProgress } from "../src/lib/learning-progress-handler";
-import { EMPTY_LEARNING_PROGRESS, validateLearningProgress, type LearningProgress } from "../src/lib/learning-progress";
+import { EMPTY_LEARNING_PROGRESS, type LearningProgress } from "../src/lib/learning-progress";
 
 const now = new Date().toISOString();
 const progress = (lesson = "tables"): LearningProgress => ({ lessons: { [lesson]: { answered: 3, assisted: 1, total: 4, firstTryCorrect: 2, hintsUsed: 1, attempts: 6, completedAt: now } }, checkpoints: {}, drafts: {} });
@@ -69,24 +69,4 @@ test("database outages and revision exhaustion never claim a successful cloud sa
   const concurrent = createLearningProgressHandlers({ getCurrentUser: async () => ({ id: "alice" }), getStore: () => conflictStore });
   const exhausted = await concurrent.POST(request({ progress: progress() }));
   assert.equal(exhausted.status, 409); assert.equal((await exhausted.json()).kind, "conflict");
-});
-
-test("individually valid device histories cannot create an oversized unreadable cloud record", async () => {
-  const attempts = Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`step-${index}`, {
-    input: "1", tries: 1, correct: true, submitted: true, assisted: false, hint: false, usedHint: false,
-    why: false, feedback: "x".repeat(1500), invalid: false, firstTryCorrect: true,
-  }]));
-  const draft = { version: 1 as const, contentVersion: "learn-v2:large", step: 2, attempts, updatedAt: now };
-  const first: LearningProgress = { lessons: {}, checkpoints: {}, drafts: { tables: draft, lists: draft } };
-  const second: LearningProgress = { lessons: {}, checkpoints: {}, drafts: { quadratics: draft, "linear-equations": draft } };
-  assert.ok(validateLearningProgress(first));
-  assert.ok(validateLearningProgress(second));
-  const storage = store();
-  storage.data.set("alice", { progress: first, revision: 1 });
-  const route = createLearningProgressHandlers({ getCurrentUser: async () => ({ id: "alice" }), getStore: () => storage });
-  const result = await route.POST(request({ progress: second }));
-  assert.equal(result.status, 413);
-  assert.equal((await result.json()).kind, "too_large");
-  assert.equal(storage.writes, 0);
-  assert.deepEqual(storage.data.get("alice")?.progress, first);
 });

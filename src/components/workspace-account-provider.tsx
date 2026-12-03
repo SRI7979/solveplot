@@ -20,7 +20,7 @@ export default function WorkspaceAccountProvider({ children }: { children: React
         : next,
     );
   }, []);
-  if (account && !/^\/(solve|learn|question-bank|predictions|history|tricks|settings|profile)(\/|$)/.test(pathname)) {
+  if (account && !/^\/(solve|learn|history|tricks|settings|profile)(\/|$)/.test(pathname)) {
     setAccount(null);
   }
   return <AccountContext.Provider value={{ account, rememberAccount }}>{children}</AccountContext.Provider>;

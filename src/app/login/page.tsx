@@ -49,8 +49,7 @@ export default async function LoginPage({
         <SolvePlotLogo centered variant="workspace" />
         <section className={`${styles.card} appPageEnter`}>
           {configured ? (
-            <AuthForm mode={mode} next={next} notice={notice} key={mode}
-              description={next.startsWith("/predictions") ? "Sign in to open December SAT predictions and timed practice tests." : undefined} />
+            <AuthForm mode={mode} next={next} notice={notice} key={mode} />
           ) : (
             <>
               <h1>Accounts are almost ready</h1>
