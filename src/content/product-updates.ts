@@ -14,14 +14,16 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
-    id: "december-sat-practice-2026-12-01",
-    date: "2026-12-01",
+    id: "december-sat-practice-2026-12-02",
+    date: "2026-12-02",
     category: "Learn",
     title: "December SAT Math predictions",
-    summary: "Sign in to practice 44 original questions based on published December SAT forecasts or take a 35-minute timed math module.",
+    summary: "Sign in to practice 44 original questions built around published December SAT forecasts, one at a time or in two 35-minute timed modules.",
     changes: [
-      "Predictions has two 22-question tests, individual practice, worked answers, and links to the topic sources.",
-      "Timed tests keep your place when you refresh the tab and show an answer review when you finish.",
+      "Predictions opens with a countdown to the December 5 test day, two timed 22-question modules, and a practice grid you can filter by test and difficulty. A saved attempt shows as Resume test or View results.",
+      "Practice questions use the question bank’s exam layout, with the Desmos calculator, answer cross-out, a question navigator, and a worked solution.",
+      "Timed modules add flag for review, a low-time warning, a review-and-submit step, and a results page that sorts answers into correct, missed, and flagged with a worked solution for each. Your place is kept when you refresh the tab.",
+      "Forecasts guide practice; they cannot tell you which questions will appear on test day. Each worked solution links to its topic source.",
       "The regular question bank now has 52 questions, including eight new hard problems. Question tiles show difficulty with color and a written label.",
     ],
     visual: "bank",

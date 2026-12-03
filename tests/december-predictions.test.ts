@@ -6,7 +6,9 @@ import { BANK_QUESTIONS } from "../src/content/question-bank";
 import { BANK_BATCH_3 } from "../src/content/question-bank-batch-3";
 import { safeAuthRedirect } from "../src/lib/auth-redirect";
 import { gradeBankAnswer } from "../src/lib/question-bank-answer";
-import { restoreModule, settleModule, startModule } from "../src/lib/prediction-attempt";
+import { moduleKey, restoreModule, settleModule, snapshotModule, startModule, toggleMarked } from "../src/lib/prediction-attempt";
+import { buildPredictionCatalog } from "../src/lib/prediction-catalog";
+import { countdownLabel, daysUntilTestDay, TEST_DAY } from "../src/lib/predictions";
 
 test("each December form has 22 distinct sourced items and usable answer keys", () => {
   assert.equal(DECEMBER_FORMS.mixed.length, 22);
@@ -64,4 +66,52 @@ test("a refreshed or expired test retains its deadline and answers", () => {
   assert.equal(settleModule(attempt, attempt.deadline+10).finished, true);
   assert.equal(restoreModule("{", ids, 3000), null);
   assert.equal(restoreModule(JSON.stringify({ ...attempt, index: 100 }), ids, 3000), null);
+});
+
+test("marked questions survive a refresh, ignore unknown ids, and older sessions restore without them", () => {
+  const ids = DECEMBER_FORMS.mixed.map(q => q.id);
+  const marked = toggleMarked(toggleMarked(startModule(1000), "dec-03"), "dec-01");
+  assert.deepEqual(marked.marked, ["dec-03", "dec-01"]);
+  assert.deepEqual(toggleMarked(marked, "dec-03").marked, ["dec-01"]);
+  assert.deepEqual(restoreModule(JSON.stringify(marked), ids, 2000)?.marked, ["dec-01", "dec-03"]);
+  assert.deepEqual(restoreModule(JSON.stringify({ ...marked, marked: ["dec-01", "nope", 4] }), ids, 2000)?.marked, ["dec-01"]);
+  const legacy: Partial<typeof marked> = { ...marked };
+  delete legacy.marked;
+  assert.deepEqual(restoreModule(JSON.stringify(legacy), ids, 2000)?.marked, []);
+  assert.equal(moduleKey("user-1", "advanced"), "solveplot:dec-2026:v1:user-1:advanced");
+});
+
+test("the catalog reads a stored attempt as new, live or finished", () => {
+  const ids = DECEMBER_FORMS.mixed.map(q => q.id);
+  const live = { ...startModule(0), answers: { "dec-01": "510", "dec-02": "  " } };
+  assert.deepEqual(snapshotModule(null, ids, 5), { phase: "new" });
+  assert.deepEqual(snapshotModule("{", ids, 5), { phase: "new" });
+  assert.deepEqual(snapshotModule(JSON.stringify(live), ids, 60_000), { phase: "live", answered: 1, secondsLeft: 35 * 60 - 60 });
+  assert.deepEqual(snapshotModule(JSON.stringify(live), ids, live.deadline + 1), { phase: "finished", answered: 1 });
+});
+
+test("the test-day countdown counts New York calendar days", () => {
+  assert.equal(daysUntilTestDay(new Date("2026-12-02T17:00:00Z")), 3);
+  assert.equal(daysUntilTestDay(new Date("2026-12-05T04:59:00Z")), 1);
+  assert.equal(daysUntilTestDay(new Date("2026-12-05T05:01:00Z")), 0);
+  assert.equal(daysUntilTestDay(new Date("2026-12-06T12:00:00Z")), -1);
+  assert.equal(new Date(Date.UTC(TEST_DAY.year, TEST_DAY.month - 1, TEST_DAY.day)).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }), TEST_DAY.weekday);
+  assert.equal(countdownLabel(3), "3 days away");
+  assert.equal(countdownLabel(1), "Tomorrow");
+  assert.equal(countdownLabel(0), "Test day");
+  assert.equal(countdownLabel(-1), "");
+});
+
+test("the catalog assigns every practice question to exactly one timed set and summarizes its difficulty mix", () => {
+  const { tiles, modules } = buildPredictionCatalog(DECEMBER_FORMS);
+  assert.equal(tiles.length, 44);
+  assert.equal(new Set(tiles.map(t => t.id)).size, 44);
+  assert.deepEqual(modules.map(m => m.form), ["mixed", "advanced"]);
+  for (const set of modules) {
+    assert.equal(set.ids.length, 22);
+    assert.equal(set.mix.Easy + set.mix.Medium + set.mix.Hard, 22);
+    assert.ok(set.ids.every(id => tiles.find(t => t.id === id)?.form === set.form));
+  }
+  assert.deepEqual(modules[0].mix, { Easy: 4, Medium: 11, Hard: 7 });
+  assert.ok(!("answer" in tiles[0]) && !("solution" in tiles[0]));
 });

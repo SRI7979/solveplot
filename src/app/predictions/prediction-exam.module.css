@@ -1,0 +1,51 @@
+/* Additions to the question bank's practice chrome (bank-exercise.module.css).
+   Everything else on these screens comes from that stylesheet. */
+
+.clock { display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-variant-numeric: tabular-nums; transition: color .3s; }
+.clock[data-urgency="warn"] { color: light-dark(#956312, #f0c777); }
+.clock[data-urgency="urgent"] { color: light-dark(#c4252f, #ff9aa2); }
+
+.topic { --tone: #4c98c3; display: inline-flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 0; color: var(--bank-text); font-size: 14px; font-weight: 550; }
+.topic[data-tone="violet"] { --tone: #a38ad8; }
+.topic[data-tone="teal"] { --tone: #5da89e; }
+.topic[data-tone="amber"] { --tone: #d7a056; }
+.topic i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--tone); }
+
+.progressNote { color: var(--bank-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.live { min-height: 8px; }
+
+/* The worked answer: what it is, why, and where the skill comes from. */
+/* Also used on the results page, outside the exam dialog, so it falls back to the app's own tokens. */
+.worked { --ink: var(--bank-text, var(--foreground)); --soft: var(--bank-muted, var(--muted)); --paper: var(--bank-bg, var(--surface-raised)); --rule: var(--bank-line, var(--border)); --blue: var(--bank-selection, light-dark(#167ca9, #9bdcff));
+  --tone: light-dark(#7355a6, #c6b3ef); margin: 28px 0 8px; padding: 20px 22px 22px; border: 1.5px solid color-mix(in srgb, var(--tone) 55%, var(--rule)); border-radius: 18px; background: color-mix(in srgb, var(--tone) 7%, var(--paper)); color: var(--ink); }
+.worked[data-result="correct"] { --tone: var(--blue); }
+.worked h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--tone); font-size: 15px; font-weight: 650; letter-spacing: 0; }
+.answerLine { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; font: 400 21px/1.4 Georgia, "Times New Roman", serif; }
+.answerLine span { color: var(--soft); font: 550 12px var(--font-geist, Arial), sans-serif; }
+.answerLine b { font-weight: 400; }
+.reasoning { margin: 0 0 14px; font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
+.source { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--blue); font-size: 13px; line-height: 1.5; text-underline-offset: 3px; }
+
+/* A wrong check keeps the answer back, as the question bank does, and offers the way forward. */
+.nudge { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 24px 0 8px; padding: 14px 18px; border: 1.5px solid color-mix(in srgb, var(--wrong) 45%, var(--bank-line)); border-radius: 16px; background: color-mix(in srgb, var(--wrong) 7%, var(--bank-bg)); --wrong: light-dark(#d82b36, #ff8c96); font-size: 15px; line-height: 1.6; }
+.nudge strong { color: var(--wrong); font-weight: 650; }
+.nudge p { flex: 1 1 260px; margin: 0; color: var(--bank-text); }
+
+.plainGrid li > button:not([aria-current]) { border: 1.5px solid var(--bank-line); }
+
+.modalActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.modalActions a, .modalActions button { margin: 0; }
+.facts { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.facts li { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--bank-line); font-size: 15px; }
+.facts li:last-child { border-bottom: 0; }
+.facts b { font-variant-numeric: tabular-nums; font-weight: 650; }
+
+@media (prefers-reduced-motion: reduce) { .clock { transition: none; } }
+
+/* The bank toolbar lays out four tools on narrow screens; here the calculator is the only one.
+   The query is unnamed on purpose: container names are scoped per CSS module, and the nearest
+   container above the toolbar is the bank's practice area. */
+@container (max-width: 700px) {
+  .soloTool[data-tools="solo"] { grid-template-columns: minmax(0, 1fr); padding-left: 8px; }
+}

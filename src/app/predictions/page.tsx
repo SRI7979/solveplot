@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { DECEMBER_FORMS, DECEMBER_QUESTIONS } from "@/content/december-predictions";
-import { isPredictionForm } from "@/lib/predictions";
+import { buildPredictionCatalog } from "@/lib/prediction-catalog";
+import { daysUntilTestDay, isPredictionForm } from "@/lib/predictions";
 import { PRIVATE_ROBOTS } from "@/lib/site-metadata";
 import HistoryShell from "../history/history-shell";
 import PredictionCatalog from "./prediction-catalog";
-import { PredictionPractice, PredictionTest } from "./prediction-player";
+import PredictionPractice from "./prediction-practice";
+import PredictionTest from "./prediction-test";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "December SAT Math predictions | SolvePlot", robots: PRIVATE_ROBOTS };
@@ -24,10 +26,10 @@ export default async function PredictionsPage({ searchParams }: {
   if (form) {
     content = <PredictionTest key={user.id + form} scope={user.id} form={form} questions={DECEMBER_FORMS[form]} />;
   } else if (item) {
-    content = <PredictionPractice key={user.id + item.id} scope={user.id} question={item} nextId={DECEMBER_QUESTIONS[DECEMBER_QUESTIONS.indexOf(item) + 1]?.id} />;
+    content = <PredictionPractice key={user.id + item.id} scope={user.id} question={item} ids={DECEMBER_QUESTIONS.map(q => q.id)} />;
   } else {
-    const catalog = DECEMBER_QUESTIONS.map(({ id, title, topic, difficulty }) => ({ id, title, topic, difficulty }));
-    content = <PredictionCatalog questions={catalog} counts={{ mixed: DECEMBER_FORMS.mixed.length, advanced: DECEMBER_FORMS.advanced.length }} />;
+    const { tiles, modules } = buildPredictionCatalog(DECEMBER_FORMS);
+    content = <PredictionCatalog scope={user.id} tiles={tiles} modules={modules} daysLeft={daysUntilTestDay(new Date())} />;
   }
   return <HistoryShell active="predictions" email={user.email} name={user.name} avatarUrl={user.avatarUrl}>{content}</HistoryShell>;
 }
