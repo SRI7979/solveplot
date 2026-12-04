@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "frosted-prediction-filters-2026-12-03",
+    date: "2026-12-03",
+    category: "Learn",
+    title: "Frosted filters for December practice",
+    summary: "The domain, difficulty, and module filters now use the same translucent finish as the question bank menus.",
+    changes: [
+      "Filter buttons keep their frosted appearance when you hover over them or open a menu, in both light and dark mode.",
+    ],
+    visual: "bank",
+    link: { href: "/predictions", label: "Open December predictions" },
+  },
+  {
     id: "december-prediction-tests-2026-12-03",
     date: "2026-12-03",
     category: "Learn",

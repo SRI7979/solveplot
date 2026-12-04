@@ -167,7 +167,13 @@
   .drill, .tile { transition: none; }
 }
 
-.filters { --weighted-hover-face: var(--card); --weighted-hover-border: var(--line); --weighted-hover-glow: 0 0 9px color-mix(in srgb, var(--catalog-accent) 18%, transparent); }
+.filters { --weighted-hover-face: var(--dropdown-background); --weighted-hover-border: var(--line); --weighted-hover-glow: 0 0 9px color-mix(in srgb, var(--catalog-accent) 18%, transparent); }
 .filters > div { max-width: 100%; }
-.filters button[aria-haspopup] { padding-inline: 13px; font-size: 13px; }
+.filters button[aria-haspopup] {
+  padding-inline: 13px;
+  font-size: 13px;
+  background: var(--dropdown-background);
+  -webkit-backdrop-filter: var(--dropdown-backdrop);
+  backdrop-filter: var(--dropdown-backdrop);
+}
 .page :is(.tile,.drill,.skipLink,.clear,.pages button,.parts a,summary,[role="menuitemradio"]):active:not(:disabled) { scale: .97; }
