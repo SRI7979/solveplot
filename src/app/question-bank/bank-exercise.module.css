@@ -28,7 +28,8 @@
 .practice :is(button,a,input):focus-visible,.modal :is(button,a,textarea):focus-visible { outline:2px solid var(--bank-selection); outline-offset:3px; }
 .quietButton,.primary,.iconButton,.exitButton,.stepButton,.nextButton { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; border:1px solid transparent; border-radius:999px; padding:10px 15px; color:var(--bank-text); background:var(--bank-control); font:inherit; font-size:14px; font-weight:550; text-decoration:none; cursor:pointer; box-shadow:0 2px 0 var(--bank-depth); transition:background .15s,border-color .15s,color .15s,translate 120ms ease-out; }
 .practice :is(.quietButton,.iconButton,.exitButton,.stepButton,.nextButton):hover:not(:disabled),.modal :is(.quietButton,.iconButton):hover { background:var(--bank-hover); border-color:color-mix(in srgb,var(--bank-selection) 34%,var(--bank-line)); }
-.quietButton[aria-pressed=true] { background:var(--bank-selected); color:var(--bank-selection); }
+.quietButton[aria-pressed=true] { border-color:var(--bank-selection); background:var(--bank-selected); color:var(--bank-selection); }
+.practice .tools .quietButton[aria-pressed=true]:hover:not(:disabled) { border-color:var(--bank-selection); background:var(--bank-selected); }
 .primary,.nextButton { border-color:var(--bank-line); background:var(--bank-primary); color:var(--bank-on-primary); padding:11px 22px; }
 .practice .primary:hover:not(:disabled),.modal .primary:hover { background:color-mix(in srgb,#7ed3fb 12%,var(--bank-primary)); opacity:1; }
 .primary:disabled { opacity:.4; cursor:not-allowed; }
@@ -69,7 +70,7 @@
 .difficulty { display:flex; margin-left:auto; }
 .crossOutToggle { flex:none; display:grid; place-items:center; min-width:44px; height:44px; padding:0 7px; border:1px solid var(--bank-outline); border-radius:7px; background:transparent; color:var(--bank-text); font:inherit; font-size:12px; font-weight:650; letter-spacing:.04em; cursor:pointer; }
 .crossOutToggle span { text-decoration:line-through; text-decoration-thickness:1.5px; }
-.crossOutToggle[aria-pressed=true] { background:var(--bank-selection); border-color:var(--bank-selection); color:var(--bank-bg); }
+.crossOutToggle[aria-pressed=true] { background:var(--bank-control); border-color:var(--bank-outline); color:var(--bank-selection); }
 .prompt { margin:0 0 28px; font-family:Georgia,"Times New Roman",serif; font-size:20px; line-height:1.65; overflow-wrap:anywhere; }
 .prompt mark { color:#2b2614; background:transparent; border:0; }
 .prompt[data-highlighting=true] { cursor:text; }
@@ -110,7 +111,7 @@
 .answerBadge { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%; background:var(--answer-color); color:var(--bank-bg); }
 .answerBadge[data-visible=false] { visibility:hidden; width:0; margin-right:-10px; }
 .practice .explainAnswer { flex:none; min-height:42px; padding:9px 17px; border:1px solid var(--bank-text); border-radius:999px; background:var(--bank-text); color:var(--bank-bg); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
-.practice .explainAnswer:hover { background:var(--bank-text); color:var(--bank-bg); border-color:var(--bank-selection); box-shadow:0 0 0 2px color-mix(in srgb,var(--bank-selection) 25%,transparent),0 0 12px color-mix(in srgb,var(--bank-selection) 20%,transparent); }
+.practice .explainAnswer:hover { box-shadow:0 0 9px #79cffa30; }
 .numeric small { font-size:12px; color:var(--bank-muted); font-weight:400; }
 .preview { display:flex; align-items:center; gap:12px; min-height:36px; font-size:19px; font-weight:400; }
 .preview[data-checked=true] { visibility:hidden; }
@@ -217,7 +218,7 @@
   .timer strong { font-size:21px; }
   .timer .startTimer { font-size:12px; padding:8px 11px; gap:5px; }
   .timer button { min-height:44px; }
-  .tools { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); justify-self:stretch; gap:7px; padding-left:8px; }
+  .tools { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; justify-self:stretch; gap:7px; padding-left:8px; }
   .tools .quietButton { width:auto; min-height:44px; padding:9px 5px; gap:5px; font-size:11px; }
   .tools .quietButton>span:not(.formulaIcon) { display:inline; }
   .tools .quietButton>svg { width:15px; height:15px; }
@@ -306,3 +307,19 @@
 
 .practice { --bank-calculator-width:clamp(320px,var(--bank-calculator-preferred-width,48vw),min(900px,calc(100vw - 420px))); }
 .practice[data-calculator-dock] .practiceMain { width:calc(100% - var(--bank-calculator-width)); }
+
+.practice .choice[data-eliminated=true] { pointer-events:none; }
+.practice .footerActions .primary:not(:disabled) {
+  --check-base: color-mix(in srgb,var(--bank-primary) 42%,var(--bank-bg));
+  box-shadow:0 4px 0 var(--check-base);
+}
+.practice .footerActions .primary:hover:not(:disabled) { background:var(--bank-primary); box-shadow:0 4px 0 var(--check-base),0 0 9px #79cffa28; }
+.practice .footerActions .primary:active:not(:disabled) { translate:0 4px!important; box-shadow:none; }
+.practice .exitButton, .practice .exitButton:hover:not(:disabled) { box-shadow:none; }
+.practice :is(.crossOutToggle,.eliminate):hover:not(:disabled), .practice .exitButton:hover:not(:disabled) {
+  background:var(--bank-control); border-color:var(--bank-outline); box-shadow:0 0 9px #79cffa30;
+}
+.practice :is(.crossOutToggle,.eliminate,.exitButton,.reviewButton,.directions,.navGrid button):active:not(:disabled):not([aria-disabled=true]),
+.practice .choice:active:not([data-eliminated=true]) { translate:none!important; scale:.95!important; }
+.practice :is(.crossOutToggle,.eliminate,.exitButton,.reviewButton,.directions,.choice,.navGrid button) { transition:scale 115ms ease-out,box-shadow 115ms ease-out; }
+.practice :is(button,a):focus:not(:focus-visible) { outline:none; }

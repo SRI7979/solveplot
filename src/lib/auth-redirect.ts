@@ -1,11 +1,14 @@
 import { getLesson } from "./learn-catalog";
 import { LEARNING_UNITS } from "./learning-path";
 
+/** A timed module, a full two-module section, or one practice question (dec-01 to dec-132). */
+const PREDICTIONS_TARGET = /^\/predictions\?(?:test=(?:mixed|advanced|mixed-2|advanced-2|drill-1|drill-2)|section=[12]|question=dec-(?:0[1-9]|[1-9][0-9]|1[0-2][0-9]|13[0-2]))$/;
+
 /** Keep untrusted form/query values from becoming open redirects. */
 export function safeAuthRedirect(value: unknown): string {
   if (typeof value !== "string") return "/solve";
   if (value === "/solve" || value === "/learn" || value === "/history" || value === "/tricks" || value === "/settings" || value === "/profile") return value;
-  if (value === "/predictions" || /^\/predictions\?(?:test=(?:mixed|advanced)|question=dec-(?:0[1-9]|[1-3][0-9]|4[0-4]))$/.test(value)) return value;
+  if (value === "/predictions" || PREDICTIONS_TARGET.test(value)) return value;
   if (value === "/question-bank" || value === "/question-bank/analytics" || value === "/question-bank?review=1") return value;
   if (value.startsWith("/learn/") && getLesson(value.slice("/learn/".length))) return value;
   if (LEARNING_UNITS.some((unit) => value === `/learn/checkpoint/${unit.id}`)) return value;

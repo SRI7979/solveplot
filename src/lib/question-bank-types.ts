@@ -18,6 +18,7 @@ export type QuestionBankQuestion = {
     kind: "desmos" | "conceptual";
     idea: string;
     mathRequired: string;
+    mathSolution: string;
     rows: { latex: string; explanation: string }[];
     readResult: string;
     graphBounds?: { left: number; right: number; bottom: number; top: number };

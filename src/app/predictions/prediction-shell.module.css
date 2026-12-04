@@ -1,0 +1,33 @@
+.content {
+  --pred-bg: var(--surface-raised);
+  --pred-panel: var(--surface);
+  --pred-line: var(--border);
+  --pred-text: var(--foreground);
+  --pred-muted: var(--muted);
+  --pred-accent: var(--brand);
+  --pred-sky: light-dark(#156ca5, #75ceff);
+  --pred-violet: light-dark(#8054b2, #c8a5ff);
+  --pred-teal: light-dark(#167e75, #57e1cc);
+  --pred-amber: light-dark(#956008, #ffcb70);
+  --pred-easy: light-dark(#167640, #87efad);
+  --pred-medium: var(--pred-amber);
+  --pred-hard: var(--pred-violet);
+  --pred-font: var(--font-sans);
+  min-width: 0;
+  min-height: 100%;
+  color: var(--foreground);
+  background: var(--pred-bg);
+}
+
+/* The Candy workspace uses green for both actions and correct answers. */
+:global(.solveplot-shell[data-palette="candy"]) .content {
+  --pred-accent: var(--pred-easy);
+  --brand: var(--pred-accent);
+  --accent-ink: var(--pred-accent);
+  --success: var(--pred-accent);
+  --accent-soft: color-mix(in srgb, var(--pred-accent) 12%, var(--pred-panel));
+  --success-soft: var(--accent-soft);
+  --answer-fill: var(--accent-soft);
+  --border-accent: color-mix(in srgb, var(--pred-accent) 37%, var(--pred-line));
+  --accent-border: var(--border-accent);
+}

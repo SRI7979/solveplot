@@ -1,31 +1,12 @@
 import { BANK_BATCH_3 } from "./question-bank-batch-3";
 import { BANK_BATCH_2 } from "./question-bank-batch-2";
-import type { BankSkill, QuestionBankQuestion } from "../lib/question-bank-types";
+import { BANK_SKILLS } from "../lib/question-bank-skills";
+import type { QuestionBankQuestion } from "../lib/question-bank-types";
 
 // Original teaching questions. This is a local review batch, not licensed SAT test content.
 // Import this catalog only from server components/handlers; guests receive one preview item.
 export const BANK_PREVIEW_ID = "qb-001";
-export const BANK_SKILLS: BankSkill[] = [
-  { id: "linear-one", title: "Linear equations in one variable", domain: "Algebra" },
-  { id: "linear-functions", title: "Linear functions", domain: "Algebra" },
-  { id: "linear-two", title: "Linear equations in two variables", domain: "Algebra" },
-  { id: "linear-systems", title: "Systems of two linear equations", domain: "Algebra" },
-  { id: "linear-inequalities", title: "Linear inequalities", domain: "Algebra" },
-  { id: "equivalent-expressions", title: "Equivalent expressions", domain: "Advanced Math" },
-  { id: "nonlinear-equations", title: "Nonlinear equations and systems", domain: "Advanced Math" },
-  { id: "nonlinear-functions", title: "Nonlinear functions", domain: "Advanced Math" },
-  { id: "ratios-units", title: "Ratios, rates, proportions, and units", domain: "Problem-Solving and Data Analysis" },
-  { id: "percentages", title: "Percentages", domain: "Problem-Solving and Data Analysis" },
-  { id: "one-variable-data", title: "One-variable data: center and spread", domain: "Problem-Solving and Data Analysis" },
-  { id: "two-variable-data", title: "Two-variable data: models and scatterplots", domain: "Problem-Solving and Data Analysis" },
-  { id: "probability", title: "Probability and conditional probability", domain: "Problem-Solving and Data Analysis" },
-  { id: "inference", title: "Sample statistics and margin of error", domain: "Problem-Solving and Data Analysis" },
-  { id: "statistical-claims", title: "Observational studies and experiments", domain: "Problem-Solving and Data Analysis" },
-  { id: "area-volume", title: "Area and volume", domain: "Geometry and Trigonometry" },
-  { id: "lines-triangles", title: "Lines, angles, and triangles", domain: "Geometry and Trigonometry" },
-  { id: "right-triangle-trig", title: "Right triangles and trigonometry", domain: "Geometry and Trigonometry" },
-  { id: "circles", title: "Circles", domain: "Geometry and Trigonometry" },
-];
+export { BANK_SKILLS };
 
 const provenance = { kind: "original", author: "SolvePlot", batch: "batch-1", reviewStatus: "pending-user-review" } as const;
 
@@ -35,6 +16,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "What value of $x$ satisfies $5x+8=43$?", answer: "7",
     hint: "Desmos can graph an equation with only x. Look for the vertical line's x-coordinate.", provenance,
     solution: {
+      mathSolution: "Subtract 8 from both sides to get 5x = 35. Divide by 5 to find x = 7.",
       kind: "desmos", idea: "Copy the equation without rearranging it. Desmos shows which x-value makes it true.",
       mathRequired: "Understand that a solution makes both sides equal and that x is the horizontal coordinate. Desmos handles the equation; you do not need to subtract or divide by hand.",
       rows: [{ latex: "5x+8=43", explanation: "This is the equation copied directly from the question. Desmos draws a vertical line at every x-value that makes it true. Select where the line crosses the horizontal axis and read the first coordinate." }],
@@ -48,6 +30,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["24%", "66%", "84%", "96%"], answer: "66%",
     hint: "Define the given function, then ask Desmos for its value when the input is 4.", provenance,
     solution: {
+      mathSolution: "In four hours the sensor loses 6 × 4 = 24 percentage points. Subtract from the starting charge: 90 − 24 = 66%.",
       kind: "desmos", idea: "Use the function exactly as given and let Desmos evaluate it at 4 hours.",
       mathRequired: "Recognize that time is the function input and battery percentage is the output. Desmos performs the multiplication and subtraction.",
       rows: [
@@ -63,6 +46,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "The point $(6,y)$ lies on the line $7x+4y=86$. What is the value of $y$?", answer: "11",
     hint: "The first coordinate gives x. Put 6 in its place and leave y for Desmos to find.", provenance,
     solution: {
+      mathSolution: "Substitute 6 for x to get 42 + 4y = 86. Subtract 42 and divide by 4: y = 44/4 = 11.",
       kind: "desmos", idea: "Use the given x-coordinate in the original equation and read the remaining coordinate from its graph.",
       mathRequired: "Identify x as the first coordinate and replace x with the given 6. This is a substitution; Desmos performs the arithmetic and solves for y.",
       rows: [{ latex: "7(6)+4y=86", explanation: "The point's first coordinate tells us x is 6, so 7(6) replaces 7x in the original equation. Desmos draws a horizontal line where the remaining equation is true. Select its crossing with the vertical axis and read the second coordinate." }],
@@ -76,6 +60,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["7", "8", "9", "11"], answer: "9",
     hint: "Use one equation for the number of tickets and another for their total cost.", provenance,
     solution: {
+      mathSolution: "Sixteen student tickets would bring in 32 dollars. Each adult ticket adds one dollar above that baseline, so 41 − 32 = 9 tickets were adult tickets.",
       kind: "desmos", idea: "Graph the ticket count and money total together. Their intersection satisfies both conditions.",
       mathRequired: "Translate the story into two equations: x counts adult tickets and y counts student tickets. You must read the intersection's x-coordinate; Desmos finds the intersection without hand elimination.",
       rows: [
@@ -92,6 +77,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["(14, 9)", "(7, 9)", "(6, 14)", "(10, 10)"], answer: "(10, 10)",
     hint: "Test the coordinates in both expressions. A choice must pass both limits, not just one.", provenance,
     solution: {
+      mathSolution: "Test (10, 10) in both constraints. The first total is 40 + 70 = 110 ≤ 112, and the second is 30 + 50 = 80 ≥ 75. The order satisfies both.",
       kind: "desmos", idea: "Store the choices as two matching lists, then calculate both quantities for every choice at once.",
       mathRequired: "Keep each choice's two coordinates paired in the same list position. Compare the first output with 112 and the second with 75, using the inequality directions. Desmos calculates the values; you do not substitute into eight separate expressions by hand.",
       rows: [
@@ -109,6 +95,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "The identity $(x+3)(2x-5)=ax^2+bx+c$ is true for every real number $x$. What is the value of $a+b+c$?", answer: "-12",
     hint: "Both sides are quadratics. A quadratic fit can find their coefficients without expanding the brackets by hand.", provenance,
     solution: {
+      mathSolution: "Set x = 1 so the right side becomes a + b + c. The left side is (1 + 3)(2 − 5) = 4(−3) = −12.",
       kind: "desmos", idea: "Fit the two given forms at three different inputs, then have Desmos add the fitted coefficients.",
       mathRequired: "Recognize that each side is a quadratic and that agreement at three different inputs determines its three coefficients. The inputs 0, 1, and 2 are chosen test values, not information from the question. Desmos finds a, b, and c and adds them; you do not need to expand the factors by hand.",
       rows: [
@@ -125,6 +112,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "What is the greater solution of $(x-1)^2=2x+7$, rounded to the nearest hundredth?", answer: "5.16", numericTolerance: 0.000001,
     hint: "Graph each side and compare the x-coordinates where the graphs meet.", provenance,
     solution: {
+      mathSolution: "Expand and collect terms to get x² − 4x − 6 = 0. Completing the square gives (x − 2)² = 10. The larger root is 2 + √10 ≈ 5.16.",
       kind: "desmos", idea: "The equation is true where its left and right sides have the same height. Read the farther-right intersection.",
       mathRequired: "Understand that intersection x-coordinates solve the original equation, choose the greater x-value, and round to two decimal places. Desmos finds the intersections; no expansion or quadratic formula is needed.",
       rows: [
@@ -141,6 +129,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["384 grams", "307.2 grams", "96 grams", "122.88 grams"], answer: "307.2 grams",
     hint: "Copy the function as written, including t/3 in the exponent, then evaluate M(6).", provenance,
     solution: {
+      mathSolution: "Six days is 6/3 = 2 decay periods. Multiply the initial mass by 0.8 twice: 480 × 0.64 = 307.2 grams.",
       kind: "desmos", idea: "Evaluate the original model at the requested time. Keep the exponent unchanged.",
       mathRequired: "Use 6 as the time input and keep the entire fraction t/3 in the exponent. Desmos calculates the exponent and multiplication automatically.",
       rows: [
@@ -156,6 +145,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "A drink mixes concentrate and water in the ratio $3:8$ by volume. How many milliliters of concentrate are needed to make 550 milliliters of the drink?", answer: "150",
     hint: "The total drink has 3 + 8 parts, and 3 of those parts are concentrate.", provenance,
     solution: {
+      mathSolution: "There are 3 + 8 = 11 equal parts, each containing 550/11 = 50 mL. Three parts contain 150 mL.",
       kind: "desmos", idea: "Find the concentrate's share of the full mixture and let Desmos multiply by the total volume.",
       mathRequired: "Interpret the ratio as 3 concentrate parts out of 3 + 8 total parts. This fraction is a setup you must understand; Desmos performs its arithmetic and multiplication by 550.",
       rows: [{ latex: "550\\cdot\\frac{3}{3+8}", explanation: "The 550 is the total volume, and 3 and 8 are the given ratio parts. The fraction 3/(3+8) is the share of the drink made of concentrate. Desmos calculates that share of 550; read the displayed amount." }],
@@ -168,6 +158,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "A shop increased a jacket's original price by 18%, then reduced the increased price by 25%. Its final price was 212.40 dollars. What was its original price in dollars?", answer: "240",
     hint: "An 18% increase multiplies by 1 + 18/100. A 25% decrease then multiplies that result by 1 - 25/100.", provenance,
     solution: {
+      mathSolution: "Let p be the original price. The two changes give 1.18 × 0.75p = 212.40. Divide by 0.885 to recover p = 240 dollars.",
       kind: "desmos", idea: "Write the two price changes in their original order and fit the starting price to the final price.",
       mathRequired: "Translate each percentage change into a multiplier, remembering that the discount applies to the increased price. Desmos fits the starting price; no dividing or reversing the changes by hand is required.",
       rows: [
@@ -184,6 +175,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["11", "14", "16", "20"], answer: "16",
     hint: "The mean command works on a list. Fit the missing list value so its mean is 11.", provenance,
     solution: {
+      mathSolution: "Six numbers averaging 11 must total 66. The five known values total 50, so n = 66 − 50 = 16.",
       kind: "desmos", idea: "Use Desmos's mean command on the original data and fit the missing entry.",
       mathRequired: "Understand that the mean is the sum divided by the number of values. Desmos performs that calculation and finds the missing value; no manual total is needed.",
       rows: [
@@ -199,6 +191,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "A quadratic model $P(t)=at^2+bt+c$ passes through the data points $(0,4)$, $(2,16)$, and $(4,40)$. What value does this model predict for $P(6)$?", answer: "76",
     hint: "Fit the stated quadratic model to all three points, then evaluate it at 6.", provenance,
     solution: {
+      mathSolution: "At equally spaced inputs the outputs increase by 12 and then 24. A quadratic has constant second differences, so the next increase is 24 + 12 = 36. Thus P(6) = 40 + 36 = 76.",
       kind: "desmos", idea: "Keep the data in two matching lists and use quadratic regression to find the model before evaluating it.",
       mathRequired: "Match each input to its output and recognize that the question specifically supplies a quadratic model. Desmos fits the three coefficients and evaluates the model; this prediction follows the model, not a guarantee about future real-world data.",
       rows: [
@@ -217,6 +210,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["9/20", "3/5", "7/10", "3/4"], answer: "3/4",
     hint: "The person is chosen from the chess players, not from all 40 members.", provenance,
     solution: {
+      mathSolution: "The selection is restricted to the 24 chess players. Eighteen of those also do robotics, so the probability is 18/24 = 3/4.",
       kind: "desmos", idea: "Use only the group the question says is being sampled, then calculate its share who participate in robotics.",
       mathRequired: "Interpret the condition 'one chess player' to choose 24 as the denominator rather than 40. Desmos performs the division; recognizing the correct group is the essential mathematical step.",
       rows: [{ latex: "18/24", explanation: "The 18 counts chess players who also do robotics, and 24 counts all chess players who could be selected. Dividing favorable outcomes by possible outcomes gives the conditional probability. Desmos calculates that fraction; compare the resulting decimal with the choices." }],
@@ -231,6 +225,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     answer: "The estimate gives a plausible interval of 44% to 52% for population support.",
     hint: "A margin of error describes uncertainty around an estimate. It is not a guarantee of the exact population percentage.", provenance,
     solution: {
+      mathSolution: "Subtract and add the margin in percentage points: 48 − 4 = 44 and 48 + 4 = 52. Population support plausibly lies between 44% and 52%.",
       kind: "conceptual", idea: "The margin of error extends four percentage points on each side of the 48% estimate. Interpret that interval as uncertainty, not certainty.",
       mathRequired: "Subtract and add 4 percentage points to 48, and understand the difference between a sample estimate and a guaranteed population value. Desmos offers no meaningful shortcut for interpreting that uncertainty.",
       rows: [],
@@ -244,6 +239,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     answer: "Club membership was associated with lower reported stress, but this study alone does not establish causation.",
     hint: "Choosing one's own group is different from random assignment. Other differences between the groups could explain the result.", provenance,
     solution: {
+      mathSolution: "Students chose their own groups, so the groups could already differ in ways related to stress. The lower average shows an association; it cannot establish that joining reduced stress.",
       kind: "conceptual", idea: "Distinguish an observed relationship from an effect demonstrated by a randomized experiment.",
       mathRequired: "Recognize voluntary participation as self-selection and understand that other group differences may influence stress. This is study-design reasoning; Desmos has no useful calculation to perform here.",
       rows: [],
@@ -256,6 +252,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     answer: "8",
     hint: "Add the cylinder's volume to the cone's volume. Use h for the unknown cylinder height.", provenance,
     solution: {
+      mathSolution: "The cone occupies π × 3² × 4/3 = 12π cubic centimeters. The cylinder occupies 72π, so its height is 72π/(9π) = 8 cm.",
       kind: "desmos", idea: "Enter the volume formulas with the given dimensions and fit the one missing height.",
       mathRequired: "Recognize cylinder volume as pi times radius squared times height, cone volume as one third of that, and add the two volumes. These formulas are the setup; Desmos calculates the volumes and solves for h.",
       rows: [
@@ -271,6 +268,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "Triangles ABC and DEF are similar, with A corresponding to D, B to E, and C to F. Side AB has length 6, side BC has length 10, and side EF has length 25. What is the length of DE?", answer: "15",
     hint: "AB corresponds to DE, and BC corresponds to EF. Keep those pairings in the proportion.", provenance,
     solution: {
+      mathSolution: "BC corresponds to EF, giving a scale factor of 25/10 = 2.5. Apply it to AB: DE = 6 × 2.5 = 15.",
       kind: "desmos", idea: "Use the stated correspondence to form a proportion, then let Desmos find the missing side.",
       mathRequired: "Recognize that corresponding sides of similar triangles share a scale factor and match AB with DE and BC with EF. Desmos solves the proportion; you do not need to cross-multiply by hand.",
       rows: [
@@ -287,6 +285,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     choices: ["3/5", "4/5", "3/4", "5/3"], answer: "3/5",
     hint: "For angle B, AC is the opposite side and AB is the hypotenuse. Find the hypotenuse with the Pythagorean theorem.", provenance,
     solution: {
+      mathSolution: "The hypotenuse is √(9² + 12²) = 15. Across from B is AC, so sin B = 9/15 = 3/5.",
       kind: "desmos", idea: "Use the given legs to calculate the hypotenuse, then divide the side opposite angle B by it.",
       mathRequired: "Identify the opposite side relative to B, know sine means opposite divided by hypotenuse, and use the Pythagorean theorem for the missing hypotenuse. Desmos calculates the square root and division; these formula choices are still mathematical reasoning.",
       rows: [{ latex: "9/\\sqrt{9^2+12^2}", explanation: "The numerator 9 is AC, the side opposite angle B. The square root comes from the Pythagorean theorem and calculates hypotenuse AB using the two given legs. Desmos divides opposite by hypotenuse to calculate sin B; read the decimal result." }],
@@ -299,6 +298,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "A circle has radius 10. Its minor arc AB is intercepted by a central angle of 72 degrees. The length of this arc is $s\\pi$. What is the value of $s$?", answer: "4",
     hint: "The arc is 72/360 of a full circle. A full circumference is 2pi times the radius.", provenance,
     solution: {
+      mathSolution: "A 72° arc spans 72/360 = 1/5 of the circle. Its length is (1/5)(2π × 10) = 4π, giving s = 4.",
       kind: "desmos", idea: "Make the arc the same fraction of the circumference as its angle is of a full turn.",
       mathRequired: "Know that a full turn is 360 degrees and circumference is 2pi times radius, and translate the stated arc length s*pi into that relationship. Desmos fits s; there is no need to cancel pi or rearrange the equation by hand.",
       rows: [
@@ -314,6 +314,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
     prompt: "The equation $2x^2+px+q=0$ has solutions $x=-3$ and $x=5$. What is the value of $p+q$?", answer: "-34",
     hint: "At each given root, the original polynomial must equal zero. Fit p and q to those two facts together.", provenance,
     solution: {
+      mathSolution: "The roots and leading coefficient give 2(x + 3)(x − 5) = 2x² − 4x − 30. Read off p + q = −4 − 30 = −34.",
       kind: "desmos", idea: "Use the two known roots as a list of inputs and fit the original polynomial to zero at both.",
       mathRequired: "Understand that a root makes the polynomial equal zero, and that both given roots are needed to determine the two unknown coefficients. Desmos fits p and q and adds them; no factoring or coefficient-comparison formula is required.",
       rows: [

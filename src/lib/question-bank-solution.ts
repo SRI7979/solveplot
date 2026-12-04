@@ -3,7 +3,7 @@ import type { QuestionBankQuestion } from "./question-bank-types";
 import { MAX_EXPRESSIONS, type Solution, type SolutionResult } from "./solver-schema";
 
 /** Adapt authored bank content to the solver UI without generating or rewriting it. */
-export function bankSolverSolution(question: QuestionBankQuestion): Solution {
+export function bankSolverSolution(question: Omit<QuestionBankQuestion, "provenance">): Solution {
   const authored = question.solution;
   const choices = question.choices?.map((text, index) => ({
     label: String.fromCharCode(65 + index),

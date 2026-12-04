@@ -1,9 +1,49 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import MathText from "@/components/math-text";
-import { bankPromptSegments, mergeBankHighlightRects, type BankHighlightRect } from "@/lib/question-bank-highlights";
+import { bankPromptSegments, mergeBankHighlightRects, type BankHighlightRect, type BankPromptSegment } from "@/lib/question-bank-highlights";
 import styles from "./bank-prompt.module.css";
+
+function renderSegment(part: BankPromptSegment) {
+  const math = part.type === "math";
+  const highlighted = part.type === "highlight" || part.highlighted;
+  const attributes = { "data-bank-start": part.start, "data-bank-end": part.end, ...(math ? { "data-bank-math": "" } : {}), ...(highlighted ? { "data-bank-mark": "" } : {}) };
+  const content = math ? <MathText>{`$${part.value}$`}</MathText> : part.value;
+  return highlighted ? <mark key={part.start} {...attributes} className={styles.mark}>{content}</mark>
+    : <span key={part.start} {...attributes}>{content}</span>;
+}
+
+/** Wrap a formula with its punctuation while retaining each selectable source offset. */
+function renderParts(parts: BankPromptSegment[]) {
+  const result: ReactNode[] = [];
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    const next = parts[index + 1];
+    if (part.type !== "math" || !next || next.type === "math" || !/^[,.;:!?]/.test(next.value)) {
+      result.push(renderSegment(part));
+      continue;
+    }
+    const group = [renderSegment(part)];
+    let remainder: BankPromptSegment | undefined;
+    // Punctuation may be split across several marked and unmarked segments.
+    while (index + 1 < parts.length) {
+      const following = parts[index + 1];
+      const punctuation = following.type !== "math" && following.value.match(/^[,.;:!?]+/)?.[0];
+      if (!punctuation) break;
+      index++;
+      const end = following.start + punctuation.length;
+      group.push(renderSegment({ ...following, value: punctuation, end }));
+      if (end < following.end) {
+        remainder = { ...following, value: following.value.slice(punctuation.length), start: end };
+        break;
+      }
+    }
+    result.push(<span className={styles.formulaWithPunctuation} key={part.start}>{group}</span>);
+    if (remainder) result.push(renderSegment(remainder));
+  }
+  return result;
+}
 
 export default function BankPrompt({ prompt, marks }: { prompt: string; marks: string[] }) {
   const root = useRef<HTMLSpanElement>(null);
@@ -40,13 +80,6 @@ export default function BankPrompt({ prompt, marks }: { prompt: string; marks: s
   }, [parts]);
   return <span ref={root} className={styles.prompt}>
     <span ref={layer} className={styles.layer} aria-hidden="true" />
-    <span className={styles.content}>{parts.map(part => {
-      const math = part.type === "math";
-      const highlighted = part.type === "highlight" || part.highlighted;
-      const attributes = { "data-bank-start": part.start, "data-bank-end": part.end, ...(math ? { "data-bank-math": "" } : {}), ...(highlighted ? { "data-bank-mark": "" } : {}) };
-      const content = math ? <MathText>{`$${part.value}$`}</MathText> : part.value;
-      return highlighted ? <mark key={part.start} {...attributes} className={styles.mark}>{content}</mark>
-        : <span key={part.start} {...attributes}>{content}</span>;
-    })}</span>
+    <span className={styles.content}>{renderParts(parts)}</span>
   </span>;
 }

@@ -1,26 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, BookOpenCheck, Bookmark, Calculator, Check, ChevronDown, ChevronUp, Clock3, Flag, RotateCcw, X } from "lucide-react";
-import MathText from "@/components/math-text";
-import { gradeBankAnswer } from "@/lib/question-bank-answer";
-import { MODULE_MINUTES, PREDICTION_FORMS, type PredictionForm, type PredictionQuestion } from "@/lib/predictions";
-import { moduleKey, restoreModule, settleModule, startModule, toggleMarked, type ModuleAttempt } from "@/lib/prediction-attempt";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, BookOpenCheck, Bookmark, Calculator, Check, ChevronUp, Clock3, Flag, ListChecks } from "lucide-react";
+import { moduleKey, restoreModule, settleModule, startModule, submitModule, toggleMarked, type ModuleAttempt } from "@/lib/prediction-attempt";
+import { secondsUsed } from "@/lib/prediction-score";
+import {
+  MODULE_MINUTES, PREDICTION_FORMS, PREDICTION_SECTIONS, type PredictionForm, type PredictionQuestion, type PredictionSectionId,
+} from "@/lib/predictions";
 import type { BankDifficulty } from "@/lib/question-bank-types";
-import BankDiagram from "../question-bank/bank-diagram";
-import bank from "../question-bank/bank-exercise.module.css";
 import DifficultyMix from "./difficulty-mix";
-import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, QuestionNavigator, WorkedSolution } from "./prediction-exam";
+import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, QuestionNavigator } from "./prediction-exam";
+import bank from "../question-bank/bank-exercise.module.css";
 import exam from "./prediction-exam.module.css";
+import PredictionResults, { clock } from "./prediction-results";
 import styles from "./prediction-test.module.css";
 
 type TestProps = { scope: string; form: PredictionForm; questions: PredictionQuestion[] };
-type Status = "correct" | "incorrect" | "unanswered";
 
-const STATUS_LABEL: Record<Status, string> = { correct: "Correct", incorrect: "Incorrect", unanswered: "Unanswered" };
 const subscribeMount = () => () => {};
-const clock = (seconds: number) => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+const clockText = (seconds: number) => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 
 function mixOf(questions: PredictionQuestion[]) {
   const mix: Record<BankDifficulty, number> = { Easy: 0, Medium: 0, Hard: 0 };
@@ -32,19 +31,30 @@ function BackLink() {
   return <Link className={styles.back} href="/predictions" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> December predictions</Link>;
 }
 
-export default function PredictionTest(props: TestProps) {
-  // The attempt lives in this tab's sessionStorage, so nothing renders until the client has it.
-  const mounted = useSyncExternalStore(subscribeMount, () => true, () => false);
-  return mounted ? <ModulePlayer {...props} /> : <div className={styles.page} role="status">Loading test…</div>;
+/** The attempt lives in this tab's sessionStorage, so nothing renders until the client has it. */
+function useMounted() {
+  return useSyncExternalStore(subscribeMount, () => true, () => false);
 }
 
-function ModulePlayer({ scope, form, questions }: TestProps) {
+function readAttempt(scope: string, form: PredictionForm, questions: PredictionQuestion[]): ModuleAttempt | null {
+  try { return restoreModule(sessionStorage.getItem(moduleKey(scope, form)), questions.map(question => question.id), Date.now()); }
+  catch { return null; }
+}
+
+type PlayerProps = TestProps & {
+  /** The name in the toolbar, for example "Practice test 1 · Module 2". */
+  title: string;
+  intro: (start: () => void) => ReactNode;
+  /** Shown once the module is over, whether it was submitted or the timer ran out. */
+  finished: (attempt: ModuleAttempt, retake: () => void) => ReactNode;
+  /** What the submit dialog says this ends and what comes next. */
+  submit: { title: string; button: string; note: string };
+  directions: string;
+};
+
+function ModulePlayer({ scope, form, questions, title, intro, finished, submit, directions }: PlayerProps) {
   const key = moduleKey(scope, form);
-  const ids = questions.map(question => question.id);
-  const [attempt, setAttempt] = useState<ModuleAttempt | null>(() => {
-    try { return restoreModule(sessionStorage.getItem(key), ids, Date.now()); }
-    catch { return null; }
-  });
+  const [attempt, setAttempt] = useState<ModuleAttempt | null>(() => readAttempt(scope, form, questions));
   const current = useRef(attempt);
   const [now, setNow] = useState(Date.now);
   const [modal, setModal] = useState<"leave" | "submit" | null>(null);
@@ -84,7 +94,9 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
     const settled = settleModule(existing, Date.now());
     save(settled.finished ? settled : change(settled));
   }
+  // Runs from a click, never while rendering; the intro and results screens only receive it as a handler.
   function begin() {
+    // eslint-disable-next-line react-hooks/purity
     const time = Date.now();
     setNow(time); setModal(null); setNavOpen(false); setEliminated({}); save(startModule(time));
   }
@@ -94,9 +106,11 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
     requestAnimationFrame(() => heading.current?.focus());
   }
 
-  const title = PREDICTION_FORMS[form].title;
-  if (!attempt) return <TestIntro form={form} title={title} questions={questions} onStart={begin} />;
-  if (attempt.finished) return <TestResults form={form} title={title} questions={questions} attempt={attempt} onRetake={begin} />;
+  // `begin` only writes the ref inside an event handler; it is not read while rendering.
+  /* eslint-disable react-hooks/refs */
+  if (!attempt) return <>{intro(begin)}</>;
+  if (attempt.finished) return <>{finished(attempt, begin)}</>;
+  /* eslint-enable react-hooks/refs */
 
   const q = questions[attempt.index];
   const left = Math.max(0, Math.ceil((attempt.deadline - now) / 1000));
@@ -110,12 +124,12 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
   const setAnswer = (value: string) => update(settled => ({ ...settled, answers: { ...settled.answers, [q.id]: value } }));
   function closeNavigator(returnFocus: boolean) { setNavOpen(false); if (returnFocus) navTrigger.current?.focus(); }
 
-  return <ExamFrame heading={`Question ${attempt.index + 1} of ${questions.length}`} headingRef={heading} title={title} calculatorKey={key + ":" + attempt.deadline}
+  return <ExamFrame question={q} heading={`Question ${attempt.index + 1} of ${questions.length}`} headingRef={heading} title={title} calculatorKey={key + ":" + attempt.deadline}
     exit={<button type="button" className={bank.exitButton} aria-label="Leave test" onClick={() => setModal("leave")}><ArrowLeft size={19} /></button>}
     onEscape={() => setModal("leave")}
-    center={<strong className={exam.clock} role="timer" aria-label="Time remaining" data-urgency={urgency}><Clock3 size={21} strokeWidth={1.7} />{clock(left)}</strong>}
-    directions={<><p>You have {MODULE_MINUTES} minutes for {questions.length} questions. Move between questions, change your answers and flag questions for review until the timer ends.</p>
-      <p>Open the calculator whenever you need it. When time runs out, or when you submit, you will see your results and every worked solution.</p></>}
+    center={<strong className={exam.clock} role="timer" aria-label="Time remaining" data-urgency={urgency}><Clock3 size={21} strokeWidth={1.7} />{clockText(left)}</strong>}
+    directions={<><p>{directions}</p>
+      <p>Use the calculator, reference, notes, and highlighter as you work. Answers and solutions open once you finish.</p></>}
     overlays={<>
       {modal === "leave" && <ExamModal title="Leave this test?" onClose={() => setModal(null)}>
         <p>Your timer keeps running while you are away, and your answers stay saved in this tab. Open this test from December predictions to pick up where you left off.</p>
@@ -124,7 +138,7 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
           <Link className={bank.primary} href="/predictions" prefetch={false}>Leave test</Link>
         </div>
       </ExamModal>}
-      {modal === "submit" && <ExamModal title="Submit this test?" onClose={() => setModal(null)}>
+      {modal === "submit" && <ExamModal title={submit.title} onClose={() => setModal(null)}>
         <ul className={exam.facts}>
           <li>Answered<b>{answered} of {questions.length}</b></li>
           <li>Unanswered<b>{unanswered.length}</b></li>
@@ -132,10 +146,10 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
         </ul>
         {unanswered.length > 0 && <div className={styles.skipped}><span>Go back to</span>{unanswered.map(({ index }) =>
           <button type="button" key={index} onClick={() => jump(index)} aria-label={`Question ${index + 1}, unanswered`}>{index + 1}</button>)}</div>}
-        <p>Submitting ends the timer and opens your results.</p>
+        <p>{submit.note}</p>
         <div className={exam.modalActions}>
           <button type="button" className={bank.quietButton} onClick={() => setModal(null)}>Keep working</button>
-          <button type="button" className={bank.primary} onClick={() => update(settled => ({ ...settled, finished: true }))}>Submit test</button>
+          <button type="button" className={bank.primary} onClick={() => update(settled => submitModule(settled, Date.now()))}>{submit.button}</button>
         </div>
       </ExamModal>}
     </>}
@@ -151,9 +165,9 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
         {storageFailed && <span className={exam.progressNote} role="status">Not saved. Keep this tab open.</span>}
         {last
           ? <button type="button" className={bank.primary} onClick={() => setModal("submit")}>Review and submit</button>
-          : <button type="button" className={bank.primary} onClick={() => jump(attempt.index + 1)}>Next<ArrowRight size={17} /></button>}
+          : <button type="button" className={bank.nextButton} onClick={() => jump(attempt.index + 1)}>Next<ArrowRight size={17} /></button>}
       </div>
-      {navOpen && <QuestionNavigator id={navId} title="Questions in this test" legend triggerRef={navTrigger} onClose={closeNavigator}
+      {navOpen && <QuestionNavigator id={navId} title="Questions in this module" legend triggerRef={navTrigger} onClose={closeNavigator}
         items={questions.map((item, index) => {
           const done = Boolean(answerOf(item.id).trim());
           const isMarked = attempt.marked.includes(item.id);
@@ -161,116 +175,162 @@ function ModulePlayer({ scope, form, questions }: TestProps) {
           return { id: item.id, label, status: done ? "answered" : "new", current: index === attempt.index, marked: isMarked };
         })}
         onPick={index => { closeNavigator(false); if (index !== attempt.index) jump(index); }} />}
-    </>}>
+    </>}>{prompt =>
     <article className={bank.question}>
       <div className={bank.questionTop}>
-        <span className={bank.questionNumber}>{attempt.index + 1}</span>
+        <span className={`${bank.questionNumber} ${exam.number}`}>{attempt.index + 1}</span>
         <button type="button" className={bank.reviewButton} aria-pressed={marked} onClick={() => update(settled => toggleMarked(settled, q.id))}>
           <Bookmark size={17} fill={marked ? "currentColor" : "none"} />{marked ? "Flagged for review" : "Flag for review"}</button>
         {q.choices && <span className={bank.difficulty}><CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} /></span>}
       </div>
-      <p className={bank.prompt}><MathText>{q.prompt}</MathText></p>
+      {prompt}
       <div className={bank.answerArea}>
         {q.choices
           ? <AnswerChoices question={q} name={"answer-" + q.id} value={answerOf(q.id)} onChange={setAnswer} stateOf={() => undefined} crossOut={crossOut} eliminated={out}
             onEliminate={choice => setEliminated(map => ({ ...map, [q.id]: out.includes(choice) ? out.filter(item => item !== choice) : [...out, choice] }))} />
           : <NumericAnswer key={q.id} id={inputId} value={answerOf(q.id)} onChange={setAnswer} />}
       </div>
-    </article>
+    </article>}
   </ExamFrame>;
 }
 
-const EXPECT = [
-  { icon: Clock3, title: "One timer for the whole test", text: "It keeps running if you leave this page, and your answers stay saved in this tab." },
-  { icon: Flag, title: "Move freely", text: "Skip ahead, flag questions for review and change answers until time runs out." },
-  { icon: Calculator, title: "Calculator included", text: "The Desmos graphing calculator is one tap away, as it is on test day." },
-  { icon: BookOpenCheck, title: "Solutions at the end", text: "When you finish, every question opens with its worked solution." },
+const DIRECTIONS = [
+  { icon: Clock3, title: "Timing", text: "The timer keeps running if you leave. Return in this tab to resume." },
+  { icon: Flag, title: "Flag for review", text: "Return to any question and change your answer before submitting its module." },
+  { icon: Calculator, title: "Calculator", text: "Open Desmos from the question toolbar whenever you need it." },
+  { icon: BookOpenCheck, title: "Solutions", text: "Review your answers, worked solutions, and estimated score when you finish." },
 ];
 
-function TestIntro({ form, title, questions, onStart }: { form: PredictionForm; title: string; questions: PredictionQuestion[]; onStart: () => void }) {
-  const tone = form === "mixed" ? "blue" : "violet";
-  return <div className={styles.page}><BackLink />
-    <section className={styles.intro} data-tone={tone}>
-      <div className={styles.introArt}><BankDiagram domain={form === "mixed" ? "Algebra" : "Advanced Math"} skill={form === "mixed" ? "linear-systems" : "nonlinear-functions"} /></div>
-      <div className={styles.introBody}>
+type SectionModule = { form: PredictionForm; questions: PredictionQuestion[] };
+const PART_KIND = ["Standard route", "Hard route"] as const;
+
+function TestOverview({ title, description, modules, onStart }: {
+  title: string; description: string; modules: SectionModule[]; onStart: () => void;
+}) {
+  const full = modules.length === 2;
+  const count = modules.reduce((total, module) => total + module.questions.length, 0);
+  return <div className={styles.page}>
+    <BackLink />
+    <header className={styles.heading}>
+      <div>
         <h1>{title}</h1>
-        <p className={styles.lede}>{PREDICTION_FORMS[form].description}</p>
-        <dl className={styles.stats}>
-          <div><dt>Time</dt><dd>{MODULE_MINUTES} minutes</dd></div>
-          <div><dt>Questions</dt><dd>{questions.length}</dd></div>
-        </dl>
-        <div className={styles.mixWrap}><DifficultyMix mix={mixOf(questions)} /></div>
-        <button type="button" className={styles.start} onClick={onStart}>Start timed test<ArrowRight size={17} aria-hidden="true" /></button>
+        <p className={styles.lede}>{description}</p>
       </div>
-    </section>
-    <section aria-labelledby="expect-heading" className={styles.expect}>
-      <h2 id="expect-heading">What to expect</h2>
-      <ul>{EXPECT.map(({ icon: Icon, title: heading, text }) => <li key={heading}><span className={styles.expectIcon}><Icon size={19} aria-hidden="true" /></span><div><strong>{heading}</strong><p>{text}</p></div></li>)}</ul>
+      <button type="button" className={styles.start} onClick={onStart}>
+        {full ? "Start Module 1" : "Start timed module"}<ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </header>
+    <div className={styles.overview}>
+      <section className={styles.plan} aria-labelledby="plan-heading">
+        <h2 id="plan-heading">Test outline</h2>
+        <ul className={styles.metadata}>
+          <li><ListChecks size={16} />{count} questions</li>
+          <li><Clock3 size={16} />{modules.length * MODULE_MINUTES} minutes</li>
+        </ul>
+        <ol className={styles.route}>{modules.map((module, index) =>
+          <li key={module.form}>
+            <div className={styles.moduleTop}>
+              <div><h3>{full ? `Module ${index + 1}` : "Question mix"}</h3>
+                {full && <span>{PART_KIND[index]}</span>}</div>
+              {full && <small>{module.questions.length} questions · {MODULE_MINUTES} min</small>}
+            </div>
+            <DifficultyMix mix={mixOf(module.questions)} />
+          </li>)}
+        </ol>
+      </section>
+      <aside className={styles.instructions} aria-labelledby="instructions-heading">
+        <h2 id="instructions-heading">Before you begin</h2>
+        <ul>{DIRECTIONS.map(({ icon: Icon, title: label, text }) => <li key={label}>
+          <Icon size={17} aria-hidden="true" /><div><h3>{label}</h3><p>{text}</p></div>
+        </li>)}</ul>
+      </aside>
+    </div>
+  </div>;
+}
+
+/** A single module taken on its own, with its own estimated 100 to 400 score. */
+export default function PredictionTest({ scope, form, questions }: TestProps) {
+  const mounted = useMounted();
+  if (!mounted) return <div className={styles.page} role="status">Loading test…</div>;
+  const title = PREDICTION_FORMS[form].title;
+  return <ModulePlayer scope={scope} form={form} questions={questions} title={title}
+    directions={`You have ${MODULE_MINUTES} minutes for ${questions.length} questions. Move between questions, change your answers and flag questions for review until the timer ends.`}
+    submit={{ title: "Submit this module?", button: "Submit module", note: "Submitting ends the timer and opens your results." }}
+    intro={start => <TestOverview title={title} description={PREDICTION_FORMS[form].description} modules={[{ form, questions }]} onStart={start} />}
+    finished={(attempt, retake) => <PredictionResults title={title} retakeLabel="Retake module" onRetake={retake}
+      parts={[{ form, label: title, kind: null, questions, attempt }]} />} />;
+}
+
+/* ───────────────────────── A full Math section: two modules back to back ───────────────────────── */
+
+/** Between the modules: Module 1 is locked in, and the harder route starts only when the student chooses. */
+function ModuleReady({ first, nextCount, onStart }: { first: { answered: number; total: number; seconds: number | null }; nextCount: number; onStart: () => void }) {
+  return <div className={styles.page}>
+    <BackLink />
+    <section className={styles.ready}>
+      <div className={styles.readyHeading}>
+        <span className={styles.readyIcon}><Check size={20} aria-hidden="true" /></span>
+        <h1>Module 1 is submitted</h1>
+      </div>
+      <p className={styles.lede}>Your answers are saved. You answered {first.answered} of {first.total} questions{first.seconds !== null && <> in {clock(first.seconds)}</>}.</p>
+      <div className={styles.readyNext}>
+        <div><h2>Module 2</h2><span>Hard route</span></div>
+        <ul className={styles.metadata}><li><ListChecks size={16} />{nextCount} questions</li><li><Clock3 size={16} />{MODULE_MINUTES} minutes</li></ul>
+        <p>Your next timer starts when you begin. Your combined score and solutions will be available after this module.</p>
+      </div>
+      <button type="button" className={styles.start} onClick={onStart}>Start Module 2<ArrowRight size={16} aria-hidden="true" /></button>
     </section>
   </div>;
 }
 
-function TestResults({ form, title, questions, attempt, onRetake }: { form: PredictionForm; title: string; questions: PredictionQuestion[]; attempt: ModuleAttempt; onRetake: () => void }) {
-  const [filter, setFilter] = useState<"all" | "missed" | "marked">("all");
-  const [open, setOpen] = useState<string[]>([]);
-  const rows = questions.map((question, index) => {
-    const answer = attempt.answers[question.id] ?? "";
-    const status: Status = gradeBankAnswer(question, answer) ? "correct" : answer.trim() ? "incorrect" : "unanswered";
-    return { question, index, answer, status, marked: attempt.marked.includes(question.id) };
-  });
-  const count = (status: Status) => rows.filter(row => row.status === status).length;
-  const correct = count("correct");
-  const shown = rows.filter(row => filter === "all" || (filter === "missed" ? row.status !== "correct" : row.marked));
-  const counts = { all: rows.length, missed: rows.length - correct, marked: attempt.marked.length };
-  const toggle = (id: string) => setOpen(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id]);
-  function reveal(id: string) {
-    setFilter("all");
-    setOpen(list => list.includes(id) ? list : [...list, id]);
-    requestAnimationFrame(() => document.getElementById("review-" + id)?.scrollIntoView({ block: "center" }));
+/** Practice test 1 or 2: Module 1, a short ready screen, Module 2, then one combined result out of 800. */
+export function PredictionSection({ scope, id, modules }: { scope: string; id: PredictionSectionId; modules: [SectionModule, SectionModule] }) {
+  const mounted = useMounted();
+  return mounted ? <SectionPlayer scope={scope} id={id} modules={modules} /> : <div className={styles.page} role="status">Loading test…</div>;
+}
+
+function SectionPlayer({ scope, id, modules }: { scope: string; id: PredictionSectionId; modules: [SectionModule, SectionModule] }) {
+  const meta = PREDICTION_SECTIONS[id];
+  const [first, second] = modules;
+  const [epoch, setEpoch] = useState(0);
+  const [phase, setPhase] = useState<1 | 2>(() => readAttempt(scope, first.form, first.questions)?.finished ? 2 : 1);
+
+  function startSecond() {
+    try { sessionStorage.setItem(moduleKey(scope, second.form), JSON.stringify(startModule(Date.now()))); } catch { /* The module then opens at its own start screen. */ }
+    setPhase(2);
   }
-  return <div className={styles.page} data-tone={form === "mixed" ? "blue" : "violet"}><BackLink />
-    <header className={styles.results}>
-      <div className={styles.score}>
-        <p className={styles.scoreLabel}>{title}</p>
-        <h1><span className={styles.big}>{correct}</span><span className={styles.of}>of {questions.length} correct</span></h1>
-        <p className={styles.pct}>{Math.round(correct / questions.length * 100)}%</p>
-      </div>
-      <ul className={styles.tally}>{(["correct", "incorrect", "unanswered"] as const).map(status =>
-        <li key={status} data-status={status}><i aria-hidden="true" /><b>{count(status)}</b>{STATUS_LABEL[status].toLowerCase()}</li>)}
-      </ul>
-      <ol className={styles.strip} aria-label="Result for each question">{rows.map(row =>
-        <li key={row.question.id}><button type="button" data-status={row.status} aria-label={`Question ${row.index + 1}, ${STATUS_LABEL[row.status].toLowerCase()}. Show review.`} onClick={() => reveal(row.question.id)}>{row.index + 1}</button></li>)}
-      </ol>
-      <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={onRetake}><RotateCcw size={16} aria-hidden="true" />Retake test</button>
-        <Link className={styles.secondary} href="/predictions" prefetch={false}>Back to predictions</Link>
-      </div>
-    </header>
-    <section aria-labelledby="review-heading" className={styles.review}>
-      <div className={styles.reviewHead}>
-        <h2 id="review-heading">Review your answers</h2>
-        <div className={styles.filters} role="group" aria-label="Filter the review">{(["all", "missed", "marked"] as const).map(name =>
-          <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name === "all" ? "All" : name === "missed" ? "Missed" : "Flagged"}<span>{counts[name]}</span></button>)}
-        </div>
-      </div>
-      {shown.length === 0 && <p className={styles.none} role="status">{filter === "marked" ? "You did not flag any questions." : "Nothing missed. Every question was answered correctly."}</p>}
-      <ul className={styles.items}>{shown.map(({ question, index, answer, status, marked }) => {
-        const expanded = open.includes(question.id);
-        return <li key={question.id} id={"review-" + question.id} className={styles.item} data-status={status}>
-          <button type="button" className={styles.itemHead} aria-expanded={expanded} aria-controls={"detail-" + question.id} onClick={() => toggle(question.id)}>
-            <span className={styles.itemNumber}>{index + 1}</span>
-            <span className={styles.itemTitle}><strong>{question.title}</strong><small>{question.topic}</small></span>
-            {marked && <Bookmark size={15} fill="currentColor" aria-label="Flagged for review" />}
-            <span className={styles.badge} data-status={status}>{status === "correct" ? <Check size={13} aria-hidden="true" /> : status === "incorrect" ? <X size={13} aria-hidden="true" /> : null}{STATUS_LABEL[status]}</span>
-            <ChevronDown size={18} className={styles.chevron} aria-hidden="true" />
-          </button>
-          {expanded && <div id={"detail-" + question.id} className={styles.itemBody}>
-            <p className={styles.itemPrompt}><MathText>{question.prompt}</MathText></p>
-            {status !== "correct" && <p className={styles.yours}><span>Your answer</span>{answer.trim() ? <b><MathText>{answer}</MathText></b> : <em>No answer</em>}</p>}
-            <WorkedSolution question={question} result={status === "correct" ? "correct" : "solution"} />
-          </div>}
-        </li>;
-      })}</ul>
-    </section>
-  </div>;
+  function retake() {
+    try { for (const part of modules) sessionStorage.removeItem(moduleKey(scope, part.form)); } catch { /* A stale attempt is replaced when the next one starts. */ }
+    setPhase(1);
+    setEpoch(value => value + 1);
+  }
+  function readyFor() {
+    const attempt = readAttempt(scope, first.form, first.questions);
+    return {
+      answered: attempt ? first.questions.filter(question => attempt.answers[question.id]?.trim()).length : 0,
+      total: first.questions.length,
+      seconds: attempt ? secondsUsed(attempt.deadline, attempt.finishedAt, MODULE_MINUTES) : null,
+    };
+  }
+
+  if (phase === 1) {
+    return <ModulePlayer key={first.form + epoch} scope={scope} form={first.form} questions={first.questions} title={`${meta.title} · Module 1`}
+      directions={`Module 1 has ${first.questions.length} questions and ${MODULE_MINUTES} minutes. Move between questions, change your answers and flag questions for review until the timer ends. Module 2 starts only when you choose.`}
+      submit={{ title: "Submit Module 1?", button: "Submit Module 1", note: "Submitting locks Module 1 and ends its timer. You can take a breath before Module 2 starts." }}
+      intro={start => <TestOverview title={meta.title} description="A timed SAT Math section with a standard first module and a harder second module. Finish both for a practice score out of 800." modules={modules} onStart={start} />}
+      finished={() => <ModuleReady nextCount={second.questions.length} first={readyFor()} onStart={startSecond} />} />;
+  }
+  return <ModulePlayer key={second.form + epoch} scope={scope} form={second.form} questions={second.questions} title={`${meta.title} · Module 2`}
+    directions={`Module 2 has ${second.questions.length} questions and ${MODULE_MINUTES} minutes. Move between questions, change your answers and flag questions for review until the timer ends.`}
+    submit={{ title: "Submit Module 2?", button: "Submit and see my score", note: "Submitting ends the timer and opens your section score." }}
+    intro={start => <ModuleReady nextCount={second.questions.length} first={readyFor()} onStart={start} />}
+    finished={attempt => {
+      const one = readAttempt(scope, first.form, first.questions);
+      if (!one) return <div className={styles.page}><BackLink /><p className={styles.ready}>Module 1 was not found in this tab. <button type="button" className={styles.start} onClick={retake}>Start this test again</button></p></div>;
+      return <PredictionResults title={meta.title} retakeLabel="Retake this test" onRetake={retake}
+        parts={[
+          { form: first.form, label: "Module 1", kind: PART_KIND[0], questions: first.questions, attempt: one },
+          { form: second.form, label: "Module 2", kind: PART_KIND[1], questions: second.questions, attempt },
+        ]} />;
+    }} />;
 }

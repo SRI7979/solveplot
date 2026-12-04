@@ -103,7 +103,7 @@ export default function BankMenu({ label, displayLabel = label, icon, value, opt
 
   return <div ref={wrapper} className={styles.wrapper}>
     <button ref={trigger} type="button" id={`${id}-trigger`} className={styles.trigger} data-quiet={quiet}
-      aria-label={value === undefined ? label : `${label}: ${value}`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+      aria-label={value === undefined ? label : `${label}: ${options.find(option => option.value === value)?.label ?? value}`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={() => open ? close() : show()} onKeyDown={event => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); show(event.key === "ArrowUp"); }
       }}>

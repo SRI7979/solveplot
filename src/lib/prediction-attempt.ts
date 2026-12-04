@@ -7,6 +7,8 @@ export type ModuleAttempt = {
   /** Question ids flagged for review, in the order they were flagged. */
   marked: string[];
   finished: boolean;
+  /** When the module ended, by submitting or by the timer. Attempts saved earlier have none. */
+  finishedAt?: number;
 };
 
 /** One key per student and test, so each tab restores its own timer and answers. */
@@ -19,7 +21,12 @@ export function startModule(now: number): ModuleAttempt {
 }
 
 export function settleModule(attempt: ModuleAttempt, now: number): ModuleAttempt {
-  return !attempt.finished && now >= attempt.deadline ? { ...attempt, finished: true } : attempt;
+  return !attempt.finished && now >= attempt.deadline ? { ...attempt, finished: true, finishedAt: attempt.deadline } : attempt;
+}
+
+/** Ends the module now, so the time used is recorded. */
+export function submitModule(attempt: ModuleAttempt, now: number): ModuleAttempt {
+  return attempt.finished ? attempt : { ...attempt, finished: true, finishedAt: Math.min(now, attempt.deadline) };
 }
 
 export function toggleMarked(attempt: ModuleAttempt, id: string): ModuleAttempt {
@@ -42,7 +49,8 @@ export function restoreModule(raw: string | null, ids: string[], now: number): M
     // Attempts saved before review marks existed have no list; treat them as unmarked.
     const flagged: unknown[] = Array.isArray(data.marked) ? data.marked : [];
     const marked = ids.filter(id => flagged.includes(id));
-    return settleModule({ deadline: data.deadline, index: data.index, finished: data.finished, answers, marked }, now);
+    const finishedAt = Number.isSafeInteger(data.finishedAt) && data.finishedAt > 0 ? data.finishedAt : undefined;
+    return settleModule({ deadline: data.deadline, index: data.index, finished: data.finished, answers, marked, ...(finishedAt === undefined ? {} : { finishedAt }) }, now);
   } catch { return null; }
 }
 

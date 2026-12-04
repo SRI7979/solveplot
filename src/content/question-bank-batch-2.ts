@@ -15,6 +15,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Write each plan's total using the same visit count, then make the totals equal.",
     provenance: provenance("College Board Math skills: linear equations in one variable"),
     solution: {
+      mathSolution: "Equate costs: 39 + 6n = 17 + 8n. Subtract 17 and 6n to get 22 = 2n, so n = 11 visits.",
       kind: "desmos", idea: "Represent each total as a fixed charge plus a per-visit charge, then fit the visit count that makes them equal.",
       mathRequired: "Translate the fees into 39 + 6n and 17 + 8n, with n counting visits. Desmos finds the count; you must distinguish that count from the total cost.",
       rows: [
@@ -31,6 +32,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Divide the decrease in water by the elapsed time between the two readings.",
     provenance: provenance("Digital SAT sample Math 3: interpreting a linear rate", 11),
     solution: {
+      mathSolution: "The amount falls by 116 − 80 = 36 liters over 8 − 2 = 6 minutes. The decrease per minute is 36/6 = 6 liters.",
       kind: "desmos", idea: "Use the difference in water amounts and the difference in times to calculate the constant decrease per minute.",
       mathRequired: "Recognize a constant rate as change in amount divided by change in time. Because the question asks how much it decreases, use the positive decrease rather than the negative slope.",
       rows: [{ latex: "\\frac{116-80}{8-2}", explanation: "The numerator is the loss of water between the readings, and the denominator is the elapsed time in minutes. Desmos carries out both subtractions and divides. Read the result in liters per minute." }],
@@ -43,6 +45,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Graph the equation as written and select its intersection with the vertical axis.",
     provenance: provenance("Digital SAT sample Math 2: an equation's y-intercept", 11),
     solution: {
+      mathSolution: "On the y-axis, x = 0. Substitution gives 4b = 72, hence b = 18.",
       kind: "desmos", idea: "Read the y-intercept directly from the graph of the given equation.",
       mathRequired: "Know that points on the y-axis have x = 0 and that the second coordinate is the y-value. No rearranging of the equation is needed for this graph method.",
       rows: [{ latex: "9x+4y=72", explanation: "Copy the entire given equation, including both variables. Desmos draws the points that satisfy it as a line. Select the line where it crosses the vertical axis to display the intercept coordinates." }],
@@ -57,6 +60,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "No solution requires parallel, distinct lines. Match the multiplier on the x and y coefficients, then compare the constants.",
     provenance: provenance("College Board Math skills: systems with no solution"),
     solution: {
+      mathSolution: "Triple the first equation to get 9x + 15y = 51. Setting k = 15 makes the same left side equal 8 in the second equation, which is impossible.",
       kind: "desmos", idea: "Scale the y-coefficient by the same factor as the x-coefficient, then confirm the lines have different intercepts.",
       mathRequired: "Recognize that proportional variable coefficients give parallel or coincident lines. The constants must not share that same proportion for the system to have no solution; a graph alone in a small window is not a proof.",
       rows: [
@@ -75,6 +79,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Subtract the fixed fee from the budget, divide by the crate price, and round down to a whole crate.",
     provenance: provenance("College Board Math skills: interpreting a linear inequality"),
     solution: {
+      mathSolution: "After the fee, 85 − 19 = 66 dollars remain. Nine crates cost 63 dollars and ten cost 70, so the maximum is nine.",
       kind: "desmos", idea: "Calculate how many crates the remaining budget covers, then take the greatest integer that does not exceed that amount.",
       mathRequired: "Set up 19 + 7n ≤ 85 and recognize that n must be a nonnegative integer. You must round down, since rounding up would exceed the budget.",
       rows: [{ latex: "\\operatorname{floor}\\left(\\frac{85-19}{7}\\right)", explanation: "Subtracting the fixed fee 19 from 85 leaves the money available for crates, each costing 7. The floor command returns the greatest integer at or below the quotient. Desmos evaluates the arithmetic and shows the affordable whole-crate count." }],
@@ -88,6 +93,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "The question guarantees a linear equivalent. Evaluate the rational expression at two allowed inputs and fit that line.",
     provenance: provenance("Digital SAT sample Math 10: equivalent rational expressions", 15),
     solution: {
+      mathSolution: "Factor the numerator into 3(x − 2)(x + 2). Cancel the nonzero factor x + 2 to obtain 3x − 6, giving a − b = 3 − (−6) = 9.",
       kind: "desmos", idea: "Use the guaranteed linear form to determine its two coefficients from two distinct allowed inputs.",
       mathRequired: "The statement guarantees equivalence for all allowed inputs; two samples alone would not prove an arbitrary identity. Choose inputs other than -2 and recognize that two distinct points determine a line.",
       rows: [
@@ -104,6 +110,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Graph each side as a y-expression. The solutions are the x-coordinates where the graphs intersect.",
     provenance: provenance("College Board Math skills: solving nonlinear equations"),
     solution: {
+      mathSolution: "Multiply by x − 2 with x ≠ 2. Then 6 = (x − 1)(x − 2), so x² − 3x − 4 = (x − 4)(x + 1) = 0. The larger root is 4.",
       kind: "desmos", idea: "Find the crossings of the rational curve and the line, then read the larger x-coordinate.",
       mathRequired: "A solution makes the two sides equal, so their graphs meet at that input. The original denominator excludes x = 2; you must read x, not the shared y-value.",
       rows: [
@@ -120,6 +127,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Graph the height model and select the top of the parabola. Height is the second coordinate.",
     provenance: provenance("Digital SAT sample Math 7: an extreme value of a quadratic", 13),
     solution: {
+      mathSolution: "The downward-opening parabola reaches its maximum at x = −20/(2 × −2) = 5. Substitution gives −2(25) + 100 + 7 = 57 feet.",
       kind: "desmos", idea: "Use the vertex of the downward-opening parabola to read the maximum height.",
       mathRequired: "Recognize that a negative squared-term coefficient makes the parabola open downward. Check that the vertex lies in the allowed horizontal interval and read the height rather than the horizontal position.",
       rows: [{ latex: "y=-2x^2+20x+7", explanation: "This copies the given height rule as a graph, using y for height. Desmos draws its downward-opening parabola. Select the highest point and check that its x-coordinate lies between 0 and 10, the interval in the question." }],
@@ -132,6 +140,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Convert meters to centimeters, then account for all 60 seconds in a minute.",
     provenance: provenance("College Board Math skills: rates and unit conversion"),
     solution: {
+      mathSolution: "Each second the belt moves 4.2 × 100 = 420 cm. In a minute it moves 420 × 60 = 25,200 cm.",
       kind: "desmos", idea: "Multiply by unit-conversion factors that cancel meters and seconds, leaving centimeters per minute.",
       mathRequired: "Choose the direction of each conversion: 100 centimeters per meter and 60 seconds per minute both multiply the given rate. Desmos carries out the arithmetic, not the unit reasoning.",
       rows: [{ latex: "4.2\\cdot100\\cdot60", explanation: "The speed 4.2 is given in meters per second. Multiplying by the given 100 converts meters to centimeters, and multiplying by the given 60 counts one minute of travel. Read the resulting number as centimeters per minute." }],
@@ -145,6 +154,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "The original attendance is the denominator of a percent increase.",
     provenance: provenance("College Board Math skills: percent change"),
     solution: {
+      mathSolution: "Attendance increased by 78 visitors. Relative to last year, the increase is 78/240 × 100% = 32.5%.",
       kind: "desmos", idea: "Express the added visitors as a fraction of last year's attendance and convert that fraction to a percentage.",
       mathRequired: "Use the original value 240 as the base, not the new value 318. Subtract to find the increase before multiplying the fraction by 100.",
       rows: [{ latex: "\\frac{318-240}{240}\\cdot100", explanation: "The difference 318 - 240 counts the additional visitors. Dividing by the original 240 measures the relative increase, and multiplying by 100 converts it to percent. Desmos computes the expression; read its result with a percent sign." }],
@@ -158,6 +168,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Include the added value in the list before using the median command.",
     provenance: provenance("College Board Math skills: measures of center"),
     solution: {
+      mathSolution: "In ascending order, the new list is 12, 15, 17, 19, 20, 23, 40. The fourth of seven values is 19.",
       kind: "desmos", idea: "Ask Desmos for the median of the complete updated list.",
       mathRequired: "Distinguish the median, the middle value in order, from the mean. The added value changes the number of entries from six to seven, so it must be included.",
       rows: [{ latex: "\\operatorname{median}([12,15,17,19,20,23,40])", explanation: "The bracketed list contains the six original values and the new value 40. The median command finds the middle entry after ordering the full list. Read the single number returned by Desmos." }],
@@ -170,6 +181,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Fit only the original four points. Evaluate the line at 5, then subtract that prediction from 16.4.",
     provenance: provenance("Digital SAT sample Math 13: a prediction from a fitted line; original residual extension", 16),
     solution: {
+      mathSolution: "The means are 3 and 11. The sum of products of deviations is 42 and the sum of squared x deviations is 20, so the slope is 2.1. At x = 5 the fitted value is 11 + 2.1(5 − 3) = 15.2. The residual is 16.4 − 15.2 = 1.2.",
       kind: "desmos", idea: "Fit the supplied data with a line and compare the new observation with its prediction.",
       mathRequired: "Pair each x-value with its corresponding y-value, exclude the new observation from the original fit, and use the stated residual order. Round the final difference to a tenth.",
       rows: [
@@ -188,6 +200,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "After a blue token is drawn first, both the blue count and the total count decrease by one.",
     provenance: provenance("College Board Math skills: probability and conditional probability"),
     solution: {
+      mathSolution: "The first blue has probability 5/10. After it is drawn, four blue tokens remain among nine. Multiply: (5/10)(4/9) = 2/9.",
       kind: "desmos", idea: "Multiply the chance of a blue first draw by the chance of a blue second draw after the first blue token is removed.",
       mathRequired: "Use conditional probability for sampling without replacement. There are initially 5 + 3 + 2 tokens, and a successful first draw removes one blue token and one token from the total.",
       rows: [{ latex: "\\frac{5}{5+3+2}\\cdot\\frac{5-1}{5+3+2-1}", explanation: "The first fraction is the initial blue share. The second uses one fewer blue token and one fewer total token because the draw is without replacement. Desmos multiplies these conditional probabilities; use its fraction toggle or compare the decimal with the choices." }],
@@ -200,6 +213,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Apply the sample proportion to the entire membership.",
     provenance: provenance("College Board Math skills: estimating a population from a sample proportion"),
     solution: {
+      mathSolution: "The sample fraction is 40/200 = 1/5. Applying it to 1,800 members gives an estimate of 360 bicycle commuters.",
       kind: "desmos", idea: "Use the fraction of sampled members who bike as an estimate of the same fraction in the full club.",
       mathRequired: "Random sampling supports an estimate for the membership, not an exact census count. Use 40/200 as the sample proportion and multiply by the full population of 1,800.",
       rows: [{ latex: "\\frac{40}{200}\\cdot1800", explanation: "The fraction comes from the 40 bike commuters among the 200 sampled members. Multiplying by 1,800 scales that sample proportion to the whole club. Desmos calculates an estimated number of people, not a guaranteed total." }],
@@ -219,6 +233,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Random assignment supports a causal comparison. Random sampling concerns which larger population the results can represent.",
     provenance: provenance("College Board Math skills: evaluating experiments and statistical claims"),
     solution: {
+      mathSolution: "Random assignment supports a causal comparison between lamps for these seedlings. The sample covers one species under the tested conditions, so the conclusion applies to that setting.",
       kind: "conceptual", idea: "Distinguish the experimental design's causal evidence from how broadly its result can be generalized.",
       mathRequired: "Interpret random assignment, controlled conditions, and statistical significance. Desmos offers no meaningful shortcut for deciding which causal conclusion the study design supports.",
       rows: [],
@@ -231,6 +246,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Take the square root of the area ratio to find the length scale, then cube the length scale for volume.",
     provenance: provenance("College Board Math skills: area and volume of similar figures"),
     solution: {
+      mathSolution: "The large-to-small length ratio is √(25/9) = 5/3. Volumes scale by its cube, giving 162(5/3)³ = 750 cubic centimeters.",
       kind: "desmos", idea: "Convert the surface-area ratio to a length scale and use its cube to scale the volume.",
       mathRequired: "For similar solids, areas scale with the square of corresponding lengths and volumes with the cube. Reverse the smaller-to-larger area ratio because the known volume belongs to the smaller model.",
       rows: [{ latex: "162\\left(\\sqrt{\\frac{25}{9}}\\right)^3", explanation: "The known volume is 162, and 25/9 is the larger-to-smaller surface-area ratio. Its square root is the corresponding length multiplier; cubing that multiplier gives the volume multiplier. Desmos evaluates this expression, leaving the volume in cubic centimeters." }],
@@ -243,6 +259,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "An exterior angle equals the sum of the two nonadjacent interior angles.",
     provenance: provenance("College Board Math skills: triangle angle relationships"),
     solution: {
+      mathSolution: "An exterior angle equals the sum of the two remote interior angles. Solve 7x + 4 = 5x + 22 to get x = 9. Then 7(9) + 4 = 67°.",
       kind: "desmos", idea: "Use the exterior-angle relationship to fit the unknown, then evaluate the requested angle.",
       mathRequired: "Know the exterior-angle theorem and identify the two nonadjacent angles. The fitted variable is an intermediate value; substitute it into the exterior-angle expression to answer the question.",
       rows: [
@@ -259,6 +276,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Tangent gives the opposite-to-adjacent ratio. Use the Pythagorean theorem on those ratio parts to get the hypotenuse ratio.",
     provenance: provenance("College Board Math skills: right-triangle trigonometric ratios"),
     solution: {
+      mathSolution: "A tangent ratio of 3:4 gives a 3:4:5 right triangle. A hypotenuse of 25 scales every side by 5, so the opposite side is 15 cm.",
       kind: "desmos", idea: "Use the tangent ratio to obtain the opposite side's share of the hypotenuse, then scale to 25 centimeters.",
       mathRequired: "Know tan A = opposite/adjacent, and use the Pythagorean theorem on ratio parts 3 and 4. Tangent is not opposite/hypotenuse, so multiplying 25 directly by 3/4 is incorrect.",
       rows: [{ latex: "25\\cdot\\frac{3}{\\sqrt{3^2+4^2}}", explanation: "The 3 and 4 are the given opposite and adjacent ratio parts, so their hypotenuse ratio part is the square root of 3 squared plus 4 squared. The fraction gives the opposite side's share of the hypotenuse. Desmos multiplies that share by the actual hypotenuse 25; no angle-mode setting is needed." }],
@@ -271,6 +289,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Complete the square in x and y. Add the square of half each linear coefficient to both sides.",
     provenance: provenance("College Board Math skills: a circle's equation and radius"),
     solution: {
+      mathSolution: "Complete the squares by adding 25 and 9 to both sides: (x − 5)² + (y + 3)² = 49. The radius is √49 = 7.",
       kind: "desmos", idea: "Complete the square to identify the radius squared, then use Desmos for the arithmetic and square root.",
       mathRequired: "Recognize the standard form (x - h)² + (y - k)² = r². Completing the square adds (-10/2)² and (6/2)² to both sides; this algebraic setup is required before the calculator readout.",
       rows: [{ latex: "\\sqrt{15+\\left(\\frac{-10}{2}\\right)^2+\\left(\\frac{6}{2}\\right)^2}", explanation: "The 15 is the original right side, while -10 and 6 are the linear coefficients. Completing each square adds the square of half its coefficient, making the new right side equal to r squared. Desmos takes its positive square root to give the radius." }],
@@ -283,6 +302,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
     hint: "Graph the model and a horizontal line at the requested strength. Read the crossing's time coordinate.",
     provenance: provenance("Digital SAT sample Math 11: exponential change; original inverse-model task", 15),
     solution: {
+      mathSolution: "Going from 192 to 24 takes three halvings: 192 → 96 → 48 → 24. Each halving takes four hours, so the elapsed time is 12 hours.",
       kind: "desmos", idea: "Locate the time when the decreasing exponential reaches the target output.",
       mathRequired: "Interpret the model's input as hours and its output as signal strength. Read the intersection's x-coordinate and check it is nonnegative; logarithms are not required for this graph method.",
       rows: [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { SolutionIcon } from "./bank-icons";
 import { TutorIcon, type Tutor } from "@/components/tutor-panel";
@@ -8,6 +8,19 @@ import TutorConversation from "@/components/tutor-conversation";
 import styles from "./bank-help-panel.module.css";
 
 export type BankHelpTab = "tutor" | "solution";
+
+const mobileHelpQuery = "(max-width: 900px)";
+function subscribeMobileHelp(callback: () => void) {
+  const media = window.matchMedia(mobileHelpQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+const getMobileHelp = () => window.matchMedia(mobileHelpQuery).matches;
+const getServerMobileHelp = () => false;
+
+export function useMobileHelp() {
+  return useSyncExternalStore(subscribeMobileHelp, getMobileHelp, getServerMobileHelp);
+}
 
 /** Both help views share a dock; switching tabs preserves the current question. */
 export default function BankHelpPanel({ tab, tutor, mobile, onWidthChange, onTabChange, onClose, children }: {

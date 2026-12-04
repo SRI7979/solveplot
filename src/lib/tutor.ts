@@ -27,7 +27,7 @@ import { cleanSelection, findGrounding, MAX_SELECTION_CHARS, type GroundingField
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const tutorSourceSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("bank"), questionId: z.string().regex(/^qb-\d{3}$/) }).strict(),
+  z.object({ kind: z.literal("bank"), questionId: z.string().regex(/^(?:qb-\d{3}|dec-(?:\d{2}|[1-9]\d{2}))$/) }).strict(),
   z.object({ kind: z.literal("solve"), cacheKey: z.string().min(1).max(240), methodId: z.string().min(1).max(80) }).strict(),
   z.object({ kind: z.literal("history"), problemId: z.string().regex(uuid) }).strict(),
 ]);

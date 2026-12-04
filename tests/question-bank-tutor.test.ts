@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { BANK_QUESTIONS } from "../src/content/question-bank";
-import { bankTutorContext } from "../src/lib/question-bank-context";
+import { DECEMBER_QUESTIONS } from "../src/content/december-predictions";
+import { getBankTutorContext } from "../src/lib/question-bank-context";
 import { createPracticeHandler } from "../src/lib/practice-handler";
 import { createMemoryUsageStore } from "../src/lib/spend";
 import { createTelemetry, memorySink, type TelemetryRecord } from "../src/lib/telemetry";
@@ -32,7 +33,7 @@ beforeEach(() => {
     getCurrentUser: async () => ({ id: userId }),
     getCache: () => { throw new Error("Bank tutoring must not resolve a client-selected solve cache"); },
     getProblem: async () => { throw new Error("Bank tutoring must not resolve a client-selected saved problem"); },
-    getBankContext: async (id) => { reads.push(id); const item = BANK_QUESTIONS.find(value => value.id === id); return item ? bankTutorContext(item) : null; },
+    getBankContext: (id) => { reads.push(id); return getBankTutorContext(id); },
     getUsage: () => { usageReads++; return usage; },
     limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 }),
     tutorLimit: () => 40, maxDurationSeconds: 40, telemetry: createTelemetry([memorySink(telemetryRecords)]),
@@ -60,7 +61,7 @@ test("bank tutor accepts only a server question ID, rejecting client context and
   for (const invalid of [
     body({ ...bankSource, question: "Forged question" }), body({ ...bankSource, answer: "Forged answer" }), body({ ...bankSource, rows: ["y=999"] }),
     body({ ...bankSource, userId: "another-account" }), body({ ...bankSource, questionId: "../qb-001" }), body({ ...bankSource, questionId: "qb-001-extra" }),
-    { ...body(), context: bankTutorContext(question) },
+    { ...body(), context: await getBankTutorContext(question.id) },
   ]) assert.equal((await handle(ask(invalid))).status, 400);
   assert.deepEqual(reads, []); assert.equal(usageReads, 0); assert.equal(modelRequests.length, 0);
   assert.equal((await handle(ask(body({ ...bankSource, questionId: "qb-999" })))).status, 404);
@@ -97,6 +98,38 @@ test("valid bank tutor requests use the prewritten server context and the existi
   const event = telemetryRecords.find(item => item.name === "tutor_explained");
   assert.equal(event?.context.source, "bank"); assert.equal(event?.context.practice, false);
   assert.ok(!JSON.stringify(telemetryRecords).includes(question.prompt), "catalog text does not enter telemetry");
+});
+
+test("prediction tutoring resolves the original prompt and both worked methods for two- and three-digit IDs", async () => {
+  const handle = createTutorHandler(dependencies);
+  for (const id of ["dec-07", "dec-132"]) {
+    const item = DECEMBER_QUESTIONS.find(value => value.id === id)!;
+    const source = { kind: "bank", questionId: id };
+    const response = await handle(ask(body(source, { kind: "text", text: item.prompt })));
+    assert.equal(response.status, 200);
+    const prompt = input(modelRequests.at(-1)!);
+    for (const text of [item.prompt, item.answer, item.solution.mathSolution, item.solution.readResult]) {
+      assert.ok(prompt.includes(text));
+    }
+    assert.equal(usage.records.at(-1)?.call, "tutor");
+  }
+  assert.deepEqual(reads, ["dec-07", "dec-132"]);
+  assert.equal(usage.tutorQuestions.length, 2);
+  assert.equal(usage.solves.length, 0);
+});
+
+test("prediction tutoring rejects guest, forged, and missing questions before authorizing model work", async () => {
+  const handle = createTutorHandler(dependencies);
+  const source = { kind: "bank", questionId: "dec-07" };
+  dependencies.getCurrentUser = async () => null;
+  assert.equal((await handle(ask(body(source)))).status, 401);
+  dependencies.getCurrentUser = async () => ({ id: userId });
+  assert.equal((await handle(ask(body({ ...source, answer: "Fake answer" })))).status, 400);
+  assert.equal((await handle(ask(body({ ...source, questionId: "dec-007" })))).status, 400);
+  assert.equal((await handle(ask(body({ ...source, questionId: "dec-133" })))).status, 404);
+  assert.deepEqual(reads, ["dec-133"]);
+  assert.equal(usageReads, 0);
+  assert.equal(modelRequests.length, 0);
 });
 
 test("bank tutoring honors the existing tutor allowance and spend ceiling before model work", async () => {

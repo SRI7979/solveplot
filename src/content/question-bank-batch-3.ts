@@ -9,6 +9,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "9.5",
     hint: "Add the distance traveled to the starting marker.",
     solution: {
+      mathSolution: "The hiker travels 2.4 × 2.5 = 6 miles. Adding the starting marker gives 3.5 + 6 = 9.5.",
       kind: "desmos", idea: "Add the distance traveled to the starting marker.",
       mathRequired: "Distance equals speed multiplied by time when speed is constant.",
       rows: [
@@ -23,6 +24,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "30",
     hint: "Remove the deposit and unpaid balance before dividing.",
     solution: {
+      mathSolution: "The club has paid 246 − 60 = 186 dollars. Remove the deposit and divide among five payments: (186 − 36)/5 = 30 dollars.",
       kind: "desmos", idea: "Remove the deposit and unpaid balance before dividing.",
       mathRequired: "The five payments account for the part already paid beyond the deposit.",
       rows: [
@@ -37,6 +39,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     choices: ["1/15","1/10","3/20","1/3"], answer: "1/15",
     hint: "Multiply the chance of blue on the first draw by the chance of blue after that draw.",
     solution: {
+      mathSolution: "Multiply the successive probabilities: (3/10)(2/9) = 6/90 = 1/15.",
       kind: "desmos", idea: "Multiply the chance of blue on the first draw by the chance of blue after that draw.",
       mathRequired: "Without replacement, both the total bead count and the blue bead count decrease.",
       rows: [
@@ -51,6 +54,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "20",
     hint: "Recover the missing reading from the total before finding the median.",
     solution: {
+      mathSolution: "The total must be 5 × 18 = 90. The known readings sum to 69, so the fifth is 21. Sorting gives 11, 15, 20, 21, 23; the middle reading is 20.",
       kind: "desmos", idea: "Recover the missing reading from the total before finding the median.",
       mathRequired: "The mean times the count gives the total. The median is the middle value after sorting.",
       rows: [
@@ -66,6 +70,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "300",
     hint: "Imagine first filling all 750 grams with the weaker mixture, then replacing some with stronger mixture.",
     solution: {
+      mathSolution: "Let x grams be the stronger solution. The salt balance is 0.32x + 0.12(750 − x) = 150. Hence 0.20x = 60 and x = 300 grams.",
       kind: "desmos", idea: "Imagine first filling all 750 grams with the weaker mixture, then replacing some with stronger mixture.",
       mathRequired: "Replacing one gram increases the salt mass by the difference between the concentrations.",
       rows: [
@@ -80,6 +85,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "-42",
     hint: "Use the two zeros to write a factored model, then fit its scale with the given point.",
     solution: {
+      mathSolution: "Write f(x) = a(x + 4)(x − 6). At x = 2, −48 = −24a, so a = 2. Then f(3) = 2(7)(−3) = −42.",
       kind: "desmos", idea: "Use the two zeros to write a factored model, then fit its scale with the given point.",
       mathRequired: "A quadratic with these zeros has the form a(x+4)(x−6).",
       rows: [
@@ -95,6 +101,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "10",
     hint: "A left shift brings the old height at x = 3 to the new vertical axis.",
     solution: {
+      mathSolution: "The slope is (31 − 11)/(7 − 2) = 4 and the original intercept is 11 − 4(2) = 3. After both shifts the equation is y = 4(x + 3) + 3 − 5 = 4x + 10.",
       kind: "desmos", idea: "A left shift brings the old height at x = 3 to the new vertical axis.",
       mathRequired: "Horizontal shifts change the input used to read the old line; the downward shift then subtracts from its output.",
       rows: [
@@ -110,6 +117,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "250",
     hint: "Count the exposed square faces and use their size to recover the cube edge.",
     solution: {
+      mathSolution: "Ten square faces are exposed after the join, so each has area 250/10 = 25 and side length 5. The total volume is 2 × 5³ = 250.",
       kind: "desmos", idea: "Count the exposed square faces and use their size to recover the cube edge.",
       mathRequired: "Two cubes have twelve faces altogether. The two touching faces are internal.",
       rows: [
@@ -125,6 +133,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "50",
     hint: "Read the root sum and product from the quadratic coefficients.",
     solution: {
+      mathSolution: "The polynomial factors as (x − 2)(x − 7), giving roots 2 and 7. Thus (r + 3)(s + 3) = 5 × 10 = 50.",
       kind: "desmos", idea: "Read the root sum and product from the quadratic coefficients.",
       mathRequired: "For a monic quadratic, the root sum is the negative linear coefficient and the root product is the constant term.",
       rows: [
@@ -139,6 +148,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "11.2",
     hint: "Compare the rise to the sloped length using the first ramp.",
     solution: {
+      mathSolution: "The first ramp has slope length √(7² + 24²) = 25. Similarity gives the same rise-to-length ratio, so the second rise is 40 × 7/25 = 11.2 meters.",
       kind: "desmos", idea: "Compare the rise to the sloped length using the first ramp.",
       mathRequired: "Equal angles produce similar right triangles. The sloped length is the hypotenuse.",
       rows: [
@@ -153,6 +163,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "28",
     hint: "Choose 100 as the initial price and compare the final price to the increased price.",
     solution: {
+      mathSolution: "Start at 100. After the increase the price is 125, and the final price is 90. The reduction is (125 − 90)/125 × 100% = 28%.",
       kind: "desmos", idea: "Choose 100 as the initial price and compare the final price to the increased price.",
       mathRequired: "The decrease is a percentage of the increased price.",
       rows: [
@@ -167,6 +178,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
     answer: "12",
     hint: "Use half the chord as one leg of a right triangle.",
     solution: {
+      mathSolution: "The area gives a radius of 13. The perpendicular from the center bisects the chord, forming a right triangle with legs d and 5. Thus d = √(13² − 5²) = 12.",
       kind: "desmos", idea: "Use half the chord as one leg of a right triangle.",
       mathRequired: "The perpendicular from the center bisects a chord. The radius is the hypotenuse.",
       rows: [

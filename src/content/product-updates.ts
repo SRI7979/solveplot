@@ -14,6 +14,20 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "december-prediction-tests-2026-12-03",
+    date: "2026-12-03",
+    category: "Learn",
+    title: "Full December SAT Math practice tests",
+    summary: "Practice 132 original prediction questions, take two full Math practice tests, or focus on a single 35-minute drill.",
+    changes: [
+      "Filter practice questions by domain, difficulty, and module. Crossing out a choice removes it from the available answers until you undo it.",
+      "Untimed questions include Ask AI, notes, highlighting, a formula reference, and both Desmos and written math solutions.",
+      "Complete both modules of a practice test for an estimated Math score and a breakdown by domain. Check answer presses into its base, and flat question controls give lighter feedback.",
+    ],
+    visual: "bank",
+    link: { href: "/predictions", label: "Open December predictions" },
+  },
+  {
     id: "december-sat-practice-2026-12-02",
     date: "2026-12-02",
     category: "Learn",

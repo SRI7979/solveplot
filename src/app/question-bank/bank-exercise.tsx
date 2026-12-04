@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronDown, ChevronUp, Clock3, ExternalLink, LockKeyhole, MapPin, Pause, Play, Timer, X } from "lucide-react";
-import { SolutionIcon, CalculatorIcon, HighlightIcon, HintIcon, SolvePlotTutorIcon, ReferenceIcon, NotesIcon } from "./bank-icons";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronDown, ChevronUp, Clock3, LockKeyhole, MapPin, Pause, Play, Timer, X } from "lucide-react";
+import { SolutionIcon, CalculatorIcon, HintIcon, SolvePlotTutorIcon } from "./bank-icons";
+import SolutionMethods from "@/components/solution-methods";
 import SolutionExplanation from "@/components/solution-explanation";
 import { bankSolverSolution } from "@/lib/question-bank-solution";
 import { BankCalculatorPanel, BankCalculatorSkeleton } from "./bank-calculator-panel";
@@ -14,24 +15,14 @@ import { useTutor, type Tutor } from "@/components/tutor-panel";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import { useQuestionBankProgress, updateBankAttempt, saveBankAnnotation } from "@/components/use-question-bank-progress";
 import { gradeBankAnswer, parseBankNumber } from "@/lib/question-bank-answer";
-import { selectedBankPromptRanges, updateBankHighlights } from "@/lib/question-bank-highlights";
 import { useBankStopwatch } from "@/components/use-bank-stopwatch";
-import BankPrompt from "@/components/bank-prompt";
+import { BankStudyToolbar, HighlightablePrompt, MathReference, QuestionNotes } from "./bank-study-tools";
 import type { QuestionBankQuestion } from "@/lib/question-bank-types";
 import type { CalculatorDock } from "@/lib/calculator-layout";
 import DifficultyMeter from "./difficulty-meter";
 import { bankPracticeStatus, readEliminatedChoices } from "@/lib/question-bank-practice-state";
 import styles from "./bank-exercise.module.css";
-import BankHelpPanel, { type BankHelpTab } from "./bank-help-panel";
-
-const mobileHelpQuery = "(max-width: 900px)";
-function subscribeMobileHelp(callback: () => void) {
-  const media = window.matchMedia(mobileHelpQuery);
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-const getMobileHelp = () => window.matchMedia(mobileHelpQuery).matches;
-const getServerMobileHelp = () => false;
+import BankHelpPanel, { useMobileHelp, type BankHelpTab } from "./bank-help-panel";
 
 const EMPTY_ROWS: { latex: string; purpose: string }[] = [];
 const DesmosCalculator = dynamic(() => import("@/components/desmos-calculator"), {
@@ -82,7 +73,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
   const [helpTab, setHelpTab] = useState<BankHelpTab | null>(null);
   const [helpWidth, setHelpWidth] = useState<number | null>(null);
   const showSolution = helpTab === "solution";
-  const mobileHelp = useSyncExternalStore(subscribeMobileHelp, getMobileHelp, getServerMobileHelp);
+  const mobileHelp = useMobileHelp();
   const helpOpener = useRef<HTMLElement | null>(null);
   const askButton = useRef<HTMLButtonElement>(null);
   const solutionButton = useRef<HTMLButtonElement>(null);
@@ -113,6 +104,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
   });
   function toggleEliminated(choice: string) {
     const next = eliminated.includes(choice) ? eliminated.filter(item => item !== choice) : [...eliminated, choice];
+    if (next.includes(choice) && answer === choice) setAnswer("");
     setEliminated(next);
     try { localStorage.setItem(eliminationKey, JSON.stringify(next)); } catch { /* Practice remains usable without device storage. */ }
   }
@@ -124,7 +116,6 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
   const practiceRef = useRef<HTMLDialogElement>(null);
   const questionHeadingRef = useRef<HTMLHeadingElement>(null);
   const questionHeadingId = useId();
-  const promptRef = useRef<HTMLParagraphElement>(null);
   const solverSolution = useMemo(() => bankSolverSolution(question), [question]);
   useEffect(() => {
     const dialog = practiceRef.current;
@@ -155,7 +146,8 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
     };
   }, [attemptId]);
   const tutor = useTutor({ kind: "bank", questionId: question.id });
-  const answer = attempt?.answer ?? "";
+  const draft = attempt?.answer ?? "";
+  const answer = eliminated.includes(draft) ? "" : draft;
   const lastCheck = attempt?.lastCheck;
   const answerEdited = Boolean(lastCheck && dismissedCheck === lastCheck.at);
   const currentCheck = !answerEdited && lastCheck?.answer === answer ? lastCheck : null;
@@ -221,49 +213,6 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
     tutor.open(selection, label);
     setHelpTab("tutor");
   } };
-  const applyHighlightSelection = useCallback(() => {
-    const selection = window.getSelection();
-    const selected = promptRef.current ? selectedBankPromptRanges(promptRef.current, selection) : [];
-    if (!selected.length) return;
-    const existing = annotation?.highlights ?? [];
-    const highlights = updateBankHighlights(question.prompt, existing, selected, highlightMode);
-    if (JSON.stringify(highlights) !== JSON.stringify(existing)) {
-      saveBankAnnotation(scope, question.id, { highlights });
-    }
-    // In erase mode, ordinary selections stay available for copying when they
-    // don't touch an annotation. Applied edits leave the final highlight clear.
-    if (highlightMode || JSON.stringify(highlights) !== JSON.stringify(existing)) selection?.removeAllRanges();
-  }, [annotation?.highlights, highlightMode, question.id, question.prompt, scope]);
-  useEffect(() => {
-    let selecting = false;
-    let pending: ReturnType<typeof setTimeout> | undefined;
-    const cancelPending = () => { if (pending) clearTimeout(pending); };
-    const start = () => { selecting = true; cancelPending(); };
-    const finish = () => {
-      if (!selecting) return;
-      selecting = false;
-      cancelPending();
-      pending = setTimeout(applyHighlightSelection, 0);
-    };
-    const changed = () => {
-      cancelPending();
-      // Touch selection handles and keyboard selection settle after the range
-      // changes; mouse selection is committed only after the drag completes.
-      if (!selecting) pending = setTimeout(applyHighlightSelection, 600);
-    };
-    const prompt = promptRef.current;
-    prompt?.addEventListener("pointerdown", start);
-    document.addEventListener("pointerup", finish);
-    document.addEventListener("pointercancel", finish);
-    document.addEventListener("selectionchange", changed);
-    return () => {
-      cancelPending();
-      prompt?.removeEventListener("pointerdown", start);
-      document.removeEventListener("pointerup", finish);
-      document.removeEventListener("pointercancel", finish);
-      document.removeEventListener("selectionchange", changed);
-    };
-  }, [applyHighlightSelection]);
   function toggleHighlight() {
     window.getSelection()?.removeAllRanges();
     setHighlightMode(value => !value);
@@ -317,12 +266,8 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
           : <><strong aria-label="Elapsed time">{timeLabel(stopwatch.elapsedMs)}{paused && <small>Paused</small>}</strong><div className={styles.timerControls}><button className={styles.pauseTimer} onClick={() => { stopwatch.flush(); setPaused(v => !v); }} aria-label={paused ? "Resume timer" : "Pause timer"}>{paused ? <Play size={15} /> : <Pause size={15} />}</button><button className={styles.hideTimer} onClick={() => setTimerHidden(true)}>Hide</button></div></>
           : <button className={styles.startTimer} onClick={() => { setLocalTiming(true); onStopwatchEnabledChange?.(true); setPaused(false); }}><Timer size={18} /><span>Start stopwatch</span></button>}
       </div>
-      <div className={styles.tools}>
-        <button className={styles.quietButton} aria-label="Calculator" aria-pressed={showCalculator} onClick={() => setShowCalculator(v => !v)}><CalculatorIcon size={18} /><span>Calculator</span></button>
-        <button className={styles.quietButton} aria-label="SAT Math reference" onClick={() => setModal("reference")}><ReferenceIcon className={styles.formulaIcon} size={17} strokeWidth={1.4} /><span>Reference</span></button>
-        <button className={styles.quietButton} onClick={() => setModal("notes")} aria-label="Notes"><NotesIcon size={18} /><span>Notes</span></button>
-        <button className={styles.quietButton} aria-label="Highlight question text" aria-pressed={highlightMode} onClick={toggleHighlight}><HighlightIcon size={18} /><span>Highlight</span></button>
-      </div>
+      <BankStudyToolbar highlightMode={highlightMode} onHighlight={toggleHighlight} onReference={() => setModal("reference")} onNotes={() => setModal("notes")}
+        calculator={<button type="button" className={styles.quietButton} aria-label="Calculator" aria-pressed={showCalculator} onClick={() => setShowCalculator(v => !v)}><CalculatorIcon size={18} /><span>Calculator</span></button>} />
     </header>
     <div className={styles.practiceWorkspace}>
     <div className={styles.practiceBody} inert={mobileHelp && helpTab !== null}>
@@ -332,14 +277,15 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
           <span className={styles.difficulty}><DifficultyMeter difficulty={question.difficulty} /></span>
           {question.choices && <button className={styles.crossOutToggle} aria-pressed={crossOut} aria-label="Cross out answer choices" title="Cross out answer choices" onClick={() => setCrossOut(v => !v)}><span>ABC</span></button>}
         </div>
-        <p ref={promptRef} className={styles.prompt} data-highlighting={highlightMode}><BankPrompt prompt={question.prompt} marks={annotation?.highlights ?? []} /></p>
+        <HighlightablePrompt prompt={question.prompt} marks={annotation?.highlights ?? []} highlighting={highlightMode}
+          onChange={highlights => saveBankAnnotation(scope, question.id, { highlights })} />
         <div ref={answerArea} className={styles.answerArea}>
         {question.choices ? <fieldset className={styles.choices} data-cross-out={crossOut}><legend className={styles.srOnly}>Choose an answer</legend>{question.choices.map((choice, index) => {
           const letter = String.fromCharCode(65 + index);
           const state = choiceState(choice);
           return <div className={styles.choiceRow} key={choice}>
             <div className={styles.choiceCard} data-state={state}>
-            <label className={styles.choice} data-selected={answer === choice} data-state={state} data-eliminated={eliminated.includes(choice)}><input type="radio" name={`answer-${attemptId}`} value={choice} checked={answer === choice} onChange={() => setAnswer(choice)} /><span className={styles.choiceLetter}>{state ? <><span className={styles.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span><span className={styles.choiceText}><MathText>{choice}</MathText></span>
+            <label className={styles.choice} data-selected={answer === choice} data-state={state} data-eliminated={eliminated.includes(choice)}><input type="radio" name={`answer-${attemptId}`} value={choice} disabled={eliminated.includes(choice)} checked={!eliminated.includes(choice) && answer === choice} onChange={() => setAnswer(choice)} /><span className={styles.choiceLetter}>{state ? <><span className={styles.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span><span className={styles.choiceText}><MathText>{choice}</MathText></span>
               {state && <span className={styles.srOnly}>{state === "correct" ? "Correct answer" : "Incorrect"}</span>}</label>
             {currentCheck && answer === choice && <button type="button" className={styles.explainAnswer} onClick={reveal}>Explain</button>}
             </div>
@@ -407,19 +353,19 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
     {helpTab && <BankHelpPanel tab={helpTab} tutor={tutor} mobile={mobileHelp} onWidthChange={setHelpWidth}
       onTabChange={tab => tab === "solution" ? reveal() : ask()} onClose={closeHelp}>
         {showSolution && <section className={styles.solution} aria-label="Prewritten solution">
-          <div className={styles.solutionHeader}>
-            <h2>Your solution</h2>
-            {question.solution.rows.length > 0 && <button className={styles.quietButton} onClick={loadSolution}><CalculatorIcon size={16} /> Load calculator</button>}
-          </div>
-          <SolutionExplanation
-            solution={solverSolution}
-            tutorSource={{ kind: "bank", questionId: question.id }}
-            tutorController={sidebarTutor}
-            inlineTutor={false}
-            saveControl={null}
-            practiceControl={null}
-            onShowCalculator={loadSolution}
-          />
+          <SolutionMethods key={question.id} headerClassName={styles.solutionHeader}
+            heading="Your solution" mathSolution={question.solution.mathSolution}
+            calculator={question.solution.rows.length > 0 && <button className={styles.quietButton} onClick={loadSolution}><CalculatorIcon size={16} /> Load calculator</button>}>
+            <SolutionExplanation
+              solution={solverSolution}
+              tutorSource={{ kind: "bank", questionId: question.id }}
+              tutorController={sidebarTutor}
+              inlineTutor={false}
+              saveControl={null}
+              practiceControl={null}
+              onShowCalculator={loadSolution}
+            />
+          </SolutionMethods>
         </section>}
     </BankHelpPanel>}
     <BankCalculatorPanel open={showCalculator && !(mobileHelp && helpTab !== null)} onClose={() => setShowCalculator(false)}
@@ -427,11 +373,9 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
       <DesmosCalculator loadingFallback={<BankCalculatorSkeleton />} expressions={calculatorRows} bounds={calculatorRows.length ? question.solution.graphBounds ?? null : null} revision={calculatorRevision} initialExpressionsOpen openExpressionsOnLoad bare stateKey={`bank:${scope}:${attemptId}`} />
     </BankCalculatorPanel>
     {modal === "directions" && <Modal title="Practice directions" onClose={() => setModal(null)}><p>Choose an answer or enter a number, then select <strong>Check answer</strong>. You can retry each question, mark it for review, or open its prewritten solution at any time.</p><p>Use the calculator, reference sheet, notes, and highlighter as you work. Practice is untimed unless you start the optional stopwatch. It measures active practice time and pauses while you read a hint or solution. Answers checked after opening a solution do not count as correct first-try answers.</p><button className={styles.primary} onClick={() => setModal(null)}>Got it</button></Modal>}
-    {modal === "notes" && <Modal title="Your notes" onClose={() => setModal(null)}><p className={styles.muted}>Notes for this question</p><textarea data-textbox="multiline" className={styles.notes} aria-label="Notes for this question" maxLength={4000} value={annotation?.note ?? ""} onChange={e => saveBankAnnotation(scope, question.id, { note: e.target.value })} placeholder="Write a reminder, a method to try, or a question…" /><button className={styles.primary} onClick={() => setModal(null)}>Done</button></Modal>}
+    {modal === "notes" && <Modal title="Your notes" onClose={() => setModal(null)}><QuestionNotes value={annotation?.note ?? ""} onChange={note => saveBankAnnotation(scope, question.id, { note })} onDone={() => setModal(null)} /></Modal>}
     {modal === "hint" && <Modal title="A hint" onClose={() => setModal(null)}><p><MathText>{question.hint}</MathText></p><button className={styles.primary} onClick={() => setModal(null)}>Keep practicing</button></Modal>}
-    {modal === "reference" && <Modal title="SAT Math reference" onClose={() => setModal(null)}><p>Common formulas provided on the SAT</p><div className={styles.formulas}>{[
-      ["Circle", "A=\\pi r^2,\\quad C=2\\pi r"], ["Rectangle", "A=lw"], ["Triangle", "A=\\frac12 bh"], ["Right triangle", "a^2+b^2=c^2"], ["Rectangular prism", "V=lwh"], ["Cylinder", "V=\\pi r^2h"], ["Sphere", "V=\\frac43\\pi r^3"], ["Cone", "V=\\frac13\\pi r^2h"], ["Pyramid", "V=\\frac13 lwh"], ["30°–60°–90° triangle", "x,\\ x\\sqrt3,\\ 2x"], ["45°–45°–90° triangle", "x,\\ x,\\ x\\sqrt2"],
-    ].map(([name, formula]) => <div key={name}><strong>{name}</strong><MathExpression latex={formula} /></div>)}</div><p>A circle has 360° or 2π radians. A triangle’s angles add to 180°.</p><a className={styles.quietButton} href="https://satsuite.collegeboard.org/media/pdf/english-sat-test-directions-bb.pdf" target="_blank" rel="noreferrer">Open College Board’s official reference <ExternalLink size={16} /></a><small className={styles.referenceNote}>Formulas are typeset here for convenience. The linked College Board document contains the official reference, including diagrams.</small></Modal>}
+    {modal === "reference" && <Modal title="SAT Math reference" onClose={() => setModal(null)}><MathReference /></Modal>}
     </CalculatorVerificationProvider>
   </dialog>;
 }

@@ -5,3 +5,5 @@
 .mark { color:#2b2614; background:transparent; padding:0; border:0; }
 .mark[data-bank-math] { display:inline-block; }
 .mark :global(.katex) { color:inherit; }
+.formulaWithPunctuation { display: inline-flex; align-items: baseline; max-width: 100%; vertical-align: baseline; white-space: nowrap; }
+.formulaWithPunctuation > [data-bank-math] { min-width: 0; }

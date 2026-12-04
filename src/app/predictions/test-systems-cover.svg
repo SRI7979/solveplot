@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="124" viewBox="0 0 330 124">
+  <defs>
+    <pattern id="grid" x="6" y="4" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 18V0h18" fill="none" stroke="#bbebff" stroke-opacity=".25"/>
+    </pattern>
+    <linearGradient id="wedge" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#72fcff" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#8cd0ff" stop-opacity=".32"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#grid)" d="M0 0h330v124H0z"/>
+  <path d="M0 94h330M168 0v124" fill="none" stroke="#ceeeff" stroke-opacity=".45" stroke-width="1.3"/>
+  <path d="m218 66 123-52v101z" fill="url(#wedge)"/>
+  <path d="M168 66h50v28" fill="none" stroke="#f0f9ff" stroke-dasharray="3 4" stroke-opacity=".7"/>
+  <path d="m30-9.2 315 126" fill="none" stroke="#a7b9ff" stroke-width="2.7"/>
+  <path d="m5 155.5 340-142.8" fill="none" stroke="#84f9ff" stroke-width="3.7"/>
+  <circle cx="218" cy="66" r="12" fill="#aaf4ff" fill-opacity=".19"/>
+  <circle cx="218" cy="66" r="5.4" fill="#f4ffff" stroke="#217594" stroke-width="2"/>
+</svg>
