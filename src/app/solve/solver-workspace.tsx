@@ -353,6 +353,7 @@ export default function SolverWorkspace({
     setProblemId(null);
     setCacheKey(null);
     setHistoryWarning(null);
+    setNotice(null);
   }, []);
 
   // Only a pending sign-in in this tab can hand input to the authenticated
@@ -841,7 +842,6 @@ export default function SolverWorkspace({
     setSolvePhase("discovering");
     void preparePreflight();
     setError(null);
-    setNotice(null);
     setNeedsSignIn(false);
     setRevision((value) => value + 1);
     try {
@@ -1253,7 +1253,7 @@ export default function SolverWorkspace({
                           onChange={(event) => {
                             inputVersion.current += 1;
                             setProblemText(event.target.value);
-                            if (methods.length || awaitingCalculator)
+                            if (methods.length || awaitingCalculator || notice)
                               resetResult();
                             setError(null);
                           }}
@@ -1373,7 +1373,7 @@ export default function SolverWorkspace({
                           <>
                             {awaitingCalculator
                               ? "Retry calculator"
-                              : error
+                              : error || notice
                                 ? "Try again"
                                 : "Solve"}
                             <ArrowIcon />

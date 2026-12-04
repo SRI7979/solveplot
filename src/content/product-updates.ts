@@ -21,6 +21,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
     summary: "SolvePlot can handle more AI requests per day and now tracks a shared monthly allowance.",
     changes: [
       "When a shared allowance runs out, the solver and tutor tell you whether access resumes the next day or the next month. Previously solved problems remain available.",
+      "Later on December 4, we fixed a capacity notice that could linger after changing questions. Select Try again to resubmit the same screenshot when capacity returns.",
     ],
     visual: "solver",
     link: { href: "/solve", label: "Open the solver" },
