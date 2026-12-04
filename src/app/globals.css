@@ -63,7 +63,7 @@
   --weighted-hover-glow: 0 0 10px #64bcec30;
   --dropdown-accent: #176d99;
   --dropdown-muted: #526779;
-  --dropdown-glass-dark: linear-gradient(135deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 6%)), rgb(27 49 84 / 56%);
+  --dropdown-glass-dark: linear-gradient(135deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 6%)), rgb(27 49 84 / 98%);
 }
 
 /* A user-selected theme is applied before the page paints in RootLayout. */

@@ -21,6 +21,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
     summary: "The top bar is back to its simple frosted finish. Hovering a link highlights its text.",
     changes: [
       "Removed the glossy bubble around the navigation links and the moving highlight that followed the pointer.",
+      "Later on December 4, we darkened the Resources dropdown and the mobile navigation menu so their links are easier to read over the homepage headline.",
     ],
     visual: "landing",
     link: { href: "/", label: "Visit the homepage" },
