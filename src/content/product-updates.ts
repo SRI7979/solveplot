@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "homepage-navigation-2026-12-04",
+    date: "2026-12-04",
+    category: "Workspace",
+    title: "Restored the original homepage navigation",
+    summary: "The top bar is back to its simple frosted finish. Hovering a link highlights its text.",
+    changes: [
+      "Removed the glossy bubble around the navigation links and the moving highlight that followed the pointer.",
+    ],
+    visual: "landing",
+    link: { href: "/", label: "Visit the homepage" },
+  },
+  {
     id: "frosted-prediction-filters-2026-12-03",
     date: "2026-12-03",
     category: "Learn",
