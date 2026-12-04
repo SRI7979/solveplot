@@ -35,7 +35,7 @@ beforeEach(() => {
     getProblem: async () => { throw new Error("Bank tutoring must not resolve a client-selected saved problem"); },
     getBankContext: (id) => { reads.push(id); return getBankTutorContext(id); },
     getUsage: () => { usageReads++; return usage; },
-    limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 }),
+    limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 }),
     tutorLimit: () => 40, maxDurationSeconds: 40, telemetry: createTelemetry([memorySink(telemetryRecords)]),
   };
   mock.method(globalThis, "fetch", async (_url: unknown, options?: RequestInit) => {
@@ -138,7 +138,7 @@ test("bank tutoring honors the existing tutor allowance and spend ceiling before
   assert.equal((await handle(ask(body()))).status, 200);
   const capped = await handle(ask(body())); assert.equal(capped.status, 429); assert.equal((await capped.json()).kind, "tutor_cap");
   assert.equal(modelRequests.length, 1); assert.equal(usage.tutorQuestions.length, 1);
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0, monthlySpendCeilingUsd: 100 });
   const ceiling = await handle(ask(body())); assert.equal(ceiling.status, 503); assert.equal((await ceiling.json()).kind, "at_capacity");
   assert.equal(modelRequests.length, 1);
 });

@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "solver-availability-2026-12-04",
+    date: "2026-12-04",
+    category: "Solver",
+    title: "Updated solver and tutor capacity",
+    summary: "SolvePlot can handle more AI requests per day and now tracks a shared monthly allowance.",
+    changes: [
+      "When a shared allowance runs out, the solver and tutor tell you whether access resumes the next day or the next month. Previously solved problems remain available.",
+    ],
+    visual: "solver",
+    link: { href: "/solve", label: "Open the solver" },
+  },
+  {
     id: "homepage-navigation-2026-12-04",
     date: "2026-12-04",
     category: "Workspace",

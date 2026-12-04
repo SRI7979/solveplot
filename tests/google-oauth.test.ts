@@ -106,10 +106,10 @@ test("a Google user is counted by the same rolling solve cap as any other user",
   assert.equal(userId, "google-student");
   const store = createMemoryUsageStore();
   for (const solveId of ["first", "second"]) {
-    const meter = createMeter({ store, userId, solveId, limits: { freeSolvesPerDay: 2, dailySpendCeilingUsd: 5 } });
+    const meter = createMeter({ store, userId, solveId, limits: { freeSolvesPerDay: 2, dailySpendCeilingUsd: 5, monthlySpendCeilingUsd: 100 } });
     await meter.authorizeSolve();
   }
-  const third = createMeter({ store, userId, solveId: "third", limits: { freeSolvesPerDay: 2, dailySpendCeilingUsd: 5 } });
+  const third = createMeter({ store, userId, solveId: "third", limits: { freeSolvesPerDay: 2, dailySpendCeilingUsd: 5, monthlySpendCeilingUsd: 100 } });
   await assert.rejects(third.authorizeSolve(), DailyCapError);
   assert.equal(store.solves.filter((solve) => solve.userId === userId).length, 2);
 });

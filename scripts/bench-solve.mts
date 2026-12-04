@@ -46,7 +46,7 @@ async function main() {
       store,
       userId: null,
       solveId: randomUUID(),
-      limits: { freeSolvesPerDay: 1000, dailySpendCeilingUsd: 100 },
+      limits: { freeSolvesPerDay: 1000, dailySpendCeilingUsd: 100, monthlySpendCeilingUsd: 100 },
     });
     const deps = { client, cache: createMemorySolveCache(), context, tier: { priorityUnavailable: false }, diagnosticId: randomUUID(), trace, meter };
     const started = performance.now();

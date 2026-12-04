@@ -76,25 +76,25 @@ test("dated snapshots use their base model's price; unknown models are priced hi
 });
 
 test("limits come from env on every call, with the documented defaults", () => {
-  assert.deepEqual(limitsFromEnv({}), { freeSolvesPerDay: 15, dailySpendCeilingUsd: 5 });
-  assert.deepEqual(limitsFromEnv({ FREE_SOLVES_PER_DAY: "3", DAILY_SPEND_CEILING_USD: "12.5" }), { freeSolvesPerDay: 3, dailySpendCeilingUsd: 12.5 });
-  assert.deepEqual(limitsFromEnv({ FREE_SOLVES_PER_DAY: "lots", DAILY_SPEND_CEILING_USD: "-1" }), { freeSolvesPerDay: 15, dailySpendCeilingUsd: 5 }, "invalid values fall back");
+  assert.deepEqual(limitsFromEnv({}), { freeSolvesPerDay: 15, dailySpendCeilingUsd: 35, monthlySpendCeilingUsd: 100 });
+  assert.deepEqual(limitsFromEnv({ FREE_SOLVES_PER_DAY: "3", DAILY_SPEND_CEILING_USD: "12.5", MONTHLY_SPEND_CEILING_USD: "75" }), { freeSolvesPerDay: 3, dailySpendCeilingUsd: 12.5, monthlySpendCeilingUsd: 75 });
+  assert.deepEqual(limitsFromEnv({ FREE_SOLVES_PER_DAY: "lots", DAILY_SPEND_CEILING_USD: "-1" }), { freeSolvesPerDay: 15, dailySpendCeilingUsd: 35, monthlySpendCeilingUsd: 100 }, "invalid values fall back");
 });
 
 test("the meter checks the ceiling before the user's slot, and fails closed when usage cannot be read", async () => {
   const store = createMemoryUsageStore();
-  const meter = createMeter({ store, userId: "u1", solveId: "s1", limits: { freeSolvesPerDay: 1, dailySpendCeilingUsd: 1 } });
+  const meter = createMeter({ store, userId: "u1", solveId: "s1", limits: { freeSolvesPerDay: 1, dailySpendCeilingUsd: 1, monthlySpendCeilingUsd: 100 } });
   await meter.authorizeSolve();
   await assert.rejects(meter.authorizeSolve(), DailyCapError);
   await store.record({ ...(await meter.record("candidates", { status: "completed", model: "gpt-5", serviceTier: "default", usage: { input_tokens: 0, output_tokens: 100_000 } })) });
-  const other = createMeter({ store, userId: "u2", solveId: "s2", limits: { freeSolvesPerDay: 5, dailySpendCeilingUsd: 1 } });
+  const other = createMeter({ store, userId: "u2", solveId: "s2", limits: { freeSolvesPerDay: 5, dailySpendCeilingUsd: 1, monthlySpendCeilingUsd: 100 } });
   await assert.rejects(other.authorizeSolve(), SpendCeilingError, "over $1 today: nobody starts a new solve");
   assert.equal(store.solves.filter((solve) => solve.userId === "u2").length, 0, "a refused solve does not use up the user's quota");
   const broken = createMeter({
-    store: { ...store, spentTodayUsd: async () => { throw new Error("relation does not exist"); } },
+    store: { ...store, spendTotals: async () => { throw new Error("relation does not exist"); } },
     userId: "u3",
     solveId: "s3",
-    limits: { freeSolvesPerDay: 5, dailySpendCeilingUsd: 5 },
+    limits: { freeSolvesPerDay: 5, dailySpendCeilingUsd: 5, monthlySpendCeilingUsd: 100 },
   });
   await assert.rejects(broken.authorizeSolve(), UsageUnavailableError);
 });
@@ -103,4 +103,28 @@ test("regression test 10: any unmocked outbound network call throws", async () =
   await assert.rejects(fetch("https://api.openai.com/v1/responses", { method: "POST" }), /Unexpected outbound network call in a test: https:\/\/api\.openai\.com/);
   const https = await import("node:https");
   assert.throws(() => https.request("https://api.openai.com/v1/models"), /Unexpected outbound network call/);
+});
+
+test("shared monthly spend survives midnight, wins over a daily cap, and resets in January", async () => {
+  let now = Date.parse("2026-12-30T23:59:59Z");
+  const store = createMemoryUsageStore(() => now);
+  const limits = limitsFromEnv({});
+  const meter = createMeter({ store, userId: "student", solveId: "s1", limits });
+  const charge = (costUsd: number) => store.record({
+    solveId: "previous", userId: null, cacheKey: null, call: "tutor", model: "gpt-5",
+    serviceTier: "default", status: "completed", usage: usageFrom({}), costUsd, estimated: false,
+  });
+  await charge(65);
+  await assert.rejects(meter.authorizeTutor(10), (e) => e instanceof SpendCeilingError && e.period === "day");
+  now = Date.parse("2026-12-31T00:00:00Z");
+  await meter.authorizeSolve();
+  await charge(35);
+  for (const attempt of [meter.authorizeSolve, meter.authorizeRetry, () => meter.authorizeTutor(10)]) {
+    await assert.rejects(attempt(), (e) => e instanceof SpendCeilingError && e.period === "month");
+  }
+  assert.equal(store.solves.length, 1);
+  assert.equal(store.tutorQuestions.length, 0);
+  now = Date.parse("2027-01-01T00:00:00Z");
+  assert.deepEqual(await store.spendTotals(), { day: 0, month: 0 });
+  await meter.authorizeTutor(10);
 });

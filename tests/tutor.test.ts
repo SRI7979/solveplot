@@ -25,7 +25,7 @@ const dependencies: TutorDependencies = {
   getCache: () => cache,
   getProblem: async () => savedProblem,
   getUsage: () => usage,
-  limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 }),
+  limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 }),
   maxDurationSeconds: 40,
   telemetry: createTelemetry([]),
 };
@@ -129,7 +129,7 @@ beforeEach(async () => {
   telemetryRecords = [];
   savedProblem = { solution: historySolution() };
   dependencies.telemetry = createTelemetry([memorySink(telemetryRecords)]);
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 });
   dependencies.tutorLimit = undefined;
   dependencies.getCurrentUser = async () => ({ id: userId });
   dependencies.getProblem = async () => savedProblem;
@@ -403,7 +403,7 @@ test("prose that stays LaTeX after repair, malformed output, and a truncated res
 
 test("the global spend ceiling refuses a tutor call before any model work; the daily solve cap does not", async () => {
   const { fetchMock } = mockTutor();
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0, monthlySpendCeilingUsd: 100 });
   const refused = await TUTOR(ask({ source: solveSource, selection: { kind: "row", row: 1 }, practice: false }));
   assert.equal(refused.status, 503);
   assert.equal((await refused.json()).kind, "at_capacity");
@@ -412,7 +412,7 @@ test("the global spend ceiling refuses a tutor call before any model work; the d
   assert.equal(usage.tutorQuestions.length, 0, "the ceiling is checked before a tutor question is counted");
   assert.deepEqual(telemetryRecords.map((item) => item.name), ["ceiling_hit"]);
 
-  dependencies.limits = () => ({ freeSolvesPerDay: 0, dailySpendCeilingUsd: 1000 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 0, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 });
   const allowed = await TUTOR(ask({ source: solveSource, selection: { kind: "row", row: 1 }, practice: false }));
   assert.equal(allowed.status, 200, "a student out of daily solves can still ask about a solution they have");
   assert.equal(usage.solves.length, 0);
@@ -420,7 +420,7 @@ test("the global spend ceiling refuses a tutor call before any model work; the d
 
 test("an unreadable usage store refuses the call instead of leaving it unmetered", async () => {
   const { fetchMock } = mockTutor();
-  usage.spentTodayUsd = async () => {
+  usage.spendTotals = async () => {
     throw new Error("usage table missing");
   };
   const error = mock.method(console, "error", () => undefined);

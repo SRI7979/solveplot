@@ -59,7 +59,7 @@ export type SolveDependencies = {
   getCache: () => SolveCache;
   /** Where every OpenAI call's usage and cost is recorded, and the limits are checked. */
   getUsage: () => UsageStore;
-  /** Defaults to FREE_SOLVES_PER_DAY and DAILY_SPEND_CEILING_USD, read per request. */
+  /** Defaults to FREE_SOLVES_PER_DAY and the shared spend ceilings, read per request. */
   limits?: () => Limits;
   /** The route's maxDuration: every model call must finish inside it. */
   maxDurationSeconds: number;
@@ -108,7 +108,7 @@ function meterFor(dependencies: MethodDependencies, userId: string, solveId: str
     limits: (dependencies.limits ?? limitsFromEnv)(),
     onRecordError: (error) => telemetry.error(error, { userId, solveId, stage: "usage_record" }),
     onCeiling: (error) => {
-      console.error(`[solveplot:ALERT] ceiling_hit: ${error.message} New solves are refused until midnight UTC. Raise DAILY_SPEND_CEILING_USD to reopen.`);
+      console.error(`[solveplot:ALERT] ceiling_hit: ${error.message}`);
       telemetry.event("ceiling_hit", { userId, solveId, spentUsd: error.spentUsd, ceilingUsd: error.ceilingUsd });
     },
     onCap: (error) => telemetry.event("cap_hit", { userId, solveId, limit: error.limit, resetsAt: error.resetsAt }),
@@ -321,7 +321,9 @@ function errorFor(error: unknown, diagnosticId: string, inputKind: "image" | "te
     return Response.json(
       {
         kind: "at_capacity",
-        error: "SolvePlot is at capacity today. New solves open again after midnight UTC. Your history and the problems you've already solved stay available.",
+        error: error.period === "month"
+          ? "SolvePlot is at capacity for this month. New solves open again on the first of next month (UTC). Your history and previously solved problems stay available."
+          : "SolvePlot is at capacity today. New solves open again after midnight UTC. Your history and the problems you've already solved stay available.",
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );

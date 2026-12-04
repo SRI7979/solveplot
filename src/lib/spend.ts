@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { costUsd, rateFor, usageFrom, type Usage } from "./model-pricing";
 
 /**
@@ -6,7 +7,7 @@ import { costUsd, rateFor, usageFrom, type Usage } from "./model-pricing";
  *      USD cost (the input to the other two, and the record of what Desmo costs);
  *   2. each user gets FREE_SOLVES_PER_DAY new solves per rolling 24 hours
  *      (and, separately, TUTOR_QUESTIONS_PER_DAY tutor answers);
- *   3. all users together stop at DAILY_SPEND_CEILING_USD per UTC day.
+ *   3. all users share daily and calendar-month spend ceilings, both measured in UTC.
  * Layers 2 and 3 gate only NEW model work on a new problem. A cached solve,
  * history, and switching methods on a problem already solved keep working,
  * so reaching a limit never locks a student out of work they already have.
@@ -31,17 +32,19 @@ export type UsageRecord = {
 
 export type DailyReservation = { allowed: boolean; used: number; resetsAt: string | null };
 
+type SpendTotals = { day: number; month: number };
+
 export interface UsageStore {
   record(record: UsageRecord): Promise<void>;
   /** Counts one new solve for the user unless they are at `limit` within the last 24 hours. */
   reserveDailySolve(userId: string, limit: number): Promise<DailyReservation>;
   /** Counts one tutor question for the user unless they are at `limit` within the last 24 hours (separate from solves). */
   reserveDailyTutor(userId: string, limit: number): Promise<DailyReservation>;
-  /** Recorded cost across all users since midnight UTC. */
-  spentTodayUsd(): Promise<number>;
+  /** Recorded costs across all users in the current UTC day and month. */
+  spendTotals(): Promise<SpendTotals>;
 }
 
-export type Limits = { freeSolvesPerDay: number; dailySpendCeilingUsd: number };
+export type Limits = { freeSolvesPerDay: number; dailySpendCeilingUsd: number; monthlySpendCeilingUsd: number };
 
 function envNumber(value: string | undefined, fallback: number, integer: boolean): number {
   const parsed = Number(value?.trim());
@@ -56,7 +59,8 @@ function envNumber(value: string | undefined, fallback: number, integer: boolean
 export function limitsFromEnv(env: Record<string, string | undefined> = process.env): Limits {
   return {
     freeSolvesPerDay: envNumber(env.FREE_SOLVES_PER_DAY, 15, true),
-    dailySpendCeilingUsd: envNumber(env.DAILY_SPEND_CEILING_USD, 5, false),
+    dailySpendCeilingUsd: envNumber(env.DAILY_SPEND_CEILING_USD, 35, false),
+    monthlySpendCeilingUsd: envNumber(env.MONTHLY_SPEND_CEILING_USD, 100, false),
   };
 }
 
@@ -76,8 +80,8 @@ export class TutorCapError extends Error {
 }
 
 export class SpendCeilingError extends Error {
-  constructor(readonly spentUsd: number, readonly ceilingUsd: number) {
-    super(`Daily spend ceiling reached: $${spentUsd.toFixed(4)} of $${ceilingUsd.toFixed(2)}.`);
+  constructor(readonly spentUsd: number, readonly ceilingUsd: number, readonly period: "day" | "month") {
+    super(`${period === "month" ? "Monthly" : "Daily"} spend ceiling reached: $${spentUsd.toFixed(4)} of $${ceilingUsd.toFixed(2)}.`);
     this.name = "SpendCeilingError";
   }
 }
@@ -136,12 +140,19 @@ export function createMeter(options: {
     }
   };
   async function checkCeiling() {
-    const spent = await guard(() => options.store.spentTodayUsd());
-    if (spent >= options.limits.dailySpendCeilingUsd) {
-      const error = new SpendCeilingError(spent, options.limits.dailySpendCeilingUsd);
-      options.onCeiling?.(error);
-      throw error;
+    const totals = await guard(() => options.store.spendTotals());
+    const { dailySpendCeilingUsd, monthlySpendCeilingUsd } = options.limits;
+    // If both are exhausted, midnight alone will not reopen the solver.
+    let error: SpendCeilingError;
+    if (totals.month >= monthlySpendCeilingUsd) {
+      error = new SpendCeilingError(totals.month, monthlySpendCeilingUsd, "month");
+    } else if (totals.day >= dailySpendCeilingUsd) {
+      error = new SpendCeilingError(totals.day, dailySpendCeilingUsd, "day");
+    } else {
+      return;
     }
+    options.onCeiling?.(error);
+    throw error;
   }
   return {
     async authorizeSolve() {
@@ -232,22 +243,29 @@ export function createMemoryUsageStore(now: () => number = Date.now): UsageStore
     async reserveDailyTutor(userId, limit) {
       return reserve(tutorQuestions, userId, limit);
     },
-    async spentTodayUsd() {
-      const midnight = new Date(now());
-      midnight.setUTCHours(0, 0, 0, 0);
-      return records.filter((record) => (recordedAt.get(record) ?? 0) >= midnight.getTime()).reduce((sum, record) => sum + record.costUsd, 0);
+    async spendTotals() {
+      const { dayStart, monthStart } = utcStarts(new Date(now()));
+      let day = 0;
+      let month = 0;
+      for (const record of records) {
+        const at = recordedAt.get(record)!;
+        const cost = Math.round(record.costUsd * 1_000_000);
+        if (at >= monthStart) month += cost;
+        if (at >= dayStart) day += cost;
+      }
+      return { day: day / 1_000_000, month: month / 1_000_000 };
     },
   };
 }
 
-type SupabaseLike = {
-  from(table: string): { insert(row: Record<string, unknown>): PromiseLike<{ error: unknown }> };
-  rpc(name: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
-};
+function utcStarts(now: Date) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  return { dayStart: Date.UTC(year, month, now.getUTCDate()), monthStart: Date.UTC(year, month, 1) };
+}
 
 /** Backed by the model_usage and daily_solves tables (service role only); see the usage migration. */
-export function createSupabaseUsageStore(client: unknown): UsageStore {
-  const db = client as SupabaseLike;
+export function createSupabaseUsageStore(db: SupabaseClient): UsageStore {
   const cause = (error: unknown) => {
     const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
     return [code, message].filter((part) => typeof part === "string" && part).join(" ");
@@ -284,11 +302,27 @@ export function createSupabaseUsageStore(client: unknown): UsageStore {
     async reserveDailyTutor(userId, limit) {
       return reservation("reserve_daily_tutor", "daily tutor", userId, limit);
     },
-    async spentTodayUsd() {
-      const { data, error } = await db.rpc("daily_model_spend");
-      const value = Number(data);
-      if (error || !Number.isFinite(value)) throw new Error(`daily spend read failed: ${cause(error)}`);
-      return value;
+    async spendTotals() {
+      const { dayStart, monthStart } = utcStarts(new Date());
+      const since = new Date(monthStart).toISOString();
+      let afterId = 0;
+      let day = 0;
+      let month = 0;
+      // Page by identity so a busy month cannot be truncated by PostgREST's row limit.
+      // Accumulate the ledger's six-decimal USD amounts as integer microdollars.
+      for (;;) {
+        const { data, error } = await db.from("model_usage").select("id,created_at,cost_usd")
+          .gte("created_at", since).gt("id", afterId).order("id").limit(1000);
+        if (error || !data) throw new Error(`Spend read failed: ${cause(error)}`);
+        for (const row of data) {
+          const cost = Math.round(Number(row.cost_usd) * 1_000_000);
+          month += cost;
+          if (Date.parse(row.created_at) >= dayStart) day += cost;
+        }
+        if (data.length < 1000) break;
+        afterId = data[data.length - 1].id;
+      }
+      return { day: day / 1_000_000, month: month / 1_000_000 };
     },
   };
 }

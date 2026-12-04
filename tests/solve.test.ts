@@ -44,7 +44,7 @@ const dependencies: SolveDependencies = {
   saveProblem: async () => problemId,
   getCache: () => cache,
   getUsage: () => usage,
-  limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 }),
+  limits: () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 }),
   maxDurationSeconds: 180,
   telemetry: createTelemetry([]),
 };
@@ -65,7 +65,7 @@ beforeEach(() => {
   usage = createMemoryUsageStore();
   telemetryRecords = [];
   dependencies.telemetry = createTelemetry([memorySink(telemetryRecords)]);
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 });
   dependencies.getCurrentUser = async () => ({ id: userId });
   dependencies.reserveSolve = async () => ({ allowed: true, retryAfter: 0 });
   dependencies.saveProblem = async () => problemId;
@@ -1498,7 +1498,7 @@ test("regression test 3: each call's real usage is recorded per solve with its m
 });
 
 test("regression test 1: at the daily cap a user cannot start a new solve, but cached solves and method switches keep working", async () => {
-  dependencies.limits = () => ({ freeSolvesPerDay: 1, dailySpendCeilingUsd: 1000 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 });
   const { requests } = tangentModel();
   const first = await (await POST(upload())).json();
   assert.equal(first.selectedMethodId, "vertex-of-difference", "the one free solve");
@@ -1532,7 +1532,7 @@ test("regression test 1: at the daily cap a user cannot start a new solve, but c
 test("regression test 2: over the daily spend ceiling new solves stop, loudly, while cached reads and switches continue", async () => {
   const { requests } = tangentModel();
   const first = await (await POST(upload())).json();
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0.01 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0.01, monthlySpendCeilingUsd: 100 });
   await usage.record({ ...usage.records[0], solveId: "earlier", costUsd: 0.02 });
   const alerts: string[] = [];
   mock.method(console, "error", (...args: unknown[]) => alerts.push(args.map(String).join(" ")));
@@ -1559,7 +1559,7 @@ test("with the usage tables missing, new solves are refused (fail closed) and ca
   const missing = async () => {
     throw new Error("PGRST205 Could not find the table 'public.model_usage'");
   };
-  usage = { ...usage, spentTodayUsd: missing, reserveDailySolve: missing, record: missing } as typeof usage;
+  usage = { ...usage, spendTotals: missing, reserveDailySolve: missing, record: missing } as typeof usage;
   mock.method(console, "error", () => undefined);
   const refused = await POST(upload(await otherScreenshot()));
   assert.equal(refused.status, 503);
@@ -1747,12 +1747,12 @@ test("events: upload_rejected names the reason, and a rejected upload never star
 test("events: cap_hit and ceiling_hit are recorded when a limit refuses a solve", async () => {
   mockModel({ candidates: candidatesResponse() });
   mock.method(console, "error", () => undefined);
-  dependencies.limits = () => ({ freeSolvesPerDay: 0, dailySpendCeilingUsd: 1000 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 0, dailySpendCeilingUsd: 1000, monthlySpendCeilingUsd: 100 });
   await POST(upload());
   const [cap] = named("cap_hit");
   assert.equal(cap.context.userId, userId);
   assert.equal(cap.context.limit, 0);
-  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0 });
+  dependencies.limits = () => ({ freeSolvesPerDay: 1000, dailySpendCeilingUsd: 0, monthlySpendCeilingUsd: 100 });
   await POST(upload());
   assert.equal(named("ceiling_hit")[0].context.ceilingUsd, 0);
   assert.equal(named("solve_failed").length, 0, "a limit is not a failure");

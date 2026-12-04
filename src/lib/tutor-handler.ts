@@ -132,7 +132,9 @@ function tutorErrorFor(error: unknown): Response {
     );
   }
   if (error instanceof SpendCeilingError) {
-    return errorResponse("Desmo is at capacity today. The tutor opens again after midnight UTC. Your solutions stay available.", 503, { kind: "at_capacity" });
+    return errorResponse(error.period === "month"
+      ? "Desmo is at capacity for this month. The tutor opens again on the first of next month (UTC). Your solutions stay available."
+      : "Desmo is at capacity today. The tutor opens again after midnight UTC. Your solutions stay available.", 503, { kind: "at_capacity" });
   }
   if (error instanceof UsageUnavailableError) {
     console.error("[desmo:ALERT] usage limits unavailable; refusing tutor model work", error.cause instanceof Error ? error.cause.message : error.cause);
