@@ -163,7 +163,7 @@ export default function PredictionResults({ title, parts, onRetake, retakeLabel 
   const allowed = parts.length * MODULE_MINUTES * 60;
 
   return <div className={styles.page}>
-    <Link className={styles.back} href="/predictions" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> December predictions</Link>
+    <Link className={styles.back} href="/practice-tests" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> Practice tests</Link>
 
     <header className={styles.heading}>
       <h1 ref={heading} tabIndex={-1}>{title} results</h1>
@@ -262,7 +262,7 @@ export default function PredictionResults({ title, parts, onRetake, retakeLabel 
                 <p className={styles.itemPrompt}><MathText>{question.prompt}</MathText></p>
                 {outcome !== "correct" && <p className={styles.yours}><span>Your answer</span>{answer.trim() ? <b><MathText>{answer}</MathText></b> : <em>No answer</em>}</p>}
                 <WorkedSolution question={question} result={outcome === "correct" ? "correct" : "solution"} />
-                <Link className={styles.practice} href={"/predictions?question=" + question.id} prefetch={false}>Practice this question with the calculator</Link>
+                <Link className={styles.practice} href={"/practice-tests?question=" + question.id} prefetch={false}>Practice this question with the calculator</Link>
               </div>}
             </li>;
           })}</ul>

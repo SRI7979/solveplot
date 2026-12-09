@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     ? ".solveplot-debug/ui-review-next"
     : ".next",
   async headers() {
-    const privatePaths = ["api", "auth", "login", "learn", "predictions", "question-bank", "history", "tricks", "settings", "profile"];
+    const privatePaths = ["api", "auth", "login", "learn", "practice-tests", "predictions", "question-bank", "history", "tricks", "settings", "profile"];
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
     return [
       ...privatePaths.map((path) => ({ source: `/${path}/:path*`, headers: noindex })),
@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   // Previously shared image URLs should still resolve after the asset rename.
   async redirects() {
     return [
+      { source: "/predictions", destination: "/practice-tests", permanent: true },
       ...["logo-source.png", "starlit-coast.png"].map((asset) => ({
         source: `/images/desmo-${asset}`,
         destination: `/images/solveplot-${asset}`,

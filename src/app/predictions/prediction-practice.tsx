@@ -16,7 +16,7 @@ import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, Que
 import { predictionArt } from "./prediction-art";
 import styles from "./prediction-exam.module.css";
 
-const href = (id: string) => "/predictions?question=" + id;
+const href = (id: string) => "/practice-tests?question=" + id;
 
 /**
  * One question at a time, untimed, laid out like a question bank question. Checking marks the answer;
@@ -67,12 +67,12 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
 
   const art = predictionArt(question.skillId);
   return <ExamFrame heading={`Question ${position} of ${ids.length}`} title={moduleTitle} calculatorKey={"prediction:" + scope + ":" + question.id}
-    exit={<Link className={bank.exitButton} href="/predictions" prefetch={false} aria-label="Back to December predictions"><ArrowLeft size={19} /></Link>}
+    exit={<Link className={bank.exitButton} href="/practice-tests" prefetch={false} aria-label="Back to Practice tests"><ArrowLeft size={19} /></Link>}
     overlays={hintOpen && <ExamModal title="A hint" onClose={() => setHintOpen(false)}>
       <p><MathText>{question.hint}</MathText></p>
       <button type="button" className={bank.primary} onClick={() => setHintOpen(false)}>Keep practicing</button>
     </ExamModal>}
-    onEscape={() => router.push("/predictions")} question={question} correct={solved} center={null}
+    onEscape={() => router.push("/practice-tests")} question={question} correct={solved} center={null}
     help={{ tab: helpTab, tutor, onTabChange: openHelp, onClose: closeHelp }}
     directions={<p>Choose an answer or enter a number, then select <strong>Check answer</strong>. Change your answer and check again as often as you like, and open the solution whenever you want to see the method. Practice is untimed.</p>}
     footer={<>
@@ -97,7 +97,7 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
       </div>
       <div className={bank.footerActions}>
         <button type="button" className={bank.primary} disabled={!answer.trim() || solved} onClick={check}>{solved ? <><Check size={17} /><span>Checked</span></> : "Check answer"}</button>
-        <Link className={bank.nextButton} href={nextId ? href(nextId) : "/predictions"} prefetch={false}>{nextId ? "Next" : "Finish"}<ArrowRight size={17} /></Link>
+        <Link className={bank.nextButton} href={nextId ? href(nextId) : "/practice-tests"} prefetch={false}>{nextId ? "Next" : "Finish"}<ArrowRight size={17} /></Link>
       </div>
       {navOpen && <QuestionNavigator id={navId} title={`Questions in ${moduleTitle}`} triggerRef={navTrigger} onClose={closeNavigator}
         items={ids.map((id, index) => ({ id, label: `Question ${index + 1}${id === question.id ? ", current" : ""}`, current: id === question.id }))}

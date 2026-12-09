@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { trickPracticeHref } from "@/lib/trick-practice";
 import { ArrowRight, Bookmark, Repeat2 } from "lucide-react";
 import { LearnIcon } from "@/components/product-icons";
 import { useGuestAuth } from "./guest-auth-provider";
@@ -34,11 +35,10 @@ export function GuestSampleSaveButton() {
 }
 
 export function GuestSamplePracticeActions() {
-  const { requestSignIn } = useGuestAuth();
   return <div className={practice.actions} data-tutor-ignore>
-    <button type="button" className="secondaryButton" onClick={() => requestSignIn("practice", "/solve")} aria-haspopup="dialog">
+    <Link href={trickPracticeHref("bracket-regression")} className="secondaryButton">
       <Repeat2 size={17} /> Practice this trick <ArrowRight size={16} />
-    </button>
+    </Link>
     <Link href="/learn/bracket-regression" className={practice.lessonLink}>
       <LearnIcon size={16} /><span>Learn Bracket regression<small>Example and interactive lesson</small></span>
     </Link>

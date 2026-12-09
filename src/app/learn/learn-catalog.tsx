@@ -14,6 +14,33 @@ import styles from "./learn.module.css";
 
 const subscribeToHydration = () => () => {};
 
+function ProgressArt({ kind }: { kind: "book" | "target" | "route" }) {
+  return <svg aria-hidden="true" focusable="false" className={styles.progressArt} viewBox="0 0 164 108"
+    fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    {kind === "book" && <g transform="rotate(-12 84 56)">
+      <path d="M18 33 27 27Q53 21 79 39Q105 22 133 28L144 34V87Q108 81 80 98Q53 80 18 85Z" />
+      <path d="M24 30V79Q53 75 80 92Q108 74 138 80V30M80 39V91M27 27V73Q53 69 79 86Q106 69 133 74V28" />
+      <path d="M37 40Q55 39 69 48M37 49Q56 48 69 57M37 58Q51 57 61 63M92 52Q102 45 111 44M92 61Q107 53 122 54" />
+      <path className={styles.artAccent} d="M111 28V54L117 48 123 51V26" />
+    </g>}
+    {kind === "target" && <g>
+      <g transform="rotate(-23 90 61)">
+        <ellipse cx="90" cy="61" rx="37" ry="41" />
+        <ellipse cx="90" cy="61" rx="28" ry="31" />
+        <ellipse cx="90" cy="61" rx="18" ry="20" />
+        <ellipse cx="90" cy="61" rx="8" ry="9" />
+      </g>
+      <path d="m81 99-4 6m26-8 5 7" />
+      <path className={styles.artAccent} d="m90 61 45-41m-15 14 2-13 18-13-4 13 10-1-16 13Z" />
+    </g>}
+    {kind === "route" && <g>
+      <path d="m12 81 41-41 17 17 32-37 50 53M2 96l46-46 14 13m2 3 37-36 40 44M23 96l25-26 17 10 36-33 15 15m-53 35 39-33 25 22" />
+      <path strokeDasharray="3 4" d="m22 94 40-7q13-2 11-8t9-12l16-7q8-4 7-10l-3-17" />
+      <path className={styles.artAccent} d="M102 32V6l18 4-9 6-9-2" />
+    </g>}
+  </svg>;
+}
+
 export default function LearnCatalog({ initialPath = "desmos", progressScope = "guest", signInNext, previewAccess = false }: { initialPath?: LearnPathId; progressScope?: string; signInNext?: string; previewAccess?: boolean }) {
   const { isGuest, requireSignIn } = useGuestAuth();
   const progress = useLearningProgress(progressScope);
@@ -95,9 +122,9 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
         <section className={styles.overview} aria-label={`${path.title} progress`}>
           <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
           <dl className={styles.stats}>
-            <div><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
-            <div><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
-            <div><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
+            <div><ProgressArt kind="book" /><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
+            <div><ProgressArt kind="target" /><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
+            <div><ProgressArt kind="route" /><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
           </dl>
           <div className={styles.levelProgress} data-levels={units.length} style={{ "--level-count": units.length } as CSSProperties} aria-label="Progress by level">{units.map(unit => { const count = unit.lessons.filter(lesson => progress.lessons[lesson.slug]).length; return <div key={unit.id}><span>{unit.group}<strong>{count}/{unit.lessons.length}</strong></span><div aria-hidden="true"><i style={{ width: `${count / unit.lessons.length * 100}%` }} /></div></div>; })}</div>
           {syncLabel && <p className={styles.syncStatus} data-sync-state={syncStatus} role="status"><i aria-hidden="true" />{syncLabel}</p>}

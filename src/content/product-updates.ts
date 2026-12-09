@@ -9,10 +9,25 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "bank";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "practice-tests-and-solved-questions-2026-12-09",
+    date: "2026-12-09",
+    category: "Workspace",
+    title: "Practice tests and clearer question progress",
+    summary: "Practice Tests brings both timed SAT Math tests into one place. In the Question Bank, a green checkmark now marks each question you’ve solved correctly.",
+    changes: [
+      "Each practice test has 44 questions across two timed modules. Open an existing Predictions link to return to the test and pick up where you left off.",
+      "Question Bank cards use a light difficulty gradient. Solving a question correctly gives its card a green gradient and an illustrated checkmark.",
+      "Practice this trick opens a related Question Bank exercise directly from a solver result.",
+      "Learn progress cards have new illustrations. Lesson and checkpoint answer choices press down when selected and highlight your choice in green.",
+    ],
+    visual: "practice-tests",
+    link: { href: "/practice-tests", label: "Open practice tests" },
+  },
   {
     id: "solver-availability-2026-12-04",
     date: "2026-12-04",

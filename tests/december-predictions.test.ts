@@ -312,12 +312,14 @@ test("form and section checks only accept the ids the app defines", () => {
 });
 
 test("sign-in redirects accept every module, section and question link and nothing else", () => {
-  for (const form of forms) assert.equal(safeAuthRedirect("/predictions?test=" + form), "/predictions?test=" + form);
-  for (const section of ["1", "2"]) assert.equal(safeAuthRedirect("/predictions?section=" + section), "/predictions?section=" + section);
-  for (const q of DECEMBER_QUESTIONS) assert.equal(safeAuthRedirect("/predictions?question=" + q.id), "/predictions?question=" + q.id);
-  assert.equal(safeAuthRedirect("/predictions"), "/predictions");
-  for (const bad of ["/predictions?test=mixed-3", "/predictions?section=3", "/predictions?question=dec-133", "/predictions?question=dec-00", "/predictions?test=advanced&next=//bad.example", "/predictions?question=dec-1"]) {
-    assert.equal(safeAuthRedirect(bad), "/solve", bad);
+  for (const base of ["/predictions", "/practice-tests"]) {
+    for (const form of forms) assert.equal(safeAuthRedirect(base + "?test=" + form), base + "?test=" + form);
+    for (const section of ["1", "2"]) assert.equal(safeAuthRedirect(base + "?section=" + section), base + "?section=" + section);
+    for (const q of DECEMBER_QUESTIONS) assert.equal(safeAuthRedirect(base + "?question=" + q.id), base + "?question=" + q.id);
+    assert.equal(safeAuthRedirect(base), base);
+    for (const bad of [base + "?test=mixed-3", base + "?section=3", base + "?question=dec-133", base + "?question=dec-00", base + "?test=advanced&next=//bad.example", base + "?question=dec-1"]) {
+      assert.equal(safeAuthRedirect(bad), "/solve", bad);
+    }
   }
 });
 

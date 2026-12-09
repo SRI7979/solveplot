@@ -50,7 +50,7 @@ export default async function LoginPage({
         <section className={`${styles.card} appPageEnter`}>
           {configured ? (
             <AuthForm mode={mode} next={next} notice={notice} key={mode}
-              description={next.startsWith("/predictions") ? "Sign in to open December SAT predictions and timed practice tests." : undefined} />
+              description={(next.startsWith("/practice-tests") || next.startsWith("/predictions")) ? "Sign in to take SAT Math practice tests and review your results." : undefined} />
           ) : (
             <>
               <h1>Accounts are almost ready</h1>

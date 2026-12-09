@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BankCatalogSkeleton, BankAnalyticsSkeleton } from "./question-bank-loading";
 import styles from "./workspace-loading.module.css";
 
-export type WorkspaceLoadingView = "predictions" | "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
+export type WorkspaceLoadingView = "practice-tests" | "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
 
 function Bone({ width = "100%", height = 13, className = "" }: { width?: CSSProperties["width"]; height?: number; className?: string }) {
   return <span className={`${styles.bone} ${className}`} style={{ width, height }} />;
@@ -44,11 +44,21 @@ function SavedProblemSkeleton() {
   return <div className={styles.savedProblem}><div className={styles.savedSolution}><div className={styles.sectionHeading}><Bone width={96} height={13} /><Bone width={90} height={35} className={styles.pill} /></div><div className={styles.questionCopy}><Copy /><Bone width="68%" /></div><div className={styles.solutionDivider} /><Bone width={170} height={22} /><Bone height={62} className={styles.icon} /><Bone width={130} height={11} /><Bone width="80%" height={24} /><Copy /><div className={styles.solutionStep}><Bone width={26} height={26} className={styles.icon} /><Copy /></div><div className={styles.solutionStep}><Bone width={26} height={26} className={styles.icon} /><Copy /></div></div><div className={styles.savedCalculator}><div className={styles.calculatorToolbar}><Bone width={90} height={17} /><Bone width={122} height={33} className={styles.pill} /></div><Graph /><div className={styles.calculatorFooter}><Bone width={90} height={10} /><Bone width={130} height={31} className={styles.pill} /></div></div></div>;
 }
 
-const titleViews: Record<string, WorkspaceLoadingView> = { "Question bank": "question-bank", Solver: "solve", Learn: "learn", History: "history", "Saved tricks": "tricks", Settings: "settings", "Your profile": "profile", "Saved problem": "history-detail" };
+const titleViews: Record<string, WorkspaceLoadingView> = { "Practice tests": "practice-tests", "Question bank": "question-bank", Solver: "solve", Learn: "learn", History: "history", "Saved tricks": "tricks", Settings: "settings", "Your profile": "profile", "Saved problem": "history-detail" };
 
 /** Route-specific visual hierarchy, shared by route fallbacks and navigation overlays. */
 export default function WorkspacePlaceholder({ title, variant = titleViews[title] ?? "history" }: { title: string; variant?: WorkspaceLoadingView }) {
-  if (variant === "question-bank" || variant === "predictions") return <BankCatalogSkeleton predictions={variant === "predictions"} />;
+  if (variant === "question-bank") return <BankCatalogSkeleton />;
+  if (variant === "practice-tests") return <div className={styles.page} data-loading-view="practice-tests" aria-busy="true">
+    <span className={styles.srOnly} role="status">Loading practice tests</span>
+    <div aria-hidden="true">
+      <Heading title="Practice tests" action={false} />
+      <div className={styles.practiceCards}>
+        {[0, 1].map(test => <div key={test} className={styles.practiceCard}><Bone height={108} /><div className={styles.courseCopy}><Copy /><Bone width={140} height={42} className={styles.pill} /></div></div>)}
+      </div>
+      <Bone height={100} className={styles.practiceTeaser} />
+    </div>
+  </div>;
   if (variant === "question-bank-analytics") return <BankAnalyticsSkeleton />;
   return <div className={styles.page} data-loading-view={variant} aria-busy="true"><span role="status" className={styles.srOnly}>Loading {title}…</span><div aria-hidden="true">{variant === "solve" ? <SolverSkeleton /> : variant === "learn" ? <LearnSkeleton /> : variant === "history" ? <LibrarySkeleton /> : variant === "tricks" ? <LibrarySkeleton tricks /> : variant === "settings" ? <SettingsSkeleton /> : variant === "profile" ? <ProfileSkeleton /> : <SavedProblemSkeleton />}</div></div>;
 }

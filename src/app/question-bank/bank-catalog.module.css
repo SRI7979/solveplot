@@ -53,6 +53,22 @@
 .reset { display:inline-flex; align-items:center; gap:6px; border:0; min-height:44px; padding:8px 0; background:none; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
 .questionList { display:flex; flex-direction:column; gap:12px; }
 .questionCard { display:grid; grid-template-columns:110px minmax(0,1fr) auto; align-items:center; gap:24px; padding:23px; border:1px solid var(--border); border-radius:20px; background:var(--surface); }
+.questionCard[data-solved=true] {
+  position:relative;
+  grid-template-columns:110px minmax(0,1fr) clamp(66px,7.5vw,112px) auto;
+}
+.solvedArt {
+  display:block;
+  width:100%;
+  height:auto;
+  color:color-mix(in srgb,var(--muted) 46%,transparent);
+  pointer-events:none;
+}
+.checkInk { stroke:var(--solved-ink); }
+@media (max-width:700px) {
+  .questionCard[data-solved=true] { grid-template-columns:64px minmax(0,1fr); }
+  .solvedArt { position:absolute; right:10px; bottom:9px; width:68px; }
+}
 .questionArt { --diagram:#4c98c3; display:flex; align-items:center; justify-content:center; width:110px; height:96px; color:var(--diagram); border-radius:15px; background:color-mix(in srgb,var(--diagram) 7%,transparent); }
 .questionArt.page [data-tone=violet] { --diagram:#a38ad8; }
 .questionArt.page [data-tone=teal] { --diagram:#5da89e; }
@@ -64,7 +80,6 @@
 .questionDescription { font-size:13px; line-height:1.6; color:var(--muted); margin:0 0 11px; }
 .questionTags { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
 .difficulty,.status { display:inline-flex; align-items:center; gap:6px; font-size:11px; line-height:1.4; color:var(--muted); }
-.status[data-status=correct] { color:var(--bank-blue); }
 .status[data-status=incorrect] { color:var(--foreground); }
 .statusIcon { width:14px; height:14px; }
 .empty { text-align:center; border:1px dashed var(--border); border-radius:20px; padding:45px 20px; color:var(--muted); }
@@ -120,4 +135,4 @@
 
 :global(html[data-theme="light"]) .domainCard,
 :global(html[data-theme="light"]) .questionCard,
-:global(html[data-theme="light"]) .filters { background:var(--surface-raised); }
+:global(html[data-theme="light"]) .filters { background-color:var(--surface-raised); }

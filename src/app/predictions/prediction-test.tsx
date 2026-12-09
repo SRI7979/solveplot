@@ -28,7 +28,7 @@ function mixOf(questions: PredictionQuestion[]) {
 }
 
 function BackLink() {
-  return <Link className={styles.back} href="/predictions" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> December predictions</Link>;
+  return <Link className={styles.back} href="/practice-tests" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> Practice tests</Link>;
 }
 
 /** The attempt lives in this tab's sessionStorage, so nothing renders until the client has it. */
@@ -132,10 +132,10 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
       <p>Use the calculator, reference, notes, and highlighter as you work. Answers and solutions open once you finish.</p></>}
     overlays={<>
       {modal === "leave" && <ExamModal title="Leave this test?" onClose={() => setModal(null)}>
-        <p>Your timer keeps running while you are away, and your answers stay saved in this tab. Open this test from December predictions to pick up where you left off.</p>
+        <p>Your timer keeps running while you are away, and your answers stay saved in this tab. Open this test from Practice tests to pick up where you left off.</p>
         <div className={exam.modalActions}>
           <button type="button" className={bank.quietButton} onClick={() => setModal(null)}>Keep working</button>
-          <Link className={bank.primary} href="/predictions" prefetch={false}>Leave test</Link>
+          <Link className={bank.primary} href="/practice-tests" prefetch={false}>Leave test</Link>
         </div>
       </ExamModal>}
       {modal === "submit" && <ExamModal title={submit.title} onClose={() => setModal(null)}>

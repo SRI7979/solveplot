@@ -29,3 +29,7 @@
   .exerciseLoading { padding-inline:12px; }.exerciseHeader { min-height:70px; }.exerciseHeader > .bone:first-child { width:56% !important; }.exerciseFrame { min-height:calc(100dvh - 94px); border-radius:22px; }.exerciseEyebrow { padding:24px 22px; }.exerciseContent { padding:26px 22px; gap:18px; }.exerciseContent > .bone { height:24px !important; width:90% !important; }.teachingVisual { grid-template-columns:1fr; }.teachingVisual > div { grid-template-columns:1fr 1fr; align-items:center; gap:14px; padding:18px; }.teachingVisual > div > .bone:last-child { display:none; }.exerciseActions { padding:23px 22px; }.exerciseActions > .bone { width:100% !important; max-width:350px; }.entryPreview { gap:15px; padding:16px; }.answerChoices { grid-template-columns:1fr; gap:11px; }.answerChoices > .bone { height:57px !important; }.calculatorToolbar { padding:14px; min-height:62px; }.compactGraph { min-height:260px; height:260px; }.graphRows > div { padding:20px 12px; }
 }
 @media (max-width:370px) { .courseCards { grid-template-columns:1fr; }.courseCard:last-child { display:block; }.courseArt { height:130px; } }
+
+.practiceCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+.practiceCard { overflow: hidden; border: 1px solid var(--control-border); border-radius: 20px; }
+.practiceTeaser { margin-top: 18px; border-radius: 20px; }

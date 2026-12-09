@@ -3,6 +3,11 @@ import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import styles from "./updates.module.css";
 
 const screenshots = {
+  "practice-tests": {
+    file: "practice-tests-20261209", width: 1152, height: 540,
+    alt: "Two SAT Math practice test cards with graph illustrations and a locked Coming soon panel below",
+    caption: "The Practice Tests page on December 9, 2026. Each test contains 44 questions across two timed modules.",
+  },
   reading: { file: "reading-pages-20261101", width: 1440, height: 1000, alt: "SolvePlot’s dark guide directory with topic previews and plain, unnumbered guide labels", caption: "The guide directory in this release. Worked examples remain public and do not require sign-in." },
   landing: { file: "homepage-refresh", width: 1425, height: 860, alt: "SolvePlot homepage with scenic artwork, the solver introduction, product screenshots, and separate glass navigation bubbles", caption: "The refreshed homepage uses SolvePlot's existing artwork and logo, with screenshots and direct links to the main features." },
   guides: { file: "public-guides", width: 1440, height: 1000, alt: "SolvePlot public guide directory with worked topics for Desmos, systems, regression, and quadratics", caption: "The public guide directory. Each topic opens a complete worked example without requiring sign-in." },

@@ -1,6 +1,6 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; padding: 22px 0; border-top: 1px solid var(--border); }
 .compactActions { margin-top: 20px; padding: 0; border-top: 0; }
-.actions > button { min-height: 43px; }
+.actions > :global(.secondaryButton) { min-height: 43px; text-decoration: none; }
 .lessonLink { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; text-decoration: none; transition: color 150ms; }
 .lessonLink:hover { color: var(--selection-accent); }
 .lessonLink span { display: grid; gap: 2px; }

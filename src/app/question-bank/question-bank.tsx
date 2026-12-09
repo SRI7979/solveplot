@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
-import { ArrowRight, CircleCheck, CircleX, LockKeyhole, BarChart3, Bookmark, Search, Shuffle, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { ArrowRight, CircleX, LockKeyhole, BarChart3, Bookmark, Search, Shuffle, X } from "lucide-react";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import { useQuestionBankProgress, resumeOrStartBankAttempt, saveBankResume, getBankMetrics } from "@/components/use-question-bank-progress";
 import type { BankQuestionSummary, BankSkill, QuestionBankQuestion } from "@/lib/question-bank-types";
@@ -22,7 +23,7 @@ import styles from "./bank-catalog.module.css";
 
 const BankExercise = lazy(() => import("./bank-exercise"));
 
-export type BankProps = { questions: QuestionBankQuestion[]; catalog: BankQuestionSummary[]; skills: BankSkill[]; scope: string; reviewOnly?: boolean; initialSkillId?: string };
+export type BankProps = { questions: QuestionBankQuestion[]; catalog: BankQuestionSummary[]; skills: BankSkill[]; scope: string; reviewOnly?: boolean; initialSkillId?: string; linkedQuestionId?: string };
 type Session = BankPracticeSession;
 
 const PROGRESS = ["All questions", "Unanswered", "Previously answered", "Previously incorrect", "Bookmarked"];
@@ -39,8 +40,23 @@ function plural(count: number, word: string) { return `${count} ${word}${count =
 
 
 
-export default function QuestionBank({ questions, catalog, skills, scope, reviewOnly = false, initialSkillId }: BankProps) {
+function SolvedIllustration() {
+  return <svg className={styles.solvedArt} viewBox="0 0 126 94" fill="none"
+    role="img" aria-label="Solved correctly" focusable="false"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <g transform="rotate(-9 64 48)">
+      <path d="m30 20-5 57a4 4 0 0 0 4 4l62 4a4 4 0 0 0 4-4l1-9" />
+      <rect x="32" y="13" width="65" height="64" rx="5" />
+      <path d="M33 27h63M43 10v8m11-8v8m11-8v8m11-8v8m11-8v8M42 66h16" />
+      <path className={styles.checkInk} strokeWidth="3.5" d="m49 47 12 12 22-23" />
+    </g>
+    <path className={styles.checkInk} d="m102 18 4-6m0 13 7-2" />
+  </svg>;
+}
+
+export default function QuestionBank({ questions, catalog, skills, scope, reviewOnly = false, initialSkillId, linkedQuestionId }: BankProps) {
   const { requireSignIn, isGuest } = useGuestAuth();
+  const router = useRouter();
   const { progress } = useQuestionBankProgress(scope);
   const catalogIds = useMemo(() => catalog.map(q => q.id), [catalog]);
   const [filters, setFilters] = useState<BankFilters>(() => linkedBankFilters(skills, initialSkillId, reviewOnly));
@@ -76,15 +92,30 @@ export default function QuestionBank({ questions, catalog, skills, scope, review
   }
   function reset() { setFilters(defaultBankFilters()); setOrder("Topic order"); }
 
+  const openedLink = useRef<string | null>(null);
+  const enterLinkedQuestion = useEffectEvent((id: string) => open([id]));
+  useEffect(() => {
+    if (linkedQuestionId && openedLink.current !== linkedQuestionId) {
+      openedLink.current = linkedQuestionId;
+      enterLinkedQuestion(linkedQuestionId);
+    }
+  }, [linkedQuestionId]);
+
+  function exitPractice() {
+    if (linkedQuestionId) router.replace("/question-bank", { scroll: false });
+    else setSession(null);
+  }
+  if (linkedQuestionId && !session) return <BankPracticeLoading onExit={exitPractice} />;
+
   const question = session ? questions.find(q => q.id === session.ids[session.index]) : null;
-  if (session && question) return <Suspense fallback={<BankPracticeLoading onExit={() => setSession(null)} />}><BankExercise key={`${scope}:${session.attempts[question.id]}`} question={question} skillTitle={skillTitle(question.skillId)} scope={scope}
+  if (session && question) return <Suspense fallback={<BankPracticeLoading onExit={exitPractice} />}><BankExercise key={`${scope}:${session.attempts[question.id]}`} question={question} skillTitle={skillTitle(question.skillId)} scope={scope}
     attemptId={session.attempts[question.id]} position={session.index + 1} total={session.ids.length}
     items={session.ids.map(id => ({ id, locked: !questions.some(q => q.id === id), attemptId: session.attempts[id] }))}
     stopwatchEnabled={session.stopwatchEnabled} onStopwatchEnabledChange={enabled => {
       const next = { ...session, stopwatchEnabled: enabled };
       saveBankSession(scope, next, catalogIds); setSession(next);
     }}
-    onJump={index => open(session.ids, index, session.attempts)} onExit={() => setSession(null)}
+    onJump={index => open(session.ids, index, session.attempts)} onExit={exitPractice}
     onBack={session.index > 0 ? () => open(session.ids, session.index - 1, session.attempts) : undefined}
     onNext={session.index + 1 < session.ids.length ? () => open(session.ids, session.index + 1, session.attempts) : undefined} /></Suspense>;
   return <div className={styles.page}>
@@ -114,9 +145,21 @@ export default function QuestionBank({ questions, catalog, skills, scope, review
           const status = statuses.get(q.id);
           const locked = !questions.some(question => question.id === q.id);
           const bookmarked = Boolean(progress.annotations[q.id]?.review);
-          return <article key={q.id} className={styles.questionCard + " " + difficultyTile.tile} data-difficulty={q.difficulty}>
+          return <article key={q.id} className={styles.questionCard + " " + difficultyTile.tile} data-difficulty={q.difficulty} data-solved={status === "correct"}>
             <div className={styles.questionArt} data-tone={domainDetails[skill.domain].tone}><BankDiagram domain={skill.domain} skill={skill.id} /></div>
-            <div className={styles.questionCopy}><p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p><h3>{q.title}</h3><p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p><div className={styles.questionTags}><span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span><span className={styles.status} data-status={status ?? "new"}>{status === "correct" ? <CircleCheck size={14} /> : status === "incorrect" ? <CircleX size={14} /> : null}{status === "correct" ? "Answered correctly" : status === "incorrect" ? "Try again" : "Not attempted"}</span>{bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}</div></div>
+            <div className={styles.questionCopy}>
+              <p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p>
+              <h3>{q.title}</h3>
+              <p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p>
+              <div className={styles.questionTags}>
+                <span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span>
+                {status !== "correct" && <span className={styles.status} data-status={status ?? "new"}>
+                  {status === "incorrect" ? <><CircleX size={14} />Try again</> : "Not attempted"}
+                </span>}
+                {bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}
+              </div>
+            </div>
+            {status === "correct" && <SolvedIllustration />}
             <button className={styles.practiceButton} onClick={() => start(available, q.id)} aria-label={`${locked ? "Sign in to practice" : "Practice"}: ${q.title}`}>{locked ? <LockKeyhole size={15} /> : null}{status ? "Review" : "Practice"}<ArrowRight size={17} /></button>
           </article>;
         })}

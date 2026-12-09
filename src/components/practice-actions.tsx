@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, Repeat2 } from "lucide-react";
 import { LearnIcon } from "@/components/product-icons";
 import { getLessonForTechnique, getLessonHref } from "@/lib/learn-catalog";
+import { trickPracticeHref } from "@/lib/trick-practice";
 import { TECHNIQUES } from "@/lib/technique-vocabulary";
 import type { PracticeSource } from "@/lib/practice-types";
 import { useGuestAuth } from "./guest-auth-provider";
@@ -35,11 +36,15 @@ export default function PracticeActions({ source, techniqueName, compact = false
 
   return (
     <div className={`${styles.actions} ${compact ? styles.compactActions : ""}`} data-tutor-ignore>
-      <button ref={trigger} type="button" className="secondaryButton" onClick={() => {
-        if (!requireSignIn("practice")) setOpen(true);
-      }} aria-haspopup="dialog">
-        {compact ? "Practice problem" : <><Repeat2 size={17} /> Practice this trick <ArrowRight size={16} /></>}
-      </button>
+      {!compact && technique ? (
+        <Link href={trickPracticeHref(technique.id)} className="secondaryButton">
+          <Repeat2 size={17} /> Practice this trick <ArrowRight size={16} />
+        </Link>
+      ) : (
+        <button ref={trigger} type="button" className="secondaryButton" onClick={() => {
+          if (!requireSignIn("practice")) setOpen(true);
+        }} aria-haspopup="dialog">Practice problem</button>
+      )}
       {lesson && <Link href={getLessonHref(lesson)} className={styles.lessonLink}>
         <LearnIcon size={16} />
         <span>Learn {lesson.title}<small>Example and interactive lesson</small></span>
