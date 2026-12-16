@@ -12,15 +12,14 @@ export const metadata = {
 };
 
 export default async function LearnPage({ searchParams }: { searchParams: Promise<{ path?: string; open?: string }> }) {
-  const user = await getCurrentUser();
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
   const previewAccess = isLocalLearnReview();
-  const query = await searchParams;
   const selectedPath = query.path === "sat" ? "sat" : "desmos";
   const target = safeAuthRedirect(query.open);
   const signInNext = target.startsWith("/learn/") ? target : undefined;
   if ((user || previewAccess) && signInNext) redirect(signInNext);
   return (
-    <HistoryShell email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl} authenticated={Boolean(user)} active="learn">
+    <HistoryShell fullWidth email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl} authenticated={Boolean(user)} active="learn">
       <LearnCatalog initialPath={selectedPath} progressScope={user ? `user:${user.id}` : "guest"} signInNext={signInNext} previewAccess={previewAccess} />
     </HistoryShell>
   );

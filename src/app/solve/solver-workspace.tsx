@@ -20,8 +20,10 @@ import {
   ImageIcon,
   List,
   ScanLine,
-  Upload,
+  ChartSpline,
 } from "lucide-react";
+import { Sky } from "@/components/cloud/Sky";
+import "@/components/cloud/cloud.css";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
 import { CalculatorVerificationProvider } from "@/components/calculator-verification";
 import DesmosCalculator from "@/components/desmos-calculator";
@@ -211,6 +213,7 @@ export default function SolverWorkspace({
   const [sampleLoading, setSampleLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [imageZoomed, setImageZoomed] = useState(false);
+  const [calculatorOpened, setCalculatorOpened] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<"solution" | "calculator">(
     "solution",
   );
@@ -974,7 +977,6 @@ export default function SolverWorkspace({
     inputVersion.current += 1;
     void discardSolverInput().catch(() => {});
     setImage(null);
-    setProblemText("");
     resetResult();
     setError(null);
     setRevision((value) => value + 1);
@@ -986,6 +988,9 @@ export default function SolverWorkspace({
     const startOver = () => {
       request.current?.abort();
       clearImage();
+      setProblemText("");
+      setDragging(false);
+      setCalculatorOpened(false);
       setMobilePanel("solution");
     };
     const onKey = (event: KeyboardEvent) => {
@@ -1001,11 +1006,15 @@ export default function SolverWorkspace({
     };
   }, [clearImage]);
 
-  useEffect(() => {
-    const show = () => setMobilePanel("calculator");
-    window.addEventListener(SHOW_CALCULATOR_EVENT, show);
-    return () => window.removeEventListener(SHOW_CALCULATOR_EVENT, show);
+  // Keep scratch work when switching back to the upload view on a small screen.
+  const showCalculator = useCallback(() => {
+    setCalculatorOpened(true);
+    setMobilePanel("calculator");
   }, []);
+  useEffect(() => {
+    window.addEventListener(SHOW_CALCULATOR_EVENT, showCalculator);
+    return () => window.removeEventListener(SHOW_CALCULATOR_EVENT, showCalculator);
+  }, [showCalculator]);
 
   function switchTechnique(methodId: string) {
     if (methodId === current.current.selectedId) return;
@@ -1020,7 +1029,8 @@ export default function SolverWorkspace({
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
     const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
-    setMobilePanel(next === 0 ? "solution" : "calculator");
+    if (next === 0) setMobilePanel("solution");
+    else showCalculator();
     event.currentTarget.parentElement
       ?.querySelectorAll("button")
       [next]?.focus();
@@ -1059,7 +1069,7 @@ export default function SolverWorkspace({
           tabIndex={mobilePanel === "calculator" ? 0 : -1}
           aria-controls="calculator-panel"
           onKeyDown={(event) => panelKey(event, 1)}
-          onClick={() => setMobilePanel("calculator")}
+          onClick={showCalculator}
         >
           <ScanLine size={18} />
           Calculator
@@ -1067,7 +1077,7 @@ export default function SolverWorkspace({
         </div>
       </div>
       <main className={styles.main}>
-        <h1 className={styles.srOnly}>SAT Math solver</h1>
+        {solution && <h1 className={styles.srOnly}>SAT Math solver</h1>}
         <CalculatorVerificationProvider>
           <SolverOutcomeAnalytics selectedMethodId={selectedMethodId} solution={solution} explanationReady={!loading && explanationStatus === "ready"} measurement={measurement.current} />
           <div
@@ -1196,115 +1206,128 @@ export default function SolverWorkspace({
                 ) : (
                   <>
                     <header className={styles.uploadHeading}>
-                      <h2 id="upload-title">New problem</h2>
-                      <p>Upload or type a question</p>
-                    </header>
-                    <div
-                      className={`${styles.inputModes} segmentedControl solverInputModes`}
-                      role="group"
-                      aria-label="Problem input type"
-                    >
-                      <button
-                        type="button"
-                        className="choiceControl"
-                        aria-pressed={inputMode === "image"}
-                        disabled={busy}
-                        onClick={() => {
-                          inputVersion.current += 1;
-                          setInputMode("image");
-                          resetResult();
-                          setError(null);
-                        }}
+                      <div>
+                        <h1 id="upload-title">SAT Math solver</h1>
+                        <p>Solve a question with Desmos or work through it by hand</p>
+                      </div>
+                      <div
+                        className={`${styles.inputModes} segmentedControl solverInputModes`}
+                        role="group"
+                        aria-label="Problem input type"
                       >
-                        <ImageIcon className="solverInputImageIcon" size={16} aria-hidden="true" /> Image
-                      </button>
-                      <button
-                        type="button"
-                        className="choiceControl"
-                        aria-pressed={inputMode === "text"}
-                        disabled={busy}
-                        onClick={() => {
-                          inputVersion.current += 1;
-                          setInputMode("text");
-                          resetResult();
-                          setError(null);
-                        }}
-                      >
-                        <FileText className="solverInputTextIcon" size={16} aria-hidden="true" /> Type a problem
-                      </button>
-                    </div>
-                    {inputMode === "text" ? (
-                      <div className={styles.textEntry}>
-                        <label htmlFor="problem-text">Your question</label>
-                        <textarea
-                          id="problem-text"
-                          ref={textInput}
-                          className={`${styles.problemText} appField`}
-                          value={problemText}
+                        <button
+                          type="button"
+                          className="choiceControl"
+                          aria-pressed={inputMode === "image"}
                           disabled={busy}
-                          rows={8}
-                          maxLength={MAX_PROBLEM_TEXT_LENGTH}
-                          spellCheck={false}
-                          autoCapitalize="off"
-                          aria-describedby="problem-text-help"
-                          placeholder={
-                            "Example: y = x^2 − 4x + 1 and y = 2x + 8.\n\nWhat is the positive x-coordinate where the graphs intersect?"
-                          }
-                          onChange={(event) => {
+                          onClick={() => {
                             inputVersion.current += 1;
-                            setProblemText(event.target.value);
-                            if (methods.length || awaitingCalculator || notice)
-                              resetResult();
+                            setInputMode("image");
+                            resetResult();
                             setError(null);
                           }}
-                          onKeyDown={(event) => {
-                            if (
-                              (event.metaKey || event.ctrlKey) &&
-                              event.key === "Enter" &&
-                              !busy &&
-                              cooldownSeconds === 0
-                            ) {
-                              event.preventDefault();
-                              if (awaitingCalculator) retryCalculatorCheck();
-                              else void solve();
+                        >
+                          <ImageIcon className="solverInputImageIcon" size={16} aria-hidden="true" /> Image
+                        </button>
+                        <button
+                          type="button"
+                          className="choiceControl"
+                          aria-pressed={inputMode === "text"}
+                          disabled={busy}
+                          onClick={() => {
+                            inputVersion.current += 1;
+                            setInputMode("text");
+                            setDragging(false);
+                            resetResult();
+                            setError(null);
+                          }}
+                        >
+                          <FileText className="solverInputTextIcon" size={16} aria-hidden="true" /> Type a problem
+                        </button>
+                      </div>
+                    </header>
+                    <div
+                      className={styles.inputSurface}
+                      data-dragging={dragging || undefined}
+                      data-filled={hasInput || undefined}
+                      aria-busy={busy}
+                    >
+                      <div className={`cloud-page ${styles.uploadSky}`} aria-hidden="true">
+                        <Sky compact />
+                      </div>
+                      {inputMode === "text" ? (
+                        <div className={styles.textEntry}>
+                          <label htmlFor="problem-text">Your question</label>
+                          <textarea
+                            id="problem-text"
+                            ref={textInput}
+                            className={styles.problemText}
+                            value={problemText}
+                            disabled={busy}
+                            rows={8}
+                            maxLength={MAX_PROBLEM_TEXT_LENGTH}
+                            spellCheck={false}
+                            autoCapitalize="off"
+                            aria-describedby="problem-text-help"
+                            placeholder="If x^2 − 4x + 3 = 0, what is the larger value of x?"
+                            onChange={(event) => {
+                              inputVersion.current += 1;
+                              setProblemText(event.target.value);
+                              if (methods.length || awaitingCalculator || notice)
+                                resetResult();
+                              setError(null);
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                (event.metaKey || event.ctrlKey) &&
+                                event.key === "Enter" &&
+                                !busy &&
+                                cooldownSeconds === 0
+                              ) {
+                                event.preventDefault();
+                                if (awaitingCalculator) retryCalculatorCheck();
+                                else void solve();
+                              }
+                            }}
+                          />
+                          <div className={styles.textEntryHelp}>
+                            <p id="problem-text-help">
+                              Include any answer choices. Use ^ for powers, like x^2.
+                            </p>
+                            <span>
+                              {problemText.length.toLocaleString()} / 6,000
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          className={styles.uploadZone}
+                          role="group"
+                          aria-label="Question image upload"
+                          aria-describedby="paste-help"
+                          tabIndex={0}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            if (!busy) setDragging(true);
+                          }}
+                          onDragLeave={(event) => {
+                            const next = event.relatedTarget;
+                            if (!(next instanceof Node && event.currentTarget.contains(next))) {
+                              setDragging(false);
                             }
                           }}
-                        />
-                        <div className={styles.textEntryHelp}>
-                          <p id="problem-text-help">
-                            Include any answer choices. Use ^ for powers, like
-                            x^2.
-                          </p>
-                          <span>
-                            {problemText.length.toLocaleString()} / 6,000
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className={`${styles.uploadZone} ${image ? styles.hasImage : ""} ${dragging ? styles.dragging : ""} ${busy ? styles.uploadDisabled : ""}`}
-                        role="group"
-                        aria-label="Question image upload"
-                        aria-describedby="paste-help"
-                        tabIndex={0}
-                        onDragOver={(event) => {
-                          event.preventDefault();
-                          if (!busy) setDragging(true);
-                        }}
-                        onDragLeave={() => setDragging(false)}
-                        onDrop={(event) => {
-                          event.preventDefault();
-                          setDragging(false);
-                          if (!busy && event.dataTransfer.files.length > 1)
-                            setError(
-                              "Upload one image at a time, with one complete math question.",
-                            );
-                          else if (!busy && event.dataTransfer.files[0])
-                            selectFile(event.dataTransfer.files[0]);
-                        }}
-                      >
-                        {image ? (
-                          <>
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            setDragging(false);
+                            if (!busy && event.dataTransfer.files.length > 1)
+                              setError(
+                                "Upload one image at a time, with one complete math question.",
+                              );
+                            else if (!busy && event.dataTransfer.files[0])
+                              selectFile(event.dataTransfer.files[0]);
+                          }}
+                        >
+                          {image ? (
                             <Image
                               src={image.url}
                               width={900}
@@ -1312,74 +1335,84 @@ export default function SolverWorkspace({
                               unoptimized
                               alt="Your uploaded math question"
                               className={styles.preview}
+                              onLoad={({ currentTarget: photo }) => {
+                                photo.style.setProperty("--preview-ratio", String(photo.naturalWidth / photo.naturalHeight));
+                              }}
                             />
-                            <div className={styles.fileDetails}>
-                              <span>{image.file.name}</span>
+                          ) : (
+                            <>
+                              <SolverPlot />
+                              <strong>Drop a screenshot here</strong>
+                              <p id="paste-help">Or paste with <kbd>⌘ V</kbd> or <kbd>Ctrl V</kbd></p>
                               <button
                                 type="button"
-                                className="textControl dangerControl"
-                                onClick={clearImage}
+                                className="primaryButton"
+                                onClick={() => fileInput.current?.click()}
                                 disabled={busy}
-                                aria-label="Remove uploaded image"
                               >
-                                Remove
+                                <ImageIcon size={17} />
+                                Choose image
                               </button>
-                            </div>
-                          </>
-                        ) : (
+                              <small>PNG, JPG, or WebP · up to 8 MB</small>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {hasInput && (
+                      <div className={styles.solveActions}>
+                        {inputMode === "image" && image && (
                           <>
-                            <span className={styles.uploadIcon}>
-                              <Upload size={27} strokeWidth={1.8} />
-                            </span>
-                            <strong>Drop your question here</strong>
-                            <p>Use a clear screenshot</p>
+                            <div className={styles.fileDetails}>
+                              <span title={image.file.name}>{image.file.name}</span>
+                              <small id="paste-help">Paste a new image with ⌘V or Ctrl+V</small>
+                            </div>
+                            <button
+                              type="button"
+                              className={styles.removeImage}
+                              onClick={clearImage}
+                              disabled={busy}
+                              aria-label="Remove uploaded image"
+                            >
+                              Remove
+                            </button>
+                            <button
+                              type="button"
+                              className="secondaryButton"
+                              onClick={() => fileInput.current?.click()}
+                              disabled={busy}
+                            >
+                              <ImageIcon size={17} />
+                              Replace image
+                            </button>
                           </>
                         )}
                         <button
                           type="button"
-                          className="secondaryButton"
-                          onClick={() => fileInput.current?.click()}
-                          disabled={busy}
+                          className={`${styles.solveButton} primaryButton`}
+                          disabled={busy || cooldownSeconds > 0}
+                          onClick={
+                            awaitingCalculator ? retryCalculatorCheck : solve
+                          }
                         >
-                          <ImageIcon size={17} />
-                          {image ? "Replace image" : "Choose image"}
+                          {loading ? (
+                            <>
+                              <span className={styles.spinner} /> Solving…
+                            </>
+                          ) : cooldownSeconds > 0 ? (
+                            `Try again in ${cooldownSeconds}s`
+                          ) : (
+                            <>
+                              {awaitingCalculator
+                                ? "Retry calculator"
+                                : error || notice
+                                  ? "Try again"
+                                  : "Solve"}
+                              <ArrowIcon />
+                            </>
+                          )}
                         </button>
-                        <small>PNG, JPG, or WebP · up to 8 MB</small>
-                        <small id="paste-help">
-                          Paste an image with ⌘V or Ctrl+V
-                        </small>
                       </div>
-                    )}
-                    {(inputMode === "text" || image) && (
-                      <button
-                        type="button"
-                        className={`${styles.solveButton} primaryButton`}
-                        disabled={
-                          !hasInput ||
-                          busy ||
-                          cooldownSeconds > 0
-                        }
-                        onClick={
-                          awaitingCalculator ? retryCalculatorCheck : solve
-                        }
-                      >
-                        {loading ? (
-                          <>
-                            <span className={styles.spinner} /> Solving…
-                          </>
-                        ) : cooldownSeconds > 0 ? (
-                          `Try again in ${cooldownSeconds}s`
-                        ) : (
-                          <>
-                            {awaitingCalculator
-                              ? "Retry calculator"
-                              : error || notice
-                                ? "Try again"
-                                : "Solve"}
-                            <ArrowIcon />
-                          </>
-                        )}
-                      </button>
                     )}
                     {loading && (
                       <div className={styles.cancelRow}>
@@ -1394,13 +1427,14 @@ export default function SolverWorkspace({
                     )}
                     {!hasInput && (
                       <section className={styles.sampleSection}>
+                        <span className={styles.sampleIcon} aria-hidden="true"><ChartSpline size={25} /></span>
                         <div>
                           <h3>Try a sample question</h3>
-                          <p>Calculator walkthrough</p>
+                          <p>{userId ? "Find where a parabola and a line meet" : "Find the roots of a quadratic in Desmos"}</p>
                         </div>
                         <button
                           type="button"
-                          className="primaryButton"
+                          className="secondaryButton"
                           onClick={loadSample}
                           disabled={busy}
                         >
@@ -1521,7 +1555,7 @@ export default function SolverWorkspace({
               aria-label="Desmos calculator"
               id="calculator-panel"
             >
-              <DesmosCalculator
+              {(solution || loading || calculatorOpened) && <DesmosCalculator
                 initialExpressionsOpen
                 openExpressionsOnLoad
                 expressions={
@@ -1542,7 +1576,7 @@ export default function SolverWorkspace({
                     ? `${userId}:${cacheKey}:${selectedMethodId}:${revision}`
                     : undefined
                 }
-              />
+              />}
             </section>
           </div>
         </CalculatorVerificationProvider>
@@ -1594,5 +1628,27 @@ export default function SolverWorkspace({
         </dialog>
       )}
     </WorkspaceAppearance>
+  );
+}
+
+function SolverPlot() {
+  return (
+    <svg className={styles.plot} viewBox="0 0 235 132" fill="none" aria-hidden="true">
+      <g transform="rotate(7 128 66)">
+        <rect x="54" y="12" width="153" height="110" rx="16" fill="#adbbff" />
+        <rect x="54" y="8" width="153" height="110" rx="16" fill="white" />
+        <path d="M70 28h121M70 46h121M70 64h121M70 82h121M70 100h121M80 19v86M98 19v86M116 19v86M134 19v86M152 19v86M170 19v86M188 19v86" stroke="#e1e6f2" />
+        <path d="M70 64h121M116 19v86" stroke="#96a5c3" strokeWidth="1.5" />
+        <path d="M83 21.5Q116 142.5 149 21.5" stroke="#7051dd" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="116" cy="82" r="5" fill="#ff9856" stroke="white" strokeWidth="2"/>
+      </g>
+      <g transform="rotate(-7 53 77)">
+        <rect x="8" y="62" width="90" height="36" rx="10" fill="#cce2ff" />
+        <rect x="8" y="58" width="90" height="36" rx="10" fill="white" />
+        <text x="53" y="82" textAnchor="middle" fontSize="18" fill="#303655" fontFamily="Georgia,serif">y = x² − 1</text>
+      </g>
+      <circle cx="198" cy="36" r="20" fill="#b6ffeb" stroke="white" strokeWidth="4" />
+      <path d="m190 36 5 5 11-11" stroke="#00896d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

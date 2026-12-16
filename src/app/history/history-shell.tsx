@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import styles from "./workspace-section.module.css";
+import SolvePlotLogo from "@/components/solveplot-logo";
 import AccountNav from "@/components/account-nav";
 import workspace from "@/app/solve/page.module.css";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
@@ -9,6 +11,7 @@ export default function HistoryShell({
   avatarUrl,
   name,
   active = "history",
+  fullWidth = false,
   authenticated = true,
   children,
 }: {
@@ -17,21 +20,27 @@ export default function HistoryShell({
   name?: string;
   active?: "practice-tests" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
   authenticated?: boolean;
+  fullWidth?: boolean;
   children: ReactNode;
 }) {
+  const content = fullWidth
+    ? styles.section
+    : active === "question-bank" || active === "practice-tests"
+      ? `${workspace.historyMain} ${workspace.bankMain}`
+      : workspace.historyMain;
   return (
-    <GuestAuthScope authenticated={authenticated}><WorkspaceAppearance className={workspace.shell}>
-      <header className={workspace.header}>
-        <AccountNav
-          email={email}
-          avatarUrl={avatarUrl}
-          name={name}
-          active={active}
-        />
-      </header>
-      <main className={`${workspace.main} ${workspace.historyMain} ${(active === "question-bank" || active === "practice-tests") ? workspace.bankMain : ""}`}>
-        {children}
-      </main>
-    </WorkspaceAppearance></GuestAuthScope>
+    <GuestAuthScope authenticated={authenticated}>
+      <WorkspaceAppearance className={workspace.shell}>
+        <header className={workspace.header}>
+          <AccountNav email={email} avatarUrl={avatarUrl} name={name} active={active} />
+          {fullWidth && (
+            <div className={styles.mobileBrand}>
+              <SolvePlotLogo variant="workspace" />
+            </div>
+          )}
+        </header>
+        <main className={`${workspace.main} ${content}`}>{children}</main>
+      </WorkspaceAppearance>
+    </GuestAuthScope>
   );
 }

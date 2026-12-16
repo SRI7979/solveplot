@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
-import { SavedIcon } from "@/components/product-icons";
+import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
+import StudyIllustration from "@/components/cloud/StudyIllustration";
+import { ArrowRight, Plus } from "lucide-react";
+import TrickExamples from "./trick-examples";
+import library from "./saved-tricks.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { GuestSignInButton } from "@/components/guest-auth-provider";
 import { listTricks } from "@/lib/saved-tricks";
@@ -49,41 +52,35 @@ export default async function TricksPage() {
       avatarUrl={user?.avatarUrl}
       name={user?.name}
       authenticated={Boolean(user)}
+      fullWidth
       active="tricks"
     >
-      <div className={styles.page}>
-        <header className={styles.heading}>
-          <div className={styles.title}>
-            <span className={styles.pageIcon}>
-              <SavedIcon size={24} />
-            </span>
-            <div>
-              <h1>Saved tricks</h1>
-              <p>Saved calculator methods</p>
+      <div>
+        <WorkspaceBanner tone="gold"
+          title="Saved tricks"
+          description={user ? "Review the calculator methods you saved from your solutions" : "Sign in to save Desmos shortcuts from your solutions"}
+          illustration={<StudyIllustration subject="tricks" />}
+        >
+          {!user && <GuestSignInButton next="/tricks" reason="save" className={library.signIn}>
+            Sign in <ArrowRight size={16} />
+          </GuestSignInButton>}
+          <Link href="/solve?new=1"><Plus size={16} /> New problem</Link>
+        </WorkspaceBanner>
+        <div className={library.collection}>
+          {!user ? (
+            <TrickExamples />
+          ) : tricks === null ? (
+            <div className={styles.empty} role="alert">
+              <h2>Saved tricks couldn’t load</h2>
+              <p>Try again in a moment</p>
+              <a href="/tricks" className="secondaryButton">
+                Retry
+              </a>
             </div>
-          </div>
-          <Link href="/solve?new=1" className="primaryButton">
-            <Plus size={17} /> New problem
-          </Link>
-        </header>
-        {!user ? (
-          <div className={styles.empty}>
-            <SavedIcon size={28} aria-hidden="true" />
-            <h2>No saved tricks</h2>
-            <p>Sign in to save methods from your solutions</p>
-            <GuestSignInButton next="/tricks" reason="save" />
-          </div>
-        ) : tricks === null ? (
-          <div className={styles.empty} role="alert">
-            <h2>Saved tricks couldn’t load</h2>
-            <p>Try again in a moment</p>
-            <a href="/tricks" className="secondaryButton">
-              Retry
-            </a>
-          </div>
-        ) : (
-          <SavedTricks initial={tricks} />
-        )}
+          ) : (
+            <SavedTricks initial={tricks} />
+          )}
+        </div>
       </div>
     </HistoryShell>
   );

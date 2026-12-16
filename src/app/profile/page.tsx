@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { Settings } from "lucide-react";
+import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
+import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { requireUser } from "@/lib/auth";
 import { signOut } from "@/app/auth/actions";
 import HistoryShell from "@/app/history/history-shell";
@@ -12,30 +16,31 @@ export const metadata = {
 export default async function ProfilePage() {
   const user = await requireUser("/profile");
   return (
-    <HistoryShell {...user} active="profile">
-      <div className={`${styles.page} appPageEnter`}>
-        <header className="wsPageHeading">
-          <h1>Your profile</h1>
-          <p>Account details</p>
-        </header>
-        <section className={styles.card}>
-          <h2>Account</h2>
-          <div className={styles.accountRow}>
-            <span>Email</span>
-            <strong>{user.email || "No email available"}</strong>
-          </div>
-          <ProfileNameForm name={user.name ?? ""} />
-        </section>
-        <section className={styles.card}>
-          <h2>Password</h2>
-          <p>Change your password</p>
-          <PasswordForm />
-        </section>
-        <form action={signOut}>
-          <button type="submit" className="secondaryButton">
-            Sign out
-          </button>
-        </form>
+    <HistoryShell fullWidth {...user} active="profile">
+      <div>
+        <WorkspaceBanner tone="iris" title="Your profile" description="Manage your account details and password" illustration={<StudyIllustration subject="profile" />}>
+          <Link href="/settings"><Settings size={16} /> Settings</Link>
+        </WorkspaceBanner>
+        <div className={styles.page}>
+          <section className={styles.card}>
+            <h2>Account</h2>
+            <div className={styles.accountRow}>
+              <span>Email</span>
+              <strong>{user.email || "No email available"}</strong>
+            </div>
+            <ProfileNameForm name={user.name ?? ""} />
+          </section>
+          <section className={styles.card}>
+            <h2>Password</h2>
+            <p>Change your password</p>
+            <PasswordForm />
+          </section>
+          <form action={signOut}>
+            <button type="submit" className="secondaryButton">
+              Sign out
+            </button>
+          </form>
+        </div>
       </div>
     </HistoryShell>
   );

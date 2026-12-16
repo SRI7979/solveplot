@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Question bank | SolvePlot", robots: { index: false, follow: false } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ question?: string; review?: string; skill?: string | string[] }> }) {
-  const user = await getCurrentUser();
-  const params = await searchParams;
+  const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
   const linkedQuestion = BANK_QUESTIONS.find(q => q.id === params.question);
   if (linkedQuestion && !user && linkedQuestion.id !== BANK_PREVIEW_ID) {
     redirect(`/login?next=${encodeURIComponent("/question-bank?question=" + linkedQuestion.id)}`);
@@ -19,5 +18,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   // Protected stems, answer keys and solutions never enter a guest's RSC payload.
   const questions = user ? BANK_QUESTIONS : BANK_QUESTIONS.filter(q => q.id === BANK_PREVIEW_ID);
   const catalog = BANK_QUESTIONS.map(({ id, title, skillId, difficulty }) => ({ id, title, skillId, difficulty }));
-  return <HistoryShell active="question-bank" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}><QuestionBank key={`${user?.id ?? "guest"}:${reviewOnly}:${initialSkillId ?? "all"}:${linkedQuestion?.id ?? "catalog"}`} questions={questions} catalog={catalog} skills={BANK_SKILLS} scope={user ? `user:${user.id}` : "guest"} reviewOnly={reviewOnly} linkedQuestionId={linkedQuestion?.id} initialSkillId={initialSkillId} /></HistoryShell>;
+  return <HistoryShell fullWidth active="question-bank" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}><QuestionBank key={`${user?.id ?? "guest"}:${reviewOnly}:${initialSkillId ?? "all"}:${linkedQuestion?.id ?? "catalog"}`} questions={questions} catalog={catalog} skills={BANK_SKILLS} scope={user ? `user:${user.id}` : "guest"} reviewOnly={reviewOnly} linkedQuestionId={linkedQuestion?.id} initialSkillId={initialSkillId} /></HistoryShell>;
 }

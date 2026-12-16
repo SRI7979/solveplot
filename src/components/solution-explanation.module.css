@@ -8,20 +8,21 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
-  margin: 20px 0 28px;
+  margin: 18px 0 20px;
   padding: 12px 15px;
   border: 1px solid var(--accent-border);
   border-radius: 14px;
-  background: var(--answer-fill);
+  background: var(--correct-fill);
+  border-color: color-mix(in srgb, var(--correct-ink) 23%, transparent);
 }
 .answerHeading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  color: var(--brand);
+  color: var(--correct-ink);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 620;
 }
 .answerBox[data-calculator-status="error"] {
   background: var(--paper);
@@ -37,7 +38,7 @@
   height: 25px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--correct-ink);
   color: var(--paper);
 }
 .answerValue {
@@ -45,8 +46,8 @@
   margin-right: auto;
   min-width: 40px;
   color: var(--foreground);
-  font-size: 26px;
-  font-weight: 850;
+  font-size: 21px;
+  font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -58,8 +59,8 @@
 }
 .answerChoice {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 550;
 }
 .verifiedBadge {
   display: inline-flex;
@@ -108,7 +109,7 @@
 .sectionHeading h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 620;
 }
 .sectionHeading > span {
   color: var(--muted);
@@ -121,31 +122,25 @@
   margin: 0;
 }
 .expressionSteps > li {
-  margin: 0;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--border);
-  outline: none;
-}
-.expressionSteps > li:nth-child(3n + 2) {
-  --step-color: var(--secondary-accent);
-  --step-soft: var(--secondary-soft);
-}
-.expressionSteps > li:nth-child(3n + 3) {
-  --step-color: var(--tertiary);
-  --step-soft: var(--tertiary-soft);
+  --step-color:var(--selection-accent);
+  --step-soft:var(--selection-soft);
+  padding: 16px 0;
+  border-top:1px solid var(--border);
+  outline:none;
+  container:line / inline-size;
 }
 .expressionSteps > li > p {
-  margin: 12px 0 0 44px;
-  color: var(--muted);
-  font-size: 14px;
+  margin: 10px 0 0 0;
+  color:var(--foreground);
+  font-size:14px;
+  line-height:1.65;
 }
 .lineHeading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:10px;
 }
 .stepSelect {
   display: flex;
@@ -163,28 +158,18 @@
   display: flex;
   flex-direction: column;
 }
-.stepSelect small {
-  color: var(--step-color, var(--brand));
-  font-size: 10px;
-  font-weight: 800;
-}
-.stepSelect strong {
-  font-size: 16px;
-  font-weight: 850;
-}
+.stepSelect strong { font-size:14px; font-weight:600; }
 .stepNumber {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-bottom-width: 3px;
-  border-radius: 11px;
-  background: var(--step-soft, var(--soft));
-  color: var(--step-color, var(--brand));
-  font-size: 14px;
-  font-weight: 850;
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  flex:none;
+  border-radius:50%;
+  background:var(--step-soft,var(--selection-soft));
+  color:var(--step-color,var(--selection-accent));
+  font-size:13px;
+  font-weight:600;
 }
 .lineActions {
   display: flex;
@@ -199,25 +184,27 @@
   justify-content: center;
   gap: 5px;
   min-height: 34px;
-  padding: 5px 8px;
-  border: 1px solid var(--control-border);
+  padding: 5px 7px;
+  border: 0;
+  cursor:pointer;
   border-radius: 9px;
   background: var(--paper);
   color: var(--muted);
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 550;
 }
 .copyButton:hover {
-  color: var(--brand);
+  color: var(--selection-accent);
+  background:var(--selection-soft);
 }
 .equation {
   cursor: pointer;
-  margin-left: 44px;
-  padding: 14px 13px;
+  margin-left: 0;
+  padding: 13px 15px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--raised);
+  background: var(--surface);
   overflow-x: auto;
   scrollbar-width: thin;
   font-size: 16px;
@@ -246,7 +233,7 @@
   margin: 0 0 8px;
   color: var(--foreground);
   font-size: 17px;
-  font-weight: 850;
+  font-weight: 650;
 }
 .readAnswer p {
   margin: 0;
@@ -319,7 +306,7 @@
   border-radius: 9px;
 }
 .choiceLabel {
-  font-weight: 800;
+  font-weight: 620;
 }
 .selectedChoice {
   background: var(--soft);
@@ -351,8 +338,9 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px;
-  margin-bottom: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 0 var(--control-edge);
   border: 1px solid color-mix(in srgb, var(--selection-accent) 22%, var(--border));
   border-radius: 20px;
   background: linear-gradient(115deg, color-mix(in srgb, var(--selection-accent) 6%, var(--paper)), var(--paper));
@@ -418,8 +406,8 @@
 
 .strategyTitle {
   margin: 28px 0 14px;
-  font-size: 26px;
-  font-weight: 850;
+  font-size: 21px;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.25;
 }
@@ -459,11 +447,8 @@
     translate: 0 0;
   }
 }
-@media (max-width: 520px) {
-  .lineHeading {
-    flex-wrap: wrap;
-  }
-  .lineActions {
-    margin-left: 44px;
-  }
+@container line (max-width: 315px) {
+  .lineActions { gap: 2px; }
+  .copyButton { padding-inline: 4px; }
+  .stepSelect { gap: 7px; }
 }

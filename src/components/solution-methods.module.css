@@ -1,11 +1,12 @@
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.pill { display: inline-flex; padding: 3px; border: 1px solid var(--bank-line, var(--border)); border-radius: 999px; background: var(--bank-control, var(--surface)); }
-.pill button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--bank-muted, var(--muted)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
-.pill button[aria-pressed="true"] { background: var(--solution-method-active-bg, var(--bank-text, var(--foreground))); color: var(--solution-method-active-ink, var(--bank-control, var(--surface))); }
-.pill button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
-.math { margin-block: 16px; color: var(--bank-text, var(--foreground)); }
-.math h3 { margin: 0 0 8px; font-size: 16px; }
-.math p { margin: 0; line-height: 1.65; max-width: 70ch; }
-
-.pill button { transition: scale 110ms ease-out; }
-.pill button:active:not(:disabled) { scale: .96 !important; }
+.actions { flex:1 1 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.pill button { background:none; min-height:31px; padding:4px 12px; border:0; border-radius:9px; color:var(--muted); font:550 13px var(--font-sans); cursor:pointer; }
+.pill button:focus-visible { outline:2px solid var(--selection-accent); }
+.math { margin-block:18px; color:var(--foreground); }
+.result { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:22px; padding:13px 15px; background:var(--correct-fill); border:1px solid color-mix(in srgb,var(--correct-ink) 23%, transparent); color:var(--correct-ink); border-radius:14px; font-size:13px; font-weight:600; }
+.result strong { color:var(--foreground); font-size:20px; min-width:0; overflow-wrap:anywhere; }
+.math h3 { font-size:17px; font-weight:620; letter-spacing:-.02em; margin:0 0 18px; }
+.math ol { list-style:none; margin:0; padding:0; }
+.math li { position:relative; display:grid; grid-template-columns:26px minmax(0,1fr); gap:13px; font-size:15px; line-height:1.75; padding-bottom:24px; overflow-wrap:anywhere; }
+.math li > span { display:grid; place-items:center; height:26px; border-radius:50%; color:var(--selection-accent); background:var(--selection-soft); font-size:13px; font-weight:600; }
+.math li:not(:last-child)::before { content:""; position:absolute; left:13px; top:32px; bottom:6px; border-left:1px solid var(--border); }
+.calculation { display:block; margin-top:10px; padding:13px 16px; background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow-x:auto; font-size:17px; line-height:1.5; }

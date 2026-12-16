@@ -1,0 +1,43 @@
+/* Measure the content pane independently of the collapsible workspace sidebar. */
+.section {
+  position: relative;
+  container: study / inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-edge) transparent;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--paper);
+  --display: "DM Sans Variable", Arial, sans-serif;
+  letter-spacing: -.018em;
+}
+.section > * {
+  --study-width: min(93cqw, 1230px);
+  flex: none;
+  width: 100%;
+}
+:global([data-typography="modern"]) .section {
+  --font-sans: "Inter Variable", Arial, sans-serif;
+  font-family: var(--font-sans);
+}
+.section :is(h2, h3, h4) {
+  font-family: var(--display);
+}
+.mobileBrand {
+  display: none;
+}
+@container study (max-width: 600px) {
+  .section > * { --study-width: calc(100% - 36px); }
+}
+@media (max-width: 860px) {
+  .mobileBrand {
+    display: flex;
+    flex: none;
+    height: 56px;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper);
+  }
+  :global(.solveplot-shell):has(.section) :global(.wsMobileMenu) {
+    top: 9px;
+  }
+}

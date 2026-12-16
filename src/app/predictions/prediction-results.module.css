@@ -25,7 +25,7 @@
 }
 .primary { background: color-mix(in srgb, var(--pred-accent) 9%, var(--pred-panel)); color: var(--pred-accent); border-color: var(--border-accent); box-shadow: 0 2px 0 var(--border-accent); }
 .primary:hover, .page .secondary:hover { color: var(--pred-text); border-color: var(--pred-accent); background: color-mix(in srgb, var(--pred-accent) 14%, var(--pred-panel)); }
-.primary:active, .page .secondary:active { translate: 0 2px; box-shadow: none; }
+.primary:active, .page .secondary:active { --press-scale:none; translate: 0 2px; box-shadow: none; }
 .summary { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: center; gap: 20px; padding: clamp(20px, 3vw, 28px); border: 1px solid var(--pred-line); background: var(--pred-panel); border-radius: 20px; }
 .scoreBlock { display: grid; align-content: center; min-width: 0; }
 .scoreLabel { color: var(--pred-muted); font-size: 13px; }

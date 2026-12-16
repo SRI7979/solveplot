@@ -108,7 +108,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
     setEliminated(next);
     try { localStorage.setItem(eliminationKey, JSON.stringify(next)); } catch { /* Practice remains usable without device storage. */ }
   }
-  const [crossOut, setCrossOut] = useState(false);
+  const [crossOut, setCrossOut] = useState(true);
   const [navOpen, setNavOpen] = useState(false);
   const navId = useId();
   const navTrigger = useRef<HTMLButtonElement>(null);
@@ -237,6 +237,10 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
       heading.addEventListener("blur", () => heading.removeAttribute("tabindex"), { once: true });
     });
   }
+  const answerAction = currentCheck
+    ? <button type="button" className={styles.explainAnswer} onClick={showSolution ? closeHelp : reveal}>{showSolution ? "Hide" : "Explain"}</button>
+    : <button type="button" className={styles.checkAnswer} aria-label="Check answer" disabled={!answer.trim()} onClick={check}>Check</button>;
+
   return <dialog ref={practiceRef} className={styles.practice} aria-labelledby={questionHeadingId}
     data-help-open={helpTab !== null} data-calculator-dock={showCalculator && !mobileHelp ? calculatorDock : undefined}
     style={{ ...(helpWidth === null ? {} : { "--bank-help-preferred-width": `${helpWidth}px` }), ...(calculatorWidth === null ? {} : { "--bank-calculator-preferred-width": `${calculatorWidth}px` }) } as CSSProperties}
@@ -253,17 +257,19 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
         && event.currentTarget.querySelector('[data-motion="fullscreen"][aria-pressed="true"]')) event.preventDefault();
     }}>
     <CalculatorVerificationProvider>
-    {currentCheck?.correct && <div key={feedbackPulse?.id ?? "saved"} className={styles.correctGlow} data-flash={feedbackPulse?.correct || undefined} aria-hidden="true" data-bank-correct-glow />}
     <h1 ref={questionHeadingRef} id={questionHeadingId} tabIndex={-1} className={styles.srOnly}>Question {position} of {total}</h1>
     <div className={styles.practiceMain}>
     <header className={styles.practiceToolbar} inert={mobileHelp && helpTab !== null}>
+      <div className={styles.setProgress} aria-hidden="true">
+        <span style={{ width: `${100 * position / total}%` }} />
+      </div>
       <div className={styles.navigation}>
-        <button className={styles.exitButton} onClick={exitPractice} aria-label="Back to question bank"><ArrowLeft size={19} /></button>
+        <button className={styles.exitButton} onClick={exitPractice} aria-label="Back to question bank"><ArrowLeft size={18} /><span>Back</span></button>
         <div className={styles.setTitle}><strong>{skillTitle || "Math practice"}</strong><button className={styles.directions} onClick={() => setModal("directions")}><span>Directions</span><ChevronDown size={15} /></button></div>
       </div>
       <div className={styles.timer}>
         {timingEnabled ? timerHidden ? <button className={styles.restoreTimer} aria-label="Show stopwatch" title="Show stopwatch" onClick={() => setTimerHidden(false)}><Clock3 size={21} strokeWidth={1.7} /></button>
-          : <><strong aria-label="Elapsed time">{timeLabel(stopwatch.elapsedMs)}{paused && <small>Paused</small>}</strong><div className={styles.timerControls}><button className={styles.pauseTimer} onClick={() => { stopwatch.flush(); setPaused(v => !v); }} aria-label={paused ? "Resume timer" : "Pause timer"}>{paused ? <Play size={15} /> : <Pause size={15} />}</button><button className={styles.hideTimer} onClick={() => setTimerHidden(true)}>Hide</button></div></>
+          : <><strong aria-label="Elapsed time">{timeLabel(stopwatch.elapsedMs)}{paused && <small>Paused</small>}</strong><div className={styles.timerControls}><button className={styles.pauseTimer} onClick={() => { stopwatch.flush(); setPaused(v => !v); }} aria-label={paused ? "Resume timer" : "Pause timer"}>{paused ? <Play size={15} /> : <Pause size={15} />}</button><button onClick={() => setTimerHidden(true)}>Hide</button></div></>
           : <button className={styles.startTimer} onClick={() => { setLocalTiming(true); onStopwatchEnabledChange?.(true); setPaused(false); }}><Timer size={18} /><span>Start stopwatch</span></button>}
       </div>
       <BankStudyToolbar highlightMode={highlightMode} onHighlight={toggleHighlight} onReference={() => setModal("reference")} onNotes={() => setModal("notes")}
@@ -271,9 +277,11 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
     </header>
     <div className={styles.practiceWorkspace}>
     <div className={styles.practiceBody} inert={mobileHelp && helpTab !== null}>
-      <article className={styles.question}>
+      <article className={styles.question} data-answered={currentCheck?.correct || undefined} data-flash={feedbackPulse?.correct || undefined}>
         {(syncStatus === "sign-in-required" || syncStatus === "session-only") && <p className={styles.syncNote} role="status">{syncStatus === "session-only" ? "Device storage is unavailable. Keep this tab open to retain your session." : "Sign in again to sync your progress."}</p>}
-        <div className={styles.questionTop}><span className={styles.questionNumber}>{position}</span><button className={styles.reviewButton} aria-pressed={annotation?.review ?? false} onClick={() => saveBankAnnotation(scope, question.id, { review: !annotation?.review })}><Bookmark size={17} fill={annotation?.review ? "currentColor" : "none"} />{annotation?.review ? "Marked for review" : "Mark for review"}</button>
+        <div className={styles.questionTop}>
+          <span className={styles.questionNumber}><span>Question </span>{position}</span>
+          <button className={styles.reviewButton} aria-pressed={annotation?.review ?? false} onClick={() => saveBankAnnotation(scope, question.id, { review: !annotation?.review })}><Bookmark size={17} fill={annotation?.review ? "currentColor" : "none"} />{annotation?.review ? "Marked for review" : "Mark for review"}</button>
           <span className={styles.difficulty}><DifficultyMeter difficulty={question.difficulty} /></span>
           {question.choices && <button className={styles.crossOutToggle} aria-pressed={crossOut} aria-label="Cross out answer choices" title="Cross out answer choices" onClick={() => setCrossOut(v => !v)}><span>ABC</span></button>}
         </div>
@@ -287,7 +295,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
             <div className={styles.choiceCard} data-state={state}>
             <label className={styles.choice} data-selected={answer === choice} data-state={state} data-eliminated={eliminated.includes(choice)}><input type="radio" name={`answer-${attemptId}`} value={choice} disabled={eliminated.includes(choice)} checked={!eliminated.includes(choice) && answer === choice} onChange={() => setAnswer(choice)} /><span className={styles.choiceLetter}>{state ? <><span className={styles.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span><span className={styles.choiceText}><MathText>{choice}</MathText></span>
               {state && <span className={styles.srOnly}>{state === "correct" ? "Correct answer" : "Incorrect"}</span>}</label>
-            {currentCheck && answer === choice && <button type="button" className={styles.explainAnswer} onClick={reveal}>Explain</button>}
+            {answer === choice && !eliminated.includes(choice) && answerAction}
             </div>
             {crossOut && <button className={styles.eliminate} aria-label={`${eliminated.includes(choice) ? "Restore" : "Cross out"} choice ${letter}`} aria-pressed={eliminated.includes(choice)} onClick={() => toggleEliminated(choice)}>{eliminated.includes(choice) ? "Undo" : letter}</button>}
           </div>;
@@ -297,13 +305,16 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
           </label>
           <div className={styles.numericEntry} data-textbox>
             <span className={styles.answerBadge} data-visible={Boolean(currentCheck)} aria-hidden="true">{currentCheck?.correct ? <Check size={19} /> : <X size={19} />}</span>
-            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Enter a number or fraction" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
-            {currentCheck && <button type="button" className={styles.explainAnswer} onClick={reveal}>Explain</button>}
+            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !currentCheck && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Enter a number or fraction" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
+            {answerAction}
           </div>
           <div id={`${answerInputId}-hint`} className={styles.preview} data-checked={Boolean(currentCheck)} aria-hidden={Boolean(currentCheck)}>{preview !== null ? <><small>Answer preview</small><MathExpression latex={preview} /></> : <small>Fractions such as 3/2 are accepted</small>}</div>
         </div>}
         </div>
-        <div className={styles.feedback} aria-live="polite">{notice || (currentCheck && question.choices ? <span data-correct={currentCheck.correct}>{currentCheck.correct ? "Correct" : "Incorrect"}</span> : null)}</div>
+        <div className={styles.feedback} aria-live="polite">{notice || (currentCheck && question.choices ? <span data-correct={currentCheck.correct}>
+          {currentCheck.correct ? <Check size={16} /> : <X size={16} />}
+          {currentCheck.correct ? "Correct" : "Incorrect"}
+        </span> : null)}</div>
 
         
       </article>
@@ -324,7 +335,6 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
         <button ref={solutionButton} className={styles.quietButton} data-help="solution" aria-expanded={showSolution} onClick={() => showSolution ? closeHelp() : reveal()}><SolutionIcon size={21} /><span>{showSolution ? "Hide solution" : "Solution"}</span></button>
       </div>
       <div className={styles.footerActions}>
-        <button className={styles.primary} disabled={!answer.trim() || finished} onClick={check}>{finished ? <><Check size={17} /><span>Checked</span></> : "Check answer"}</button>
         <button className={styles.nextButton} onClick={() => { stopwatch.flush(); (onNext ?? exitPractice)(); }}>{onNext ? "Next" : "Finish"}<ArrowRight size={17} /></button>
       </div>
       {navOpen && items && onJump && <div ref={navPanel} id={navId} role="dialog" aria-label="Question navigator" className={styles.navigator}
@@ -354,7 +364,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
       onTabChange={tab => tab === "solution" ? reveal() : ask()} onClose={closeHelp}>
         {showSolution && <section className={styles.solution} aria-label="Prewritten solution">
           <SolutionMethods key={question.id} headerClassName={styles.solutionHeader}
-            heading="Your solution" mathSolution={question.solution.mathSolution}
+            heading="Solution" mathAnswer={question.answer} mathSolution={question.solution.mathSolution}
             calculator={question.solution.rows.length > 0 && <button className={styles.quietButton} onClick={loadSolution}><CalculatorIcon size={16} /> Load calculator</button>}>
             <SolutionExplanation
               solution={solverSolution}
@@ -372,7 +382,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
       dock={calculatorDock} onDockChange={dock => { setCalculatorDock(dock); if (dock) setHelpTab(null); }} onDockWidthChange={setCalculatorWidth}>
       <DesmosCalculator loadingFallback={<BankCalculatorSkeleton />} expressions={calculatorRows} bounds={calculatorRows.length ? question.solution.graphBounds ?? null : null} revision={calculatorRevision} initialExpressionsOpen openExpressionsOnLoad bare stateKey={`bank:${scope}:${attemptId}`} />
     </BankCalculatorPanel>
-    {modal === "directions" && <Modal title="Practice directions" onClose={() => setModal(null)}><p>Choose an answer or enter a number, then select <strong>Check answer</strong>. You can retry each question, mark it for review, or open its prewritten solution at any time.</p><p>Use the calculator, reference sheet, notes, and highlighter as you work. Practice is untimed unless you start the optional stopwatch. It measures active practice time and pauses while you read a hint or solution. Answers checked after opening a solution do not count as correct first-try answers.</p><button className={styles.primary} onClick={() => setModal(null)}>Got it</button></Modal>}
+    {modal === "directions" && <Modal title="Practice directions" onClose={() => setModal(null)}><p>Choose an answer or enter a number, then select <strong>Check</strong>. You can retry each question, mark it for review, or open its prewritten solution at any time.</p><p>Use the calculator, reference sheet, notes, and highlighter as you work. Practice is untimed unless you start the optional stopwatch. It measures active practice time and pauses while you read a hint or solution. Answers checked after opening a solution do not count as correct first-try answers.</p><button className={styles.primary} onClick={() => setModal(null)}>Got it</button></Modal>}
     {modal === "notes" && <Modal title="Your notes" onClose={() => setModal(null)}><QuestionNotes value={annotation?.note ?? ""} onChange={note => saveBankAnnotation(scope, question.id, { note })} onDone={() => setModal(null)} /></Modal>}
     {modal === "hint" && <Modal title="A hint" onClose={() => setModal(null)}><p><MathText>{question.hint}</MathText></p><button className={styles.primary} onClick={() => setModal(null)}>Keep practicing</button></Modal>}
     {modal === "reference" && <Modal title="SAT Math reference" onClose={() => setModal(null)}><MathReference /></Modal>}

@@ -176,7 +176,7 @@
   background: var(--accent-hover);
 }
 .askButton:active {
-  transform: translateY(1px);
+  transform: none;
 }
 .actionButtons {
   display: flex;

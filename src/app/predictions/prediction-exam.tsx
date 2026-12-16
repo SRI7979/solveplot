@@ -137,7 +137,6 @@ export function ExamFrame({ heading, headingRef, title, exit, directions, center
   };
   return <PracticeDialog {...frameProps} onEscape={showingHelp ? help?.onClose : onEscape}>
     <CalculatorVerificationProvider><ExamCalculatorContext.Provider value={loader}>
-    {correct && <div className={bank.correctGlow} data-flash="true" aria-hidden="true" data-bank-correct-glow />}
     <h1 data-exam-heading ref={headingRef} id={headingId} tabIndex={-1} className={bank.srOnly}>{heading}</h1>
     <div className={`${bank.practiceMain} ${styles.main}`}>
       <header className={`${bank.practiceToolbar} ${styles.toolbar}`} inert={mobilePanel}>

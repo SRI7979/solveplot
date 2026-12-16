@@ -9,9 +9,9 @@ import MathText from "./math-text";
 import styles from "./tutor-conversation.module.css";
 
 type Ready = Extract<Tutor["view"], { status: "ready" }>;
-const STARTERS = ["How can I solve this with Desmos?", "What’s the best strategy for this?", "Explain this step by step."];
+const STARTERS = ["How can I solve this with Desmos?", "What’s the best strategy for this?", "Explain this step by step"];
 const ROW_STARTERS = ["Where does this expression come from?", "What should I enter in Desmos?", "How do I read the result?"];
-const FOLLOW_UPS = ["Explain this in simpler terms.", "What should I look for in Desmos?", "What common mistake should I avoid?"];
+const FOLLOW_UPS = ["Explain this in simpler terms", "What should I look for in Desmos?", "What common mistake should I avoid?"];
 
 function CopyButton({ text, label = "Copy response" }: { text: string; label?: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -55,7 +55,7 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
     const element = input.current;
     if (!element) return;
     element.style.height = "0px";
-    element.style.height = `${Math.min(160, Math.max(48, element.scrollHeight))}px`;
+    element.style.height = `${Math.min(160, Math.max(36, element.scrollHeight))}px`;
   }, [question]);
   useEffect(() => {
     if (busy) messages.current?.scrollTo({ top: 0 });
@@ -106,21 +106,21 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
 
     <div ref={messages} className={styles.messages}>
       {shown.status === "draft" ? <div className={styles.welcome}>
-        <span className={styles.welcomeMark}><SolvePlotTutorIcon size={60} /></span>
-        <h2>How can I help?</h2>
-        {isRow && <p>Let’s work through calculator line {view.ask.selection.kind === "row" ? view.ask.selection.row : ""}.</p>}
+        <span className={styles.welcomeMark}><SolvePlotTutorIcon size={42} /></span>
+        <h2>What would you like to ask?</h2>
+        {isRow && <p>Ask about calculator line {view.ask.selection.kind === "row" ? view.ask.selection.row : ""}.</p>}
         <div className={styles.starters}>
           {(isRow ? ROW_STARTERS : STARTERS).map(suggestion => <button type="button" key={suggestion} onClick={() => suggest(suggestion)}>
             <span>{suggestion}</span><ChevronRight size={17} aria-hidden="true" />
           </button>)}
         </div>
       </div> : <div className={styles.exchange}>
-        <div className={styles.userMessage}>{shown.ask.question || "Explain this step by step."}</div>
+        <div className={styles.userMessage}>{shown.ask.question || "Explain this step by step"}</div>
         <article className={styles.answer} aria-label="SolvePlot response" aria-busy={busy}>
           {shown.status === "loading" ? <div role="status" className={styles.thinking}>
-            <SolvePlotTutorIcon size={29} /><span>Thinking it through<span className={styles.dots} aria-hidden="true"><i /><i /><i /></span></span>
+            <SolvePlotTutorIcon size={22} /><span>Thinking it through<span className={styles.dots} aria-hidden="true"><i /><i /><i /></span></span>
           </div> : <>
-            <div className={styles.author}><SolvePlotTutorIcon size={29} /><span>SolvePlot</span></div>
+            <div className={styles.author}><SolvePlotTutorIcon size={22} /><span>SolvePlot</span></div>
             {shown.status === "error" ? <div className={styles.error}>
               <p role="alert">{shown.message}</p>
               <div className={styles.errorActions}>
@@ -130,10 +130,9 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
             </div> : shown.status === "stopped" ? <div className={styles.errorActions}>
               <p role="status">Response stopped</p><button type="button" onClick={tutor.retry}>Try again</button>
             </div> : <>
-              <div className={styles.response} key={shown.ask.question}>
+              <div className={styles.response}>
                 <h3>{shown.answer.title}</h3>
                 <p><MathText>{shown.answer.meaning}</MathText></p>
-                <h4>For this question</h4>
                 <p><MathText>{shown.answer.whyHere}</MathText></p>
                 {shown.answer.example && <>
                   <p><MathText>{shown.answer.example.description}</MathText></p>

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
+import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ArrowRight, CircleX, LockKeyhole, BarChart3, Bookmark, Search, Shuffle, X } from "lucide-react";
@@ -21,7 +23,13 @@ import BankDiagram from "./bank-diagram";
 import { domainDetails, skillDescriptions } from "./bank-catalog-content";
 import styles from "./bank-catalog.module.css";
 
-const BankExercise = lazy(() => import("./bank-exercise"));
+const loadExercise = () => import("./bank-exercise");
+const BankExercise = lazy(loadExercise);
+// Start fetching the player on intent, leaving catalog-only visits lightweight.
+function warmPractice() {
+  void loadExercise().catch(() => { /* The player can retry the import on click. */ });
+}
+const practiceIntent = { onPointerEnter: warmPractice, onFocus: warmPractice };
 
 export type BankProps = { questions: QuestionBankQuestion[]; catalog: BankQuestionSummary[]; skills: BankSkill[]; scope: string; reviewOnly?: boolean; initialSkillId?: string; linkedQuestionId?: string };
 type Session = BankPracticeSession;
@@ -118,55 +126,62 @@ export default function QuestionBank({ questions, catalog, skills, scope, review
     onJump={index => open(session.ids, index, session.attempts)} onExit={exitPractice}
     onBack={session.index > 0 ? () => open(session.ids, session.index - 1, session.attempts) : undefined}
     onNext={session.index + 1 < session.ids.length ? () => open(session.ids, session.index + 1, session.attempts) : undefined} /></Suspense>;
-  return <div className={styles.page}>
-    <header className={styles.heading}>
-      <div><p className={styles.eyebrow}>SAT Math</p><h1>{reviewOnly ? "Saved questions" : "Question bank"}</h1><p className={styles.intro}>{catalog.length} questions across {skills.length} skills</p></div>
-      <Link href="/question-bank/analytics" className={styles.secondaryButton}><BarChart3 size={17} />Your progress</Link>
-    </header>
-
-    <section className={styles.library} aria-labelledby="bank-library-heading">
-      <div className={styles.sectionHeading}><div><h2 id="bank-library-heading">Questions</h2><p>{selected.length ? [...new Set(skills.filter(skill => selected.includes(skill.id)).map(skill => domainDetails[skill.domain].title))].join(" · ") : "All math subjects"}</p></div><button className={styles.secondaryButton} disabled={!available.length} onClick={() => start(available, undefined, true)}><Shuffle size={17} />Random practice</button></div>
-      <div className={styles.filters}>
-        <div className={styles.search} data-textbox><Search size={19} aria-hidden="true" /><input ref={searchInput} type="search" value={search} onChange={event => updateFilter("search", event.target.value)} placeholder="Search questions or skills" aria-label="Search questions or skills" />
-          {search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { updateFilter("search", ""); searchInput.current?.focus(); }}><X size={17} /></button>}
+  return <div>
+    <WorkspaceBanner tone={reviewOnly ? "iris" : "azure"} title={reviewOnly ? "Saved questions" : "Question bank"}
+      description={`${catalog.length} SAT Math questions across ${skills.length} skills`}
+      illustration={<StudyIllustration subject="bank" />}>
+      <button {...practiceIntent} disabled={!available.length} onClick={() => start(available, undefined, true)}><Shuffle size={16} />Random practice</button>
+      <Link href="/question-bank/analytics" aria-label="Your progress"><BarChart3 size={16} />Progress</Link>
+    </WorkspaceBanner>
+    <div className={styles.page}>
+      <section className={styles.library} aria-labelledby="bank-library-heading">
+        <div className={styles.sectionHeading}>
+          <h2 id="bank-library-heading">Questions <span className={styles.total} role="status" aria-label={plural(available.length, "question")}>{available.length}</span></h2>
+          {(selected.length > 0 || difficulties.length > 0 || search || completion !== "All questions" || order !== "Topic order") &&
+            <button className={styles.reset} onClick={reset}>Clear filters<X size={14} /></button>}
+          <button className={styles.primaryButton} {...practiceIntent} disabled={!available.length} onClick={() => start()}>Start practice<ArrowRight size={17} /></button>
         </div>
-        <BankDifficultyFilter value={difficulties} onChange={value => updateFilter("difficulties", value)} />
-        <div className={styles.filterMenus}>
-          <BankMenu icon={null} label="Status" displayLabel={completion} value={completion} options={PROGRESS.map(value => ({ value }))} onSelect={value => updateFilter("completion", value)} />
-          <BankMenu icon={null} label="Practice order" displayLabel={order} value={order} options={[{ value: "Topic order" }, { value: "Random" }]} onSelect={setOrder} />
+        <div className={styles.filters}>
+          <div className={styles.search} data-textbox><Search size={19} aria-hidden="true" /><input ref={searchInput} type="search" value={search} onChange={event => updateFilter("search", event.target.value)} placeholder="Search questions or skills" aria-label="Search questions or skills" />
+            {search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { updateFilter("search", ""); searchInput.current?.focus(); }}><X size={17} /></button>}
+          </div>
+          <BankDifficultyFilter value={difficulties} onChange={value => updateFilter("difficulties", value)} />
+          <div className={styles.filterMenus}>
+            <BankMenu icon={null} label="Status" displayLabel={completion === "Previously answered" ? "Answered" : completion === "Previously incorrect" ? "Incorrect" : completion} value={completion} options={PROGRESS.map(value => ({ value }))} onSelect={value => updateFilter("completion", value)} />
+            <BankMenu icon={null} label="Practice order" displayLabel={order} value={order} options={[{ value: "Topic order" }, { value: "Random" }]} onSelect={setOrder} />
+          </div>
         </div>
-      </div>
-      <div className={styles.resultBar}><p role="status">{plural(available.length, "question")} {available.length === catalog.length ? "available" : "match your filters"}</p><div>{(selected.length > 0 || difficulties.length > 0 || search || completion !== "All questions" || order !== "Topic order") && <button className={styles.reset} onClick={reset}>Clear filters<X size={14} /></button>}<button className={styles.primaryButton} disabled={!available.length} onClick={() => start()}>Practice these<ArrowRight size={17} /></button></div></div>
-      <BankSubjects skills={skills} catalog={catalog} progress={progress} selected={selected} onChange={value => updateFilter("selectedSkills", value)} />
-      <div className={styles.questionList} aria-label="Matching questions">
-        {available.map(q => {
-          const skill = skills.find(skill => skill.id === q.skillId);
-          if (!skill) return null;
-          const status = statuses.get(q.id);
-          const locked = !questions.some(question => question.id === q.id);
-          const bookmarked = Boolean(progress.annotations[q.id]?.review);
-          return <article key={q.id} className={styles.questionCard + " " + difficultyTile.tile} data-difficulty={q.difficulty} data-solved={status === "correct"}>
-            <div className={styles.questionArt} data-tone={domainDetails[skill.domain].tone}><BankDiagram domain={skill.domain} skill={skill.id} /></div>
-            <div className={styles.questionCopy}>
-              <p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p>
-              <h3>{q.title}</h3>
-              <p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p>
-              <div className={styles.questionTags}>
-                <span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span>
-                {status !== "correct" && <span className={styles.status} data-status={status ?? "new"}>
-                  {status === "incorrect" ? <><CircleX size={14} />Try again</> : "Not attempted"}
-                </span>}
-                {bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}
+        <BankSubjects skills={skills} catalog={catalog} progress={progress} selected={selected} onChange={value => updateFilter("selectedSkills", value)} />
+        <div className={styles.questionList} aria-label="Matching questions">
+          {available.map(q => {
+            const skill = skills.find(skill => skill.id === q.skillId);
+            if (!skill) return null;
+            const status = statuses.get(q.id);
+            const locked = !questions.some(question => question.id === q.id);
+            const bookmarked = Boolean(progress.annotations[q.id]?.review);
+            return <article key={q.id} className={styles.questionCard + " " + difficultyTile.tile} data-difficulty={q.difficulty} data-solved={status === "correct"}>
+              <div className={styles.questionArt} data-tone={domainDetails[skill.domain].tone}><BankDiagram domain={skill.domain} skill={skill.id} /></div>
+              <div className={styles.questionCopy}>
+                <p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p>
+                <h3>{q.title}</h3>
+                <p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p>
+                <div className={styles.questionTags}>
+                  <span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span>
+                  {status !== "correct" && <span className={styles.status} data-status={status ?? "new"}>
+                    {status === "incorrect" ? <><CircleX size={14} />Try again</> : "Not attempted"}
+                  </span>}
+                  {bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}
+                </div>
               </div>
-            </div>
-            {status === "correct" && <SolvedIllustration />}
-            <button className={styles.practiceButton} onClick={() => start(available, q.id)} aria-label={`${locked ? "Sign in to practice" : "Practice"}: ${q.title}`}>{locked ? <LockKeyhole size={15} /> : null}{status ? "Review" : "Practice"}<ArrowRight size={17} /></button>
-          </article>;
-        })}
-        {!available.length && <div className={styles.empty}><Search size={25} /><h3>No matching questions</h3><p>Try another search or clear your filters.</p><button className={styles.secondaryButton} onClick={reset}>Clear filters</button></div>}
-      </div>
-    </section>
-    <section className={styles.activity} aria-label="Practice progress"><div className={styles.sectionHeading}><h2>Your practice</h2><Link href="/question-bank/analytics">View analytics<ArrowRight size={16} /></Link></div><BankStats metrics={metrics} compact />{metrics.attempted ? <BankActivity progress={progress} /> : <p className={styles.emptyActivity}>Check your first answer to start your activity trend.</p>}</section>
-    <p className={styles.reviewNote}>Original SolvePlot practice questions</p>
+              {status === "correct" && <SolvedIllustration />}
+              <button {...(!locked && practiceIntent)} className={styles.practiceButton} onClick={() => start(available, q.id)} aria-label={`${locked ? "Sign in to practice" : "Practice"}: ${q.title}`}>{locked ? <LockKeyhole size={15} /> : null}{status ? "Review" : "Practice"}<ArrowRight size={17} /></button>
+            </article>;
+          })}
+          {!available.length && <div className={styles.empty}><Search size={25} /><h3>No matching questions</h3><p>Try another search or clear your filters.</p><button className={styles.secondaryButton} onClick={reset}>Clear filters</button></div>}
+        </div>
+      </section>
+      <section className={styles.activity} aria-label="Practice progress"><div className={styles.sectionHeading}><h2>Your practice</h2><Link href="/question-bank/analytics">View analytics<ArrowRight size={16} /></Link></div><BankStats metrics={metrics} compact />{metrics.attempted ? <BankActivity progress={progress} /> : <p className={styles.emptyActivity}>Check your first answer to start your activity trend.</p>}</section>
+      <p className={styles.reviewNote}>Original SolvePlot practice questions</p>
+    </div>
   </div>;
 }

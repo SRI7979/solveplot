@@ -20,8 +20,7 @@ export default async function SolverPage({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
-  const query = await searchParams;
-  const user = await getSolverUser();
+  const [user, query] = await Promise.all([getSolverUser(), searchParams]);
   const apiKey = process.env.NEXT_PUBLIC_DESMOS_API_KEY?.trim();
   return (
     <>

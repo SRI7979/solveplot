@@ -16,7 +16,7 @@ export default function BankSubjects({ skills, catalog, progress, selected, onCh
   const domains = [...new Set(skills.map(skill => skill.domain))];
 
   return <section className={styles.subjects} aria-label="Math subjects">
-    <div className={styles.subjectHeading}><p>{selected.length ? `${selected.length} subsections selected` : "All subjects included · Select one or more to narrow your practice"}</p>
+    <div className={styles.subjectHeading}><p>{selected.length ? `${selected.length} subsection${selected.length === 1 ? "" : "s"} selected` : "Filter by subject"}</p>
       {selected.length > 0 && <button className={styles.reset} onClick={() => onChange([])}>Clear subjects<X size={14} aria-hidden="true" /></button>}
     </div>
     <div className={styles.domainGrid}>

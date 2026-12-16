@@ -115,7 +115,7 @@
   transform: none;
 }
 
-.panel button {
+.panel :is(.dragHandle, .resizeHandle) {
   --press-travel: 0px !important;
   translate: none !important;
   scale: 1 !important;

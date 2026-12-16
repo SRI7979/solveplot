@@ -724,3 +724,64 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
   translate: none !important;
   animation: none !important;
 }
+
+
+/* Press once. Raised faces set --press-scale to none and handle travel locally. */
+:root {
+  --correct-ink: light-dark(#007054, #6af5c4);
+  --correct-fill: light-dark(#d9fbef, #113e37);
+}
+:where(.solveplot-shell, .cloud-page, [data-textbox]) {
+  --halo-color: color-mix(in srgb, var(--selection-accent, #399dff) 64%, #c8efff);
+}
+.solveplot-shell[data-palette="candy"], .solveplot-shell[data-palette="candy"] :where(.cloud-page, [data-textbox]) {
+  --halo-color: #93d6ff;
+}
+:where(.solveplot-shell,.cloud-page) :is(button, [role="button"], a[class]):not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *):is(:active, [data-pressing]) {
+  scale: var(--press-scale, .972);
+}
+:where(.solveplot-shell, .cloud-page) :where(button, [role="button"], a[class]):where(:not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *)) {
+  touch-action: manipulation;
+  transition: scale 110ms ease-out;
+}
+@media (hover:hover) {
+  :where(.solveplot-shell,.cloud-page) :is(button, [role="button"], a[class]):hover:not(:disabled, [aria-disabled="true"], [role="menuitem"], .dcg-calculator-api-container *) {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--halo-color) 11%, transparent));
+  }
+}
+:is(.solveplot-shell[data-palette],.cloud-page) :is(select, [aria-haspopup="menu"], [aria-haspopup="listbox"], [role="combobox"]):is(:hover,:focus-visible,[aria-expanded="true"]):not(:disabled, .dcg-calculator-api-container *),
+.solveplot-shell[data-palette] [data-textbox]:has(input[type="search"]):is(:hover,:focus-within,:has(input:not(:placeholder-shown))),
+[data-textbox]:has(input[type="search"]):is(:hover,:focus-within,:has(input:not(:placeholder-shown))) {
+  border-color: color-mix(in srgb, var(--halo-color) 58%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--halo-color) 12%, transparent),
+              0 0 10px color-mix(in srgb, var(--halo-color) 14%, transparent);
+}
+@media (prefers-reduced-motion:reduce) {
+  :where(.solveplot-shell,.cloud-page) :is(button,[role="button"],a[class]):is(:active,[data-pressing]) { scale: none !important; }
+}
+
+/* A single moving face shared by the help and method selectors. */
+.studySwitch {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:4px;
+  border-radius:14px;
+  background:color-mix(in srgb,var(--foreground) 6%,transparent);
+}
+.studySwitch::before {
+  content:"";
+  position:absolute;
+  inset:4px auto 4px 4px;
+  width:calc(50% - 4px);
+  z-index:-1;
+  background:var(--surface-raised);
+  border-radius:10px;
+  box-shadow:0 1px 4px #0f214a12, 0 0 0 1px color-mix(in srgb,var(--foreground) 6%,transparent);
+}
+.studySwitch:has(> button:last-child:is([aria-selected=true],[aria-pressed=true]))::before { transform:translateX(100%); }
+.studySwitch > button:is([aria-selected=true],[aria-pressed=true],:hover) { color:var(--foreground); filter:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .studySwitch::before { transition:transform 245ms cubic-bezier(.2,.75,.25,1); }
+}

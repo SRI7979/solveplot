@@ -60,7 +60,7 @@
   --trace-line: #b8dce8;
   --weighted-hover-face: #e9f5fc;
   --weighted-hover-border: #6ba4c2;
-  --weighted-hover-glow: 0 0 10px #64bcec30;
+  --weighted-hover-glow: 0 0 9px #a0ddff20;
   --dropdown-accent: #176d99;
   --dropdown-muted: #526779;
   --dropdown-glass-dark: linear-gradient(135deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 6%)), rgb(27 49 84 / 98%);

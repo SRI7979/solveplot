@@ -29,7 +29,7 @@
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .start:hover { color: var(--pred-text); border-color: var(--pred-accent); background: color-mix(in srgb, var(--pred-accent) 14%, var(--pred-panel)); }
-.start:active { translate: 0 2px; box-shadow: none; }
+.start:active { --press-scale:none; translate: 0 2px; box-shadow: none; }
 .overview { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, .8fr); align-items: start; gap: clamp(20px, 3vw, 36px); margin-top: 30px; }
 .plan, .readyNext { border: 1px solid var(--pred-line); border-radius: 20px; background: var(--pred-panel); }
 .plan { padding: clamp(18px, 3vw, 26px); }

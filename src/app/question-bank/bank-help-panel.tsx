@@ -102,10 +102,7 @@ export default function BankHelpPanel({ tab, tutor, mobile, onWidthChange, onTab
       }} />}
     <span id={`${id}-resize-hint`} className={styles.srOnly}>Drag the border or use Left and Right arrow keys to resize. Home sets the narrowest width; End sets the widest.</span>
     <header className={styles.header}>
-      <span className={styles.brand}>Question help</span>
-      <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close question help"><X size={19} /></button>
-    </header>
-    <div ref={tabs} className={styles.tabs} role="tablist" aria-label="Question help views" onKeyDown={event => {
+    <div ref={tabs} className={`${styles.tabs} studySwitch`} role="tablist" aria-label="Question help views" onKeyDown={event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
       const next = event.key === "Home" ? "tutor" : event.key === "End" ? "solution" : tab === "tutor" ? "solution" : "tutor";
@@ -116,6 +113,8 @@ export default function BankHelpPanel({ tab, tutor, mobile, onWidthChange, onTab
         id={`${id}-${value}-tab`} aria-controls={`${id}-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1}
         onClick={() => onTabChange(value)}>{value === "tutor" ? <TutorIcon /> : <SolutionIcon size={17} />}{value === "tutor" ? "Ask AI" : "Solution"}</button>)}
     </div>
+      <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close question help"><X size={19} /></button>
+    </header>
     <div id={`${id}-tutor`} role="tabpanel" aria-labelledby={`${id}-tutor-tab`} hidden={tab !== "tutor"} className={styles.tutorTab}>
       <TutorConversation key={`${JSON.stringify(tutor.source)}:${selectionKey}`} tutor={tutor} />
     </div>

@@ -1,8 +1,3 @@
-/* Solver Ask AI and Copy keep their raised face stationary in dark mode. */
-html[data-theme="dark"] .solveplot-shell[data-palette] :is(.copyButton, [data-motion="tutor"], [data-motion="copy"]) {
-  --press-travel: 0px !important;
-}
-
 /* The shell and hit area stay fixed. Only the face and its contents compress. */
 .solveplot-shell[data-palette]
   :is(
@@ -18,6 +13,7 @@ html[data-theme="dark"] .solveplot-shell[data-palette] :is(.copyButton, [data-mo
     .iconControl,
     .choiceControl
   ) {
+  --press-scale: none;
   --press-travel: 0px;
   --press-duration: 170ms;
   --press-inset: max(var(--press-padding, 8px), var(--press-depth, 3px));

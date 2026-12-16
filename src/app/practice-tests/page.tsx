@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser, requireUser } from "@/lib/auth";
 import { DECEMBER_FORMS, DECEMBER_QUESTIONS } from "@/content/december-predictions";
 import { buildPredictionCatalog } from "@/lib/prediction-catalog";
 import { isPredictionForm, isPredictionSection, PREDICTION_FORM_ORDER, PREDICTION_FORMS, PREDICTION_SECTIONS } from "@/lib/predictions";
@@ -19,6 +19,16 @@ export default async function PracticeTestsPage({ searchParams }: {
   searchParams: Promise<{ test?: Param; section?: Param; question?: Param }>;
 }) {
   const { test, section, question } = await searchParams;
+  if (test === undefined && section === undefined && question === undefined) {
+    // Local design preview exposes catalog labels only. Every attempt still requires sign-in.
+    const user = process.env.NODE_ENV === "development" ? await getCurrentUser() : await requireUser("/practice-tests");
+    const { modules, sections } = buildPredictionCatalog(DECEMBER_FORMS);
+    const parts = modules.filter(module => module.section !== null)
+      .map(({ form, part, title, ids }) => ({ form, part, title, ids: user ? ids : [] }));
+    return <HistoryShell fullWidth active="practice-tests" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}>
+      <PracticeTestCatalog scope={user?.id} modules={parts} sections={sections} />
+    </HistoryShell>;
+  }
   const form = isPredictionForm(test) ? test : undefined;
   const sectionId = isPredictionSection(section) ? section : undefined;
   const id = typeof question === "string" && /^dec-\d{2,3}$/.test(question) ? question : undefined;
@@ -38,8 +48,7 @@ export default async function PracticeTestsPage({ searchParams }: {
     const home = PREDICTION_FORM_ORDER.find(name => DECEMBER_FORMS[name].some(q => q.id === item.id))!;
     content = <PredictionPractice key={user.id + item.id} scope={user.id} question={item} ids={DECEMBER_FORMS[home].map(q => q.id)} moduleTitle={PREDICTION_FORMS[home].title} />;
   } else {
-    const { modules, sections } = buildPredictionCatalog(DECEMBER_FORMS);
-    content = <PracticeTestCatalog scope={user.id} modules={modules.filter(module => module.section !== null)} sections={sections} />;
+    notFound();
   }
   return <HistoryShell active="practice-tests" email={user.email} name={user.name} avatarUrl={user.avatarUrl}>
     <div className={shell.content}>{content}</div>

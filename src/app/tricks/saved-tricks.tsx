@@ -10,7 +10,8 @@ import { SavedIcon, CalculatorIcon } from "@/components/product-icons";
 import type { DesmosExpression } from "@/lib/solver-schema";
 import MathText from "@/components/math-text";
 import styles from "@/components/library-ui.module.css";
-import emptyStyles from "./saved-tricks.module.css";
+import TrickExamples from "./trick-examples";
+import library from "./saved-tricks.module.css";
 
 export type SavedTrickItem = {
   id: string;
@@ -68,22 +69,25 @@ export default function SavedTricks({
 
   if (tricks.length === 0) {
     return (
-      <section
-        className={emptyStyles.emptyState}
-        data-testid="saved-tricks"
-        aria-labelledby="saved-tricks-empty-title"
-      >
-        <span className={emptyStyles.emptyIcon} aria-hidden="true">
-          <SavedIcon size={23} />
-        </span>
-        <div className={emptyStyles.emptyCopy}>
-          <h2 id="saved-tricks-empty-title">No saved tricks yet</h2>
-          <p>Use “Save this trick” on a solution</p>
-        </div>
-        <Link href="/solve" className={`secondaryButton ${emptyStyles.emptyAction}`}>
-          Solve a question
-        </Link>
-      </section>
+      <>
+        <section
+          className={library.emptyState}
+          data-testid="saved-tricks"
+          aria-labelledby="saved-tricks-empty-title"
+        >
+          <span className={library.emptyIcon} aria-hidden="true">
+            <SavedIcon size={23} />
+          </span>
+          <div className={library.emptyCopy}>
+            <h2 id="saved-tricks-empty-title">No saved tricks yet</h2>
+            <p>Use “Save this trick” on a solution</p>
+          </div>
+          <Link href="/solve" className={`secondaryButton ${library.emptyAction}`}>
+            Solve a question
+          </Link>
+        </section>
+        <TrickExamples />
+      </>
     );
   }
 
@@ -91,7 +95,7 @@ export default function SavedTricks({
     <>
       <div className={styles.toolbar}>
         <p
-          className={styles.count}
+          className={`${styles.count} ${library.heading}`}
           data-testid="saved-tricks"
           aria-live="polite"
         >
@@ -113,14 +117,16 @@ export default function SavedTricks({
           {error}
         </p>
       )}
-      <ul className={styles.list}>
+      <ul className={`${styles.list} ${library.cards}`}>
         {matching.map((trick) => (
-          <li key={trick.id} data-trick-id={trick.id} className={styles.trick}>
+          <li key={trick.id} data-trick-id={trick.id} className={`${styles.trick} ${library.card}`}>
+            <div className={library.preview}>
+              {trick.expressions[0] && !trick.expressions[0].table
+                ? <MathExpression latex={trick.expressions[0].latex} />
+                : <CalculatorIcon size={38} />}
+            </div>
             <div className={styles.row}>
-              <span className={styles.rowIcon}>
-                <SavedIcon size={20} />
-              </span>
-              <div className={styles.rowContent}>
+              <div className={`${styles.rowContent} ${library.content}`}>
                 <div className={styles.rowHeading}>
                   <h2>{trick.techniqueName}</h2>
                   <button
@@ -143,7 +149,7 @@ export default function SavedTricks({
                 )}
               </div>
             </div>
-            <details className={styles.details}>
+            <details className={`${styles.details} ${library.review}`}>
               <summary className="disclosureControl">
                 <CalculatorIcon size={15} />
                 <span className={styles.detailsLabel}>
@@ -198,9 +204,9 @@ export default function SavedTricks({
                 <p role="status">Select the expression to copy it.</p>
               )}
             </details>
-            <div className={styles.rowFooter}>
-              <span className={styles.answer}>
-                Answer{" "}
+            <div className={`${styles.rowFooter} ${library.footer}`}>
+              <span className={`${styles.answer} ${library.answer}`}>
+                <Check size={15} aria-hidden /> Answer{" "}
                 <strong>
                   <MathText>{trick.answer}</MathText>
                 </strong>

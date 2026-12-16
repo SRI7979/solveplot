@@ -1,19 +1,11 @@
 .page {
-  width: min(100%, 720px);
-  max-width: 720px;
-  margin: 0 auto;
-}
-.page h1 {
-  margin: 0 0 var(--space-5);
-  font-size: clamp(1.5rem, 3vw, 1.8rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
+  width: var(--study-width);
+  margin: clamp(24px, 3.5cqw, 40px) auto 60px;
 }
 .card {
   margin-bottom: var(--space-3);
   padding: var(--space-5);
-  border: 2px solid var(--control-border);
-  border-bottom-width: 3px;
+  border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--paper);
   box-shadow: none;
@@ -21,7 +13,7 @@
 .card h2 {
   margin: 0;
   font-size: var(--text-base);
-  font-weight: 850;
+  font-weight: 620;
 }
 .card > p {
   margin: var(--space-1) 0 var(--space-4);

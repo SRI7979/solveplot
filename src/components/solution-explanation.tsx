@@ -173,6 +173,8 @@ export default function SolutionExplanation({
   const readAnswer =
     check.status === "contradicted" ? check.readAnswer : solution.readAnswer;
   const formattedAnswer = splitAnswerLabel(answer);
+  const [summary, ...reasoning] = (solution.why ?? "").split(/(?<=[.!?])\s+(?=[A-Z])/);
+  const compact = tutorSource?.kind === "bank";
   // A sentence answer (an interpretation choice) reads as text, not a headline value.
   const proseAnswer = formattedAnswer.text.replace(/\$[^$]*\$/g, "").split(/\s+/)
     .filter(word => /[a-z]{2,}/i.test(word)).length >= 5;
@@ -294,22 +296,17 @@ export default function SolutionExplanation({
               Strategy
             </h3>
           </div>
-          <p>
-            <MathText>
-              {solution.why.split(/(?<=[.!?])\s+(?=[A-Z])/)[0]}
-            </MathText>
-          </p>
-          {solution.why.split(/(?<=[.!?])\s+(?=[A-Z])/).length > 1 && (
+          <p><MathText>{summary}</MathText></p>
+          {(reasoning.length > 0 || (compact && solution.handMath)) && (
             <details className={styles.whyDetail}>
               <summary className="disclosureControl">
                 Why this works <ChevronDown size={14} />
               </summary>
-              <p>
-                <MathText>{solution.why}</MathText>
-              </p>
+              {reasoning.length > 0 && <p><MathText>{reasoning.join(" ")}</MathText></p>}
+              {compact && solution.handMath && <MathRequirements text={solution.handMath} />}
             </details>
           )}
-          {solution.handMath && <MathRequirements text={solution.handMath} />}
+          {!compact && solution.handMath && <MathRequirements text={solution.handMath} />}
         </section>
       ) : renderedSaveControl ? (
         <div className={`${styles.ideaHeading} ${styles.saveRow}`}>
@@ -387,15 +384,14 @@ export default function SolutionExplanation({
                       {index + 1}
                     </span>
                     <span>
-                      <small>{expression.table ? "Table" : "Type"}</small>
-                      <strong>Enter line {index + 1}</strong>
+                      <strong>{expression.table ? "Add a table" : "Enter in Desmos"}</strong>
                     </span>
                   </button>
                   <span className={styles.lineActions}>
                     {tutor.enabled && (
                       <button
                         type="button"
-                        className={`${styles.copyButton} copyButton`}
+                        className={styles.copyButton}
                         onClick={() =>
                           tutor.open(
                             { kind: "row", row: index + 1 },
@@ -410,7 +406,7 @@ export default function SolutionExplanation({
                     )}
                     <button
                       type="button"
-                      className={`${styles.copyButton} copyButton`}
+                      className={styles.copyButton}
                       onClick={() => copyLine(expression.table ? tableText(expression.table) : expression.latex, index)}
                       aria-label={`Copy line ${index + 1}`}
                       data-motion="copy"

@@ -34,6 +34,15 @@
   --radius-2xl: calc(var(--radius) + 8px);
 }
 
+/* The route placeholder and both solver input modes share these dimensions. */
+.solveplot-shell {
+  --solver-input-width: 784px;
+  --solver-input-height: clamp(320px, 42svh, 368px);
+}
+@media (max-width: 640px) {
+  .solveplot-shell { --solver-input-height: clamp(278px, 38svh, 320px); }
+}
+
 .solveplot-shell {
   --background: var(--appearance-light-background);
   --card: var(--appearance-light-card);

@@ -96,7 +96,7 @@ export function appearanceTokens(
       "--accent-border": blend(palette.accent, "#303940", 0.4),
       "--selection-border": blend(palette.secondary, "#394956", 0.4),
       "--soft": blend(palette.accent, "#1b2025", vivid ? 0.22 : 0.1),
-      "--answer-fill": blend(palette.accent, "#1b2025", vivid ? 0.17 : 0.075),
+      "--answer-fill": palette.id === "candy" ? (vivid ? "#10443b" : "#173632") : blend(palette.accent, "#1b2025", vivid ? 0.17 : 0.075),
       "--secondary-soft": blend(palette.secondary, "#1b2025", vivid ? 0.2 : 0.09),
       "--tertiary-soft": blend(palette.tertiary, "#1b2025", vivid ? 0.2 : 0.09),
       "--selection-soft": blend(palette.secondary, "#1b2025", vivid ? 0.22 : 0.1),

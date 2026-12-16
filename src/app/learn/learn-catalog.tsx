@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
+import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, CircleCheck, Flag, Play, RotateCcw, Search, Target, X } from "lucide-react";
 import { GraphIcon, MathIcon } from "@/components/product-icons";
@@ -96,71 +98,83 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
     if (!previewAccess && requireSignIn("lesson", href)) event.preventDefault();
   }
 
-  return <LearnTheme className={styles.page}>
-    <header className={styles.heading}>
-      <div className={styles.title}><h1>Learn</h1></div>
-      <Link href="/solve" className={styles.solverLink}>Open solver <ArrowUpRight size={16} /></Link>
-    </header>
-
-    <div className={styles.toolbar}>
-      <div className={styles.paths} role="tablist" aria-label="Learning paths">
-        {LEARN_PATHS.map((item, index) => {
-          const Icon = item.id === "desmos" ? GraphIcon : MathIcon;
-          return <button key={item.id} type="button" role="tab" id={`learn-tab-${item.id}`} disabled={!hydrated} aria-selected={pathId === item.id} aria-controls="learn-catalog-panel" tabIndex={pathId === item.id ? 0 : -1} ref={(element) => { pathButtons.current[index] = element; }} onClick={() => selectPath(item.id)} onKeyDown={(event) => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-            event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? LEARN_PATHS.length - 1 : 1 - index;
-            selectPath(LEARN_PATHS[next].id); pathButtons.current[next]?.focus();
-          }}><Icon size={18} /><span>{item.id === "sat" ? "SAT math" : item.title}</span></button>;
-        })}
+  return <div>
+    <WorkspaceBanner tone="mint" title="Learn" description="Practice SAT math and Desmos with interactive lessons and short quizzes" illustration={<StudyIllustration subject="learn" />}>
+      <Link href={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={event => openLesson(event, suggested.href)}>
+        {resume ? "Continue lesson" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"} <ArrowRight size={16} />
+      </Link>
+      <Link href="/solve">Solver <ArrowUpRight size={16} /></Link>
+    </WorkspaceBanner>
+    <LearnTheme className={styles.page}>
+      <div className={styles.toolbar}>
+        <div className={styles.paths} role="tablist" aria-label="Learning paths">
+          {LEARN_PATHS.map((item, index) => {
+            const Icon = item.id === "desmos" ? GraphIcon : MathIcon;
+            return <button key={item.id} type="button" role="tab" id={`learn-tab-${item.id}`} disabled={!hydrated} aria-selected={pathId === item.id} aria-controls="learn-catalog-panel" tabIndex={pathId === item.id ? 0 : -1} ref={(element) => { pathButtons.current[index] = element; }} onClick={() => selectPath(item.id)} onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === "Home" ? 0 : event.key === "End" ? LEARN_PATHS.length - 1 : 1 - index;
+              selectPath(LEARN_PATHS[next].id); pathButtons.current[next]?.focus();
+            }}><Icon size={18} /><span>{item.id === "sat" ? "SAT math" : item.title}</span></button>;
+          })}
+        </div>
+        <label className={styles.search} data-textbox><Search size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a lesson" aria-label={`Search ${path.title}`} />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>
       </div>
-      <label className={styles.search} data-textbox><Search size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a lesson" aria-label={`Search ${path.title}`} />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>
-    </div>
 
-    <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
-      {!search && <>
-        <section className={styles.overview} aria-label={`${path.title} progress`}>
-          <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
-          <dl className={styles.stats}>
-            <div><ProgressArt kind="book" /><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
-            <div><ProgressArt kind="target" /><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
-            <div><ProgressArt kind="route" /><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
-          </dl>
-          <div className={styles.levelProgress} data-levels={units.length} style={{ "--level-count": units.length } as CSSProperties} aria-label="Progress by level">{units.map(unit => { const count = unit.lessons.filter(lesson => progress.lessons[lesson.slug]).length; return <div key={unit.id}><span>{unit.group}<strong>{count}/{unit.lessons.length}</strong></span><div aria-hidden="true"><i style={{ width: `${count / unit.lessons.length * 100}%` }} /></div></div>; })}</div>
-          {syncLabel && <p className={styles.syncStatus} data-sync-state={syncStatus} role="status"><i aria-hidden="true" />{syncLabel}</p>}
-        </section>
+      <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
+        {!search && <>
+            <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
+          <Link href={suggested.href} className={styles.continueCard} key={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
+            <div className={styles.continueArt}><LessonArt slug={suggested.slug} /></div>
+            <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Up next" : "First lesson"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
+            <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
+          </Link>
+          <section className={styles.overview} aria-label={`${path.title} progress`}>
+            <details className={styles.report}>
+              <summary>
+                <span>{completed} of {lessons.length} lessons complete</span>
+                <span className={styles.reportTrack} aria-hidden="true">
+                  {lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}
+                </span>
+                <span className={styles.reportToggle}>Progress <ChevronRight size={16} /></span>
+              </summary>
+            <dl className={styles.stats}>
+              <div><ProgressArt kind="book" /><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
+              <div><ProgressArt kind="target" /><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
+              <div><ProgressArt kind="route" /><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
+            </dl>
+            <div className={styles.levelProgress} data-levels={units.length} style={{ "--level-count": units.length } as CSSProperties} aria-label="Progress by level">{units.map(unit => { const count = unit.lessons.filter(lesson => progress.lessons[lesson.slug]).length; return <div key={unit.id}><span>{unit.group}<strong>{count}/{unit.lessons.length}</strong></span><div aria-hidden="true"><i style={{ width: `${count / unit.lessons.length * 100}%` }} /></div></div>; })}</div>
+            </details>
+            {syncLabel && <p className={styles.syncStatus} data-sync-state={syncStatus} role="status"><i aria-hidden="true" />{syncLabel}</p>}
+          </section>
 
-        <Link href={suggested.href} className={styles.continueCard} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
-          <div className={styles.continueArt}><LessonArt slug={suggested.slug} /></div>
-          <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Next lesson" : "Start here"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
-          <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
-        </Link>
-      </>}
+        </>}
 
-      <div className={styles.catalogHeading}><h2>{search ? "Search results" : "Choose a lesson"}</h2><p role="status">{matches.length} {matches.length === 1 ? "lesson" : "lessons"}</p></div>
-      {groups.map((unit, groupIndex) => {
-        const groupDone = unit.lessons.filter((lesson) => progress.lessons[lesson.slug]).length;
-        const checkpoint = progress.checkpoints[unit.id];
-        return <section key={unit.id} className={styles.group} aria-labelledby={`group-${unit.id}`}>
-          <header className={styles.groupHeading}><span className={styles.levelNumber} aria-hidden="true">{groupIndex + 1}</span><div><span className={styles.level}>{unit.group}</span><h3 id={`group-${unit.id}`}>{unit.title}</h3><p>{unit.description}</p></div><span className={styles.groupCount}>{groupDone} / {unit.lessons.length} complete</span></header>
-          <ul className={styles.lessons}>
-            {unit.lessons.map((lesson, index) => {
-              const completion = progress.lessons[lesson.slug];
-              const draft = progress.drafts[lesson.slug];
-              const started = Boolean(draft && draft.completed !== true && (draft.completed === false || !completion) && (draft.step > 0 || Object.keys(draft.attempts).length > 0));
-              const isNext = !completion && lesson.slug === nextLesson.slug;
-              return <li key={lesson.slug} style={{ "--card-order": index } as CSSProperties}><Link href={getLessonHref(lesson)} className={styles.lesson} data-completed={Boolean(completion)} data-next={isNext} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, getLessonHref(lesson))} aria-label={`${lesson.title}${completion ? ", completed" : ""}${started ? ", resume lesson" : ""}`}>
-                <div className={styles.lessonArt}><LessonArt slug={lesson.slug} /><span className={styles.lessonNumber}>{lessons.indexOf(lesson) + 1}</span>{completion && <span className={styles.completedStamp}><Check size={15} strokeWidth={3} /></span>}</div>
-                <div className={styles.lessonText}><div className={styles.lessonMeta}>{completion ? <span className={styles.completedLabel}><Check size={12} />{started ? "Completed · reviewing" : "Completed"}</span> : started ? <span className={styles.startedLabel}>In progress</span> : <span>{lesson.category}</span>}{isNext && !started && <span className={styles.nextLabel}>Suggested next</span>}</div><h4>{lesson.title}</h4><p>{lesson.description}</p><span className={styles.lessonAction}>{started ? "Continue lesson" : completion ? "Review lesson" : "Start lesson"}<ArrowRight size={17} /></span></div>
-              </Link></li>;
-            })}
-          </ul>
-          {!search && <Link href={checkpointHref(unit.id)} className={styles.checkpoint} data-completed={Boolean(checkpoint)} aria-label={`${unit.group} section checkpoint, 4 questions${checkpoint ? `, best score ${checkpoint.correct} of ${checkpoint.total}` : ""}`} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, checkpointHref(unit.id))}><span className={styles.checkpointIcon}>{checkpoint ? <Check size={20} /> : <Flag size={20} />}</span><span><strong>{unit.group} checkpoint</strong><small>{checkpoint ? `Completed · Best score ${checkpoint.correct} / ${checkpoint.total}` : "4 questions"}</small></span><span className={styles.checkpointAction}>{checkpoint ? "Try again" : "Take checkpoint"}<ChevronRight size={18} /></span></Link>}
-        </section>;
-      })}
-      {!matches.length && <div className={styles.empty}><Search size={25} /><h3>No lessons found</h3><p>Try another search</p><button type="button" className={styles.clearButton} onClick={() => setQuery("")}>Clear search</button></div>}
-    </section>
-  </LearnTheme>;
+        <div className={styles.catalogHeading}><h2>{search ? "Search results" : "All lessons"}</h2><p role="status">{matches.length} {matches.length === 1 ? "lesson" : "lessons"}</p></div>
+        {groups.map((unit, groupIndex) => {
+          const groupDone = unit.lessons.filter((lesson) => progress.lessons[lesson.slug]).length;
+          const checkpoint = progress.checkpoints[unit.id];
+          return <section key={unit.id} className={styles.group} aria-labelledby={`group-${unit.id}`}>
+            <header className={styles.groupHeading}><span className={styles.levelNumber} aria-hidden="true">{groupIndex + 1}</span><div><span className={styles.level}>{unit.group}</span><h3 id={`group-${unit.id}`}>{unit.title}</h3><p>{unit.description}</p></div><span className={styles.groupCount}>{groupDone} / {unit.lessons.length} complete</span></header>
+            <ul className={styles.lessons}>
+              {unit.lessons.map((lesson, index) => {
+                const completion = progress.lessons[lesson.slug];
+                const draft = progress.drafts[lesson.slug];
+                const started = Boolean(draft && draft.completed !== true && (draft.completed === false || !completion) && (draft.step > 0 || Object.keys(draft.attempts).length > 0));
+                const isNext = !completion && lesson.slug === nextLesson.slug;
+                return <li key={lesson.slug} style={{ "--card-order": index } as CSSProperties}><Link href={getLessonHref(lesson)} className={styles.lesson} data-completed={Boolean(completion)} data-next={isNext} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, getLessonHref(lesson))} aria-label={`${lesson.title}${completion ? ", completed" : ""}${started ? ", resume lesson" : ""}`}>
+                  <div className={styles.lessonArt}><LessonArt slug={lesson.slug} /><span className={styles.lessonNumber}>{lessons.indexOf(lesson) + 1}</span>{completion && <span className={styles.completedStamp}><Check size={15} strokeWidth={3} /></span>}</div>
+                  <div className={styles.lessonText}><div className={styles.lessonMeta}>{completion ? <span className={styles.completedLabel}><Check size={12} />{started ? "Completed · reviewing" : "Completed"}</span> : started ? <span className={styles.startedLabel}>In progress</span> : <span>{lesson.category}</span>}{isNext && !started && <span className={styles.nextLabel}>Up next</span>}</div><h4>{lesson.title}</h4><p>{lesson.description}</p><span className={styles.lessonAction}>{started ? "Continue lesson" : completion ? "Review lesson" : "Start lesson"}<ArrowRight size={17} /></span></div>
+                </Link></li>;
+              })}
+            </ul>
+            {!search && <Link href={checkpointHref(unit.id)} className={styles.checkpoint} data-completed={Boolean(checkpoint)} aria-label={`${unit.group} section checkpoint, 4 questions${checkpoint ? `, best score ${checkpoint.correct} of ${checkpoint.total}` : ""}`} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, checkpointHref(unit.id))}><span className={styles.checkpointIcon}>{checkpoint ? <Check size={20} /> : <Flag size={20} />}</span><span><strong>{unit.group} checkpoint</strong><small>{checkpoint ? `Completed · Best score ${checkpoint.correct} / ${checkpoint.total}` : "4 questions"}</small></span><span className={styles.checkpointAction}>{checkpoint ? "Try again" : "Take checkpoint"}<ChevronRight size={18} /></span></Link>}
+          </section>;
+        })}
+        {!matches.length && <div className={styles.empty}><Search size={25} /><h3>No lessons found</h3><p>Try another search</p><button type="button" className={styles.clearButton} onClick={() => setQuery("")}>Clear search</button></div>}
+      </section>
+    </LearnTheme>
+  </div>;
 }
 
 /** Topic illustrations are decorative, not calculator screenshots or extra exercises. */

@@ -6,7 +6,7 @@
 /* Match the raised catalog actions, including their shallow press. */
 .trigger:is(:hover,:focus-visible,[aria-expanded=true]) { color:var(--foreground); background:var(--weighted-hover-face); border-color:var(--weighted-hover-border); box-shadow:0 2px 0 var(--weighted-hover-border),var(--weighted-hover-glow); }
 .trigger:is(:hover,:focus-visible,[aria-expanded=true])>svg { color:inherit; }
-.wrapper .trigger { transition:background 140ms,border-color 140ms,box-shadow 140ms,translate 120ms ease-out; touch-action:manipulation; }
+.wrapper .trigger { --press-scale:none; transition:background 140ms,border-color 140ms,box-shadow 140ms,translate 120ms ease-out; touch-action:manipulation; }
 .wrapper .trigger:active:not(:disabled) { translate:0 2px!important; box-shadow:var(--weighted-hover-glow); transition-duration:65ms; }
 .chevron { transition:rotate 160ms; flex:none; color:var(--muted); }
 .trigger[aria-expanded=true] .chevron { rotate:180deg; }

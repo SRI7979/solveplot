@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
+import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { useMemo, useSyncExternalStore } from "react";
-import { ArrowRight, Check, LockKeyhole } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { moduleKey, snapshotModule, type ModuleSnapshot } from "@/lib/prediction-attempt";
 import type { PredictionModule, PredictionSectionCard } from "@/lib/prediction-catalog";
 import type { PredictionForm } from "@/lib/predictions";
+import { TestPlot } from "@/components/cloud/Plots";
 import styles from "./prediction-catalog.module.css";
+
+type CatalogModule = Pick<PredictionModule, "form" | "part" | "title" | "ids">;
 
 const minutesLeft = (seconds: number) => Math.max(1, Math.ceil(seconds / 60)) + " min left";
 const NOW_STEP = 15_000;
@@ -21,10 +26,10 @@ function useNow(): number {
 }
 
 /** Each module's saved attempt lives in this tab's sessionStorage, so it is read after hydration. */
-function useSnapshots(scope: string, modules: PredictionModule[]): Map<PredictionForm, ModuleSnapshot> {
+function useSnapshots(scope: string | undefined, modules: CatalogModule[]): Map<PredictionForm, ModuleSnapshot> {
   const raw = useSyncExternalStore(
     notify => { window.addEventListener("pageshow", notify); return () => window.removeEventListener("pageshow", notify); },
-    () => { try { return modules.map(module => sessionStorage.getItem(moduleKey(scope, module.form)) ?? "").join("\u0000"); } catch { return ""; } },
+    () => { if (!scope) return ""; try { return modules.map(module => sessionStorage.getItem(moduleKey(scope, module.form)) ?? "").join("\u0000"); } catch { return ""; } },
     () => "",
   );
   const now = useNow();
@@ -36,7 +41,7 @@ function useSnapshots(scope: string, modules: PredictionModule[]): Map<Predictio
 
 const NEW: ModuleSnapshot = { phase: "new" };
 
-function SectionTestCard({ section, modules, snapshots }: { section: PredictionSectionCard; modules: PredictionModule[]; snapshots: Map<PredictionForm, ModuleSnapshot> }) {
+function SectionTestCard({ section, modules, snapshots }: { section: PredictionSectionCard; modules: CatalogModule[]; snapshots: Map<PredictionForm, ModuleSnapshot> }) {
   const parts = section.forms.map(form => ({
     module: modules.find(module => module.form === form)!,
     snapshot: snapshots.get(form) ?? NEW,
@@ -53,6 +58,7 @@ function SectionTestCard({ section, modules, snapshots }: { section: PredictionS
         <h2>{section.title}</h2>
         <p>{section.questions} questions <span aria-hidden="true">·</span> {section.minutes} min</p>
       </div>
+      <TestPlot number={Number(section.id)} />
     </div>
     <div className={styles.parts}>
       {parts.map(({ module, snapshot }) => <Link key={module.form} href={"/practice-tests?test=" + module.form} prefetch={false}
@@ -69,20 +75,18 @@ function SectionTestCard({ section, modules, snapshots }: { section: PredictionS
 }
 
 export default function PracticeTestCatalog({ scope, modules, sections }: {
-  scope: string; modules: PredictionModule[]; sections: PredictionSectionCard[];
+  scope: string | undefined; modules: CatalogModule[]; sections: PredictionSectionCard[];
 }) {
   const snapshots = useSnapshots(scope, modules);
   return <div className={styles.page}>
-    <header className={styles.hero}>
-      <h1>Practice tests</h1>
-      <p>Complete two timed SAT Math modules for an estimated score out of 800.</p>
-    </header>
+    <WorkspaceBanner tone="coral" title="Practice tests" description="Complete two timed SAT Math modules to get an estimated score out of 800"
+      illustration={<StudyIllustration subject="tests" />}>
+      {!scope && <Link href="/login?next=%2Fpractice-tests">Sign in to start <ArrowRight size={16} /></Link>}
+      <Link href="/question-bank">Question bank <ArrowRight size={16} /></Link>
+    </WorkspaceBanner>
     <div className={styles.cards}>
       {sections.map(section => <SectionTestCard key={section.id} section={section} modules={modules} snapshots={snapshots} />)}
     </div>
-    <div className={styles.comingSoon}>
-      <LockKeyhole size={21} strokeWidth={1.6} aria-hidden="true" />
-      <span>Coming soon</span>
-    </div>
+    <p className={styles.comingSoon}>More practice tests coming soon</p>
   </div>;
 }

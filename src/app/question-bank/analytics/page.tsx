@@ -9,5 +9,5 @@ export const metadata = { title: "Practice analytics | SolvePlot", robots: { ind
 export default async function Page() {
   const user = await getCurrentUser();
   const catalog = BANK_QUESTIONS.map(({ id, title, skillId, difficulty }) => ({ id, title, skillId, difficulty }));
-  return <HistoryShell active="question-bank" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}><Analytics key={user?.id ?? "guest"} catalog={catalog} scope={user ? `user:${user.id}` : "guest"} /></HistoryShell>;
+  return <HistoryShell fullWidth active="question-bank" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}><Analytics key={user?.id ?? "guest"} catalog={catalog} scope={user ? `user:${user.id}` : "guest"} /></HistoryShell>;
 }

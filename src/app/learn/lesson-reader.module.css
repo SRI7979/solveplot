@@ -122,6 +122,7 @@
 .primary { min-width:270px; color:var(--learn-on-accent); background:var(--learn-accent-strong); box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--learn-accent-strong) 75%,#000); }
 .primary > span,.secondary > span { display:flex; align-items:center; justify-content:center; gap:12px; pointer-events:none; transition:transform 90ms; }
 .primary:hover:not(:disabled) { box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--learn-accent-strong) 75%,#000),0 0 var(--learn-hover-radius) var(--learn-hover-glow); filter:brightness(1.025); }
+.primary,.secondary { --press-scale:none; }
 .primary:active:not(:disabled),.secondary:active { box-shadow:inset 0 -1px 0 #0002; }.primary:active:not(:disabled) > span,.secondary:active > span { transform:translateY(2px); }
 .primary svg { transition:transform 190ms; }.primary:hover svg { transform:translateX(4px); }
 .primary:disabled { cursor:default; color:var(--subtle); background:var(--hover); box-shadow:none; opacity:.75; }

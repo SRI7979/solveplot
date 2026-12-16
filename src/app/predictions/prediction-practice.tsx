@@ -103,7 +103,7 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
         items={ids.map((id, index) => ({ id, label: `Question ${index + 1}${id === question.id ? ", current" : ""}`, current: id === question.id }))}
         onPick={index => { closeNavigator(false); if (ids[index] !== question.id) router.push(href(ids[index])); }} />}
     </>}>{prompt =>
-    <article className={bank.question}>
+    <article className={bank.question} data-flash={solved || undefined}>
       <div className={bank.questionTop}>
         <span className={`${bank.questionNumber} ${styles.number}`}>{position}</span>
         <span className={styles.topic} data-tone={art.tone}><i aria-hidden="true" />{question.topic}</span>

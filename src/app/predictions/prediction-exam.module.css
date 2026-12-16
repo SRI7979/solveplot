@@ -55,7 +55,7 @@
   color: var(--bank-muted);
   border-color: var(--bank-outline);
 }
-.frame .choice[data-selected=true] .letter { border-color: transparent; }
+.frame .choice:is([data-selected=true],[data-state]) .letter { color: var(--bank-bg); border-color: transparent; }
 .frame .entry[data-textbox] input { font: 450 18px/1.5 var(--font-sans); }
 .frame .prompt :global(.katex), .frame .choice :global(.katex) { font-size: 1.08em; }
 

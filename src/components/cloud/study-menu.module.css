@@ -1,0 +1,88 @@
+.wrapper {
+  position: relative;
+  min-width: 0;
+}
+.wrapper button.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--control-border);
+  border-radius: calc(2 * var(--radius-lg));
+  color: inherit;
+  background: transparent;
+  font:
+    500 13px/1.35 "Inter Variable",
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.trigger span {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trigger > svg {
+  flex: none;
+  color: var(--muted);
+}
+.wrapper button.trigger:is(:hover, [aria-expanded="true"]) {
+  background: var(--hover);
+}
+.chevron {
+  transition: rotate 0.2s;
+}
+.trigger[aria-expanded="true"] .chevron {
+  rotate: 180deg;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: max(100%, 240px);
+  max-width: calc(100vw - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.menu[data-above="true"] {
+  bottom: calc(100% + 8px);
+  top: auto;
+}
+.menu .option {
+  width: 100%;
+  white-space: normal;
+  cursor: pointer;
+}
+.optionIcon {
+  display: grid;
+  place-items: center;
+  color: var(--menu-muted);
+}
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+}
+.option > svg {
+  flex: none;
+}
+.menu .option:focus-visible {
+  outline: 2px solid var(--menu-accent);
+  outline-offset: -2px;
+}
+@media (max-width: 460px) {
+  .wrapper button.trigger {
+    padding-inline: 11px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .trigger > svg:first-child {
+    display: none;
+  }
+}

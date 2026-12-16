@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Keep the landing page and sidebar sections compiled while switching between them locally.
+  onDemandEntries: { maxInactiveAge: 5 * 60 * 1000, pagesBufferLength: 10 },
   // Keep the local lesson/UI review independent of the normal dev server.
   distDir: process.env.NODE_ENV === "development" && process.env.SOLVEPLOT_LEARN_REVIEW === "1"
     ? ".solveplot-debug/ui-review-next"
