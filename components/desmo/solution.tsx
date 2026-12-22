@@ -82,7 +82,7 @@ export function Solution({ method, setMethod, active, setActive, saved, onSave, 
               className={cn('relative flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition-all', method === s.id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground')}
             >
               {s.id === 'shortcut' && <Sparkles className={cn('size-3.5', method === s.id && 'text-brand')} />}
-              <span className="truncate">{s.name}</span>
+              <span className="truncate font-semibold">{s.name}</span>
             </button>
           ))}
         </div>
@@ -144,7 +144,7 @@ export function Solution({ method, setMethod, active, setActive, saved, onSave, 
       </div>
 
       <div className="flex gap-2">
-        <button onClick={onPractice} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+        <button onClick={onPractice} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
           Try a similar problem<ArrowRight className="size-4" />
         </button>
         <button onClick={() => onExplain(Math.min(1, current.steps.length - 1))} className="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-card transition-colors hover:bg-accent">
