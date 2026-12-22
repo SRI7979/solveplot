@@ -101,6 +101,26 @@ function repairCandidates(input: unknown): { value: unknown; repairs: string[] }
       repairs.push(`Candidate ${index + 1}: the rows named by its written readout were dropped from the readout.`);
       Object.assign(result, { row: null, relatedRows: [] });
     }
+    // A slider-condition readout names the parameter slider, while its
+    // relatedRows name the graphs being compared. Do this before the generic
+    // graphical repair, which would mistake the first graph for the slider.
+    if (result.type === "slider_condition" && result.row === null &&
+        item.answerState && typeof item.answerState === "object" && Array.isArray(item.rows)) {
+      const parameter = (item.answerState as { param?: unknown }).param;
+      if (typeof parameter === "string") {
+        const sliderIndex = item.rows.findIndex((row: unknown) => {
+          if (!row || typeof row !== "object") return false;
+          const expression = row as { latex?: unknown; slider?: unknown };
+          return expression.slider && typeof expression.latex === "string" &&
+            expression.latex.match(/^\s*([A-Za-z])\s*=/)?.[1] === parameter;
+        });
+        if (sliderIndex >= 0) {
+          result.row = sliderIndex + 1;
+          if (Array.isArray(result.relatedRows)) result.relatedRows = result.relatedRows.filter((row) => row !== result.row);
+          repairs.push(`Candidate ${index + 1}: the slider-condition readout was assigned to its ${parameter} slider on line ${sliderIndex + 1}.`);
+        }
+      }
+    }
     // A graphical readout that lists its graphs only in relatedRows: the first is its row.
     const graphicalType = typeof result.type === "string" && !["numeric", "list_entry", "written"].includes(result.type);
     if (graphicalType && result.row === null && Array.isArray(result.relatedRows) && result.relatedRows.length > 0 &&

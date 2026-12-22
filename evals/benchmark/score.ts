@@ -58,6 +58,13 @@ export type RunRecord = {
   structural?: { acceptable: boolean; forbidden: boolean; reason?: string };
   methodsMs?: number;
   completeMs?: number;
+  /** Sum of OpenAI's reported usage at the service tier actually applied. */
+  costUsd?: number;
+  /** True for a timeout or unpriced model, where the cost is an estimate. */
+  costEstimated?: boolean;
+  billing?: { call: string; serviceTier: string | null; status: string; costUsd: number; estimated: boolean }[];
+  /** Public-fixture teaching text and rows, saved only with --capture-solution. */
+  capturedSolution?: unknown;
   stages?: StageRecord[];
   /** Raw call-1 outputs, so selection can be replayed offline (evals/replay.mts). */
   candidateOutputs?: unknown[];

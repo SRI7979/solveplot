@@ -1,4 +1,5 @@
-/** A single account-scoped, in-memory draft. No uploads or answers enter browser storage. */
+/** A single account-scoped, in-memory draft. This store never persists uploads or answers.
+ * The separate sign-in handoff temporarily stores only unfinished input. */
 export function createWorkspaceDraftStore<
   T extends { image: { url: string } | null },
 >(release: (url: string) => void) {

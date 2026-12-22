@@ -235,6 +235,8 @@
   height: auto;
   min-height: 56px;
   padding: 6px 0 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 .graphHeader h2 {
   margin: 0;

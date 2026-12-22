@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  BookOpen,
   Bookmark,
   History,
   Menu,
@@ -20,8 +21,9 @@ import SolvePlotLogo from "./solveplot-logo";
 import WorkspacePlaceholder from "./workspace-placeholder";
 import styles from "./account-nav.module.css";
 import { useWorkspaceAccount } from "./workspace-account-provider";
+import { useGuestAuth } from "./guest-auth-provider";
 
-type View = "solve" | "history" | "tricks" | "settings" | "profile";
+type View = "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
 const STORAGE_KEY = "solveplot-sidebar-collapsed";
 const CHANGE_EVENT = "solveplot-sidebar-change";
 let memoryCollapsed = false;
@@ -42,6 +44,7 @@ function snapshot() {
 }
 const links = [
   { href: "/solve", label: "Solver", view: "solve", icon: ScanLine },
+  { href: "/learn", label: "Learn", view: "learn", icon: BookOpen },
   { href: "/history", label: "History", view: "history", icon: History },
   { href: "/tricks", label: "Saved tricks", view: "tricks", icon: Bookmark },
   { href: "/settings", label: "Settings", view: "settings", icon: Settings },
@@ -77,9 +80,11 @@ export default function AccountNav({
   loading?: boolean;
 }) {
   const { account, rememberAccount } = useWorkspaceAccount();
+  const { isGuest, requestSignIn } = useGuestAuth();
   useEffect(() => {
-    if (!loading) rememberAccount({ email, name, avatarUrl });
-  }, [loading, email, name, avatarUrl, rememberAccount]);
+    if (!loading) rememberAccount({ email, name, avatarUrl, authenticated: !isGuest });
+  }, [loading, email, name, avatarUrl, rememberAccount, isGuest]);
+  const showGuest = loading ? account?.authenticated === false : isGuest;
   const displayAccount = loading ? account : { email, name, avatarUrl };
   const displayEmail = displayAccount?.email;
   const displayAvatar = displayAccount?.avatarUrl;
@@ -194,7 +199,15 @@ export default function AccountNav({
             </Link>
           ))}
         </nav>
-        <Link
+        {showGuest ? <button
+          type="button"
+          className={`${styles.profile} appProfile`}
+          title={collapsed && !mobile ? "Sign in" : undefined}
+          onClick={() => { close(); requestSignIn("account", "/profile"); }}
+        >
+          <span className={styles.avatar}><UserRound size={21} strokeWidth={1.6} /></span>
+          <span className={styles.navText}><strong>Sign in</strong><small>Save your progress</small></span>
+        </button> : <Link
           href="/profile"
           prefetch={null}
           className={`${styles.profile} appProfile`}
@@ -220,7 +233,7 @@ export default function AccountNav({
             <strong>{loading && !account ? "\u00a0" : displayName}</strong>
             <small>{loading && !account ? "\u00a0" : displayEmail || "Account settings"}</small>
           </span>
-        </Link>
+        </Link>}
       </>
     );
   }

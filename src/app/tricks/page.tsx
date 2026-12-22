@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bookmark, Plus } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { GuestSignInButton } from "@/components/guest-auth-provider";
 import { listTricks } from "@/lib/saved-tricks";
 import HistoryShell from "@/app/history/history-shell";
 import SavedTricks, { type SavedTrickItem } from "./saved-tricks";
@@ -13,10 +14,10 @@ export const metadata = {
 };
 
 export default async function TricksPage() {
-  const user = await requireUser("/tricks");
+  const user = await getCurrentUser();
   let tricks: SavedTrickItem[] | null;
   try {
-    tricks = (await listTricks(user.id)).map(
+    tricks = user ? (await listTricks(user.id)).map(
       ({
         id,
         techniqueName,
@@ -36,16 +37,17 @@ export default async function TricksPage() {
         problemId,
         expressions,
       }),
-    );
+    ) : null;
   } catch {
     tricks = null;
   }
 
   return (
     <HistoryShell
-      email={user.email}
-      avatarUrl={user.avatarUrl}
-      name={user.name}
+      email={user?.email}
+      avatarUrl={user?.avatarUrl}
+      name={user?.name}
+      authenticated={Boolean(user)}
       active="tricks"
     >
       <div className={styles.page}>
@@ -63,7 +65,14 @@ export default async function TricksPage() {
             <Plus size={17} /> New problem
           </Link>
         </header>
-        {tricks === null ? (
+        {!user ? (
+          <div className={styles.empty}>
+            <Bookmark size={28} aria-hidden="true" />
+            <h2>Keep techniques you want to use again</h2>
+            <p>Sign in to save a trick from any of your solutions.</p>
+            <GuestSignInButton next="/tricks" reason="save" />
+          </div>
+        ) : tricks === null ? (
           <div className={styles.empty} role="alert">
             <h2>Saved tricks couldn’t load</h2>
             <p>Try again in a moment</p>

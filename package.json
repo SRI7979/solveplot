@@ -21,7 +21,10 @@
     "bench:prompt": "tsx scripts/prompt-budget.mts",
     "dev:solver-preview": "node scripts/solver-preview.mjs dev",
     "build:solver-preview": "node scripts/solver-preview.mjs build",
-    "typecheck:solver-preview": "tsc --noEmit --project prototypes/solver/tsconfig.json"
+    "typecheck:solver-preview": "tsc --noEmit --project prototypes/solver/tsconfig.json",
+    "dev:lesson-preview": "node scripts/lesson-preview.mjs dev",
+    "build:lesson-preview": "node scripts/lesson-preview.mjs build",
+    "typecheck:lesson-preview": "tsc --noEmit --project prototypes/learn/tsconfig.json"
   },
   "engines": {
     "node": ">=22.0.0"

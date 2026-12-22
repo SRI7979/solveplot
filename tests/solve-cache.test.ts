@@ -55,6 +55,8 @@ const configuration = {
   vocabulary: [{ id: "graph-both-sides" }],
   schemas: ["schema"],
   model: "gpt-5-mini",
+  candidateReasoningEffort: "high",
+  explanationReasoningEffort: "low",
 };
 
 test("regression test 3 (unit): every part of the prompt configuration changes promptConfigVersion", () => {
@@ -70,6 +72,8 @@ test("regression test 3 (unit): every part of the prompt configuration changes p
     vocabulary: [{ id: "graph-both-sides" }, { id: "slider-parallel" }],
     schemas: ["schema v2"],
     model: "gpt-5",
+    candidateReasoningEffort: "medium",
+    explanationReasoningEffort: "high",
   })) {
     assert.notEqual(promptConfigVersion({ ...configuration, [key]: changed }), base, `${key} is part of the version`);
   }

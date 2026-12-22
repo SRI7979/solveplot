@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
+import PracticeActions from "@/components/practice-actions";
+import { useGuestAuth } from "@/components/guest-auth-provider";
 import type { TutorAnswer, TutorSource } from "@/lib/tutor";
 import { cleanSelection, isExplainableSelection } from "@/lib/tutor-grounding";
 import shared from "./solution-explanation.module.css";
@@ -38,6 +40,7 @@ type TutorView =
 
 const IDLE: TutorView = { status: "idle" };
 const JSON_HEADERS = { "Content-Type": "application/json" };
+class TutorSignInRequired extends Error {}
 
 function sourceKey(source: TutorSource | null): string {
   return source ? JSON.stringify(source) : "";
@@ -62,6 +65,7 @@ async function askTutor(
     signal,
   });
   const data = await response.json().catch(() => null);
+  if (response.status === 401) throw new TutorSignInRequired("Sign in to continue with the AI Tutor.");
   if (!response.ok || !data || typeof data.meaning !== "string") {
     throw new Error(
       typeof data?.error === "string"
@@ -73,6 +77,7 @@ async function askTutor(
 }
 
 export type Tutor = {
+  source?: TutorSource;
   enabled: boolean;
   view: TutorView;
   openAt: "top" | null;
@@ -86,6 +91,7 @@ export type Tutor = {
 
 /** One tutor conversation per solution: a new technique or problem starts fresh. */
 export function useTutor(source: TutorSource | null): Tutor {
+  const { requireSignIn, requestSignIn } = useGuestAuth();
   const key = sourceKey(source);
   const [state, setState] = useState<{ key: string; view: TutorView }>({
     key,
@@ -124,6 +130,7 @@ export function useTutor(source: TutorSource | null): Tutor {
 
   function send(current: Ask) {
     if (!source) return;
+    if (requireSignIn("tutor")) return;
     const controller = start();
     setState({ key, view: { status: "loading", ask: current } });
     askTutor(
@@ -147,6 +154,7 @@ export function useTutor(source: TutorSource | null): Tutor {
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
+        if (error instanceof TutorSignInRequired) requestSignIn("tutor");
         setState({
           key,
           view: {
@@ -189,6 +197,7 @@ export function useTutor(source: TutorSource | null): Tutor {
 
   function requestPractice() {
     if (!source || view.status !== "ready") return;
+    if (requireSignIn("practice")) return;
     const ready = view;
     const controller = start();
     setState({ key, view: { ...ready, practice: { status: "loading" } } });
@@ -211,6 +220,7 @@ export function useTutor(source: TutorSource | null): Tutor {
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
+        if (error instanceof TutorSignInRequired) requestSignIn("practice");
         setState({
           key,
           view: {
@@ -239,6 +249,7 @@ export function useTutor(source: TutorSource | null): Tutor {
 
   const openAt = view.status === "idle" ? null : "top";
   return {
+    source: source ?? undefined,
     enabled: source !== null,
     view,
     openAt,
@@ -594,10 +605,11 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
                 ))}
               </>
             )}
-            <PracticeSection
-              practice={view.practice}
-              onRequest={tutor.requestPractice}
-            />
+            {tutor.source ? (
+              <PracticeActions source={tutor.source} techniqueName={null} />
+            ) : (
+              <PracticeSection practice={view.practice} onRequest={tutor.requestPractice} />
+            )}
             <button
               type="button"
               className={`${styles.anotherButton} textControl`}
@@ -679,6 +691,7 @@ function PracticeSection({
 
 /** "Save this trick" ⇄ "Saved": bookmarks the technique of this solution (the server resolves what is saved). */
 export function SaveTrickButton({ source }: { source: TutorSource }) {
+  const { requireSignIn, requestSignIn } = useGuestAuth();
   const key = sourceKey(source);
   type SaveState = {
     key: string;
@@ -697,6 +710,7 @@ export function SaveTrickButton({ source }: { source: TutorSource }) {
 
   async function toggle() {
     if (busy) return;
+    if (requireSignIn("save")) return;
     const remove = current.status === "saved" && current.id !== null;
     setState({ key, status: remove ? "removing" : "saving", id: current.id });
     try {
@@ -706,6 +720,7 @@ export function SaveTrickButton({ source }: { source: TutorSource }) {
         body: JSON.stringify(remove ? { id: current.id } : { source }),
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 401) requestSignIn("save");
       // Removing a trick that is already gone is still removed.
       if (!response.ok && !(remove && response.status === 404)) {
         throw new Error(

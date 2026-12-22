@@ -11,7 +11,7 @@ export type AppearancePreferences = {
 export const DEFAULT_APPEARANCE: AppearancePreferences = {
   palette: "candy",
   colorAmount: "colorful",
-  text: "Modern",
+  text: "Geist",
   button: "Raised",
   corners: "Round",
 };
@@ -77,6 +77,7 @@ export function appearanceTokens(
   const palette = getPalette(preferences.palette);
   const p = paletteVariables(palette, preferences.colorAmount);
   if (dark) {
+    const vivid = preferences.colorAmount === "colorful";
     Object.assign(p, {
       "--ink": "#e8edf0",
       "--paper": "#1b2025",
@@ -94,11 +95,11 @@ export function appearanceTokens(
       "--tertiary": blend(palette.tertiary, "#ffffff", 0.4),
       "--accent-border": blend(palette.accent, "#303940", 0.4),
       "--selection-border": blend(palette.secondary, "#394956", 0.4),
-      "--soft": blend(palette.accent, "#1b2025", 0.22),
-      "--answer-fill": blend(palette.accent, "#1b2025", 0.17),
-      "--secondary-soft": blend(palette.secondary, "#1b2025", 0.2),
-      "--tertiary-soft": blend(palette.tertiary, "#1b2025", 0.2),
-      "--selection-soft": blend(palette.secondary, "#1b2025", 0.22),
+      "--soft": blend(palette.accent, "#1b2025", vivid ? 0.22 : 0.1),
+      "--answer-fill": blend(palette.accent, "#1b2025", vivid ? 0.17 : 0.075),
+      "--secondary-soft": blend(palette.secondary, "#1b2025", vivid ? 0.2 : 0.09),
+      "--tertiary-soft": blend(palette.tertiary, "#1b2025", vivid ? 0.2 : 0.09),
+      "--selection-soft": blend(palette.secondary, "#1b2025", vivid ? 0.22 : 0.1),
       "--selection-accent": blend(palette.secondary, "#ffffff", 0.4),
       "--primary-button":
         palette.id === "candy"

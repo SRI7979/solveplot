@@ -1,5 +1,6 @@
 import AccountNav from "@/components/account-nav";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { GuestAuthScope } from "@/components/guest-auth-provider";
 import { desmosScriptUrl } from "@/lib/desmos-loader";
 import SolverWorkspace from "./solver-workspace";
 
@@ -15,7 +16,7 @@ export default async function SolverPage({
   searchParams: Promise<{ new?: string }>;
 }) {
   const query = await searchParams;
-  const user = await requireUser("/solve");
+  const user = await getCurrentUser();
   const apiKey = process.env.NEXT_PUBLIC_DESMOS_API_KEY?.trim();
   return (
     <>
@@ -23,19 +24,19 @@ export default async function SolverPage({
       {apiKey && (
         <link rel="preload" as="script" href={desmosScriptUrl(apiKey)} />
       )}
-      <SolverWorkspace
-        key={user.id}
-        userId={user.id}
+      <GuestAuthScope authenticated={Boolean(user)}><SolverWorkspace
+        key={user?.id ?? "guest"}
+        userId={user?.id}
         startFresh={query.new === "1"}
         accountNav={
           <AccountNav
-            email={user.email}
-            avatarUrl={user.avatarUrl}
-            name={user.name}
+            email={user?.email}
+            avatarUrl={user?.avatarUrl}
+            name={user?.name}
             active="solve"
           />
         }
-      />
+      /></GuestAuthScope>
     </>
   );
 }

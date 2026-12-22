@@ -2,9 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DEFAULT_APPEARANCE,
+  PALETTES,
   appearanceTokens,
   parseAppearance,
 } from "../src/lib/appearance";
+
+test("dark color amount changes tinted surfaces without dimming text or selection borders", () => {
+  for (const palette of PALETTES) {
+    const colorful = appearanceTokens({ ...DEFAULT_APPEARANCE, palette: palette.id }, true);
+    const soft = appearanceTokens({ ...DEFAULT_APPEARANCE, palette: palette.id, colorAmount: "soft" }, true);
+    for (const token of ["soft", "answer-fill", "secondary-soft", "tertiary-soft", "selection-soft"])
+      assert.notEqual(soft[token], colorful[token], `${palette.id}: ${token}`);
+    for (const token of ["foreground", "muted", "brand", "selection-accent", "selection-border"])
+      assert.equal(soft[token], colorful[token], `${palette.id}: ${token} remains legible`);
+  }
+});
 
 test("invalid or older session data recovers safely without discarding valid choices", () => {
   for (const value of [

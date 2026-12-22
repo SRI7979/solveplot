@@ -89,11 +89,24 @@
   font-size: 14px;
   text-align: center;
 }
-.switchMode a {
+.switchMode a,
+.switchMode .modeButton {
   color: var(--selection-accent);
   font-weight: 800;
   text-underline-offset: 3px;
 }
+.modeButton {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--selection-accent);
+  font: inherit;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+.modeButton:hover { text-decoration: underline; }
+.modeButton:disabled { opacity: .6; cursor: wait; }
 .error,
 .notice {
   margin: 0;

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { safeAuthRedirect } from "../src/lib/auth-redirect";
+import { LESSONS } from "../src/lib/learn-catalog";
+import { LEARNING_UNITS } from "../src/lib/learning-path";
 import { getSiteOrigin, getSupabaseConfig } from "../src/lib/supabase/config";
 
 test("auth redirects allow only known local destinations", () => {
@@ -9,6 +11,23 @@ test("auth redirects allow only known local destinations", () => {
   for (const path of [null, ["/history"], "https://evil.test", "//evil.test", "/\\evil.test", "/history/../auth/reset-password", "/history?next=https://evil.test", "/api/solve", "/auth/reset-password", "%2F%2Fevil.test"]) {
     assert.equal(safeAuthRedirect(path), "/solve");
   }
+});
+
+test("sign-in returns to a known lesson or checkpoint without accepting arbitrary Learn URLs", () => {
+  assert.equal(safeAuthRedirect("/learn"), "/learn");
+  for (const lesson of LESSONS) {
+    const href = `/learn/${lesson.slug}`;
+    assert.equal(safeAuthRedirect(href), href);
+  }
+  for (const unit of LEARNING_UNITS) {
+    const href = `/learn/checkpoint/${unit.id}`;
+    assert.equal(safeAuthRedirect(href), href);
+  }
+  for (const path of [
+    "/learn/not-a-lesson", "/learn/checkpoint/not-a-checkpoint", "/learn/checkpoint/desmos-beginner/extra",
+    "/learn/regression?next=https://evil.test", "/learn/../api/solve", "/learn/%2f%2fevil.test",
+    "/learn/checkpoint/desmos-beginner#https://evil.test", "/learn?open=https://evil.test",
+  ]) assert.equal(safeAuthRedirect(path), "/solve");
 });
 
 test("email callback origins reject credential-bearing and insecure remote URLs", () => {

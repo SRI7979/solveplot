@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getProblem } from "@/lib/problem-history";
 import HistoryShell from "../history-shell";
 import styles from "@/components/library-ui.module.css";
+import { GuestAuthScope } from "@/components/guest-auth-provider";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -48,7 +49,7 @@ export default async function SavedProblemPage({
   }
   if (!problem) notFound();
   return (
-    <SavedProblemWorkspace
+    <GuestAuthScope authenticated><SavedProblemWorkspace
       userId={user.id}
       solution={problem.solution}
       imageUrl={problem.imageUrl}
@@ -62,6 +63,6 @@ export default async function SavedProblemPage({
           active="history"
         />
       }
-    />
+    /></GuestAuthScope>
   );
 }

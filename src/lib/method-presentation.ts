@@ -227,6 +227,7 @@ export function presentMethod(entry: CacheEntry, method: Method, explanation: Ex
       answer: method.answer,
       readAnswer: explanation.readAnswer ?? "",
       expressionCount: method.rows.length,
+      expressions: method.rows,
       approximate: isApproximationQuestion(entry.question),
       wholeNumber: isWholeNumberQuestion(entry.question),
     });

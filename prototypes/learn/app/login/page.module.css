@@ -1,0 +1,137 @@
+.entry {
+  color: var(--foreground);
+  background: var(--raised);
+  font-family: var(--font-sans);
+}
+.page {
+  min-height: 100dvh;
+  padding: 48px 20px 64px;
+}
+.card {
+  width: min(100%, 440px);
+  margin: auto;
+  padding: 32px;
+  border: 2px solid var(--control-border);
+  border-bottom-width: 4px;
+  border-radius: 22px;
+  background: var(--paper);
+}
+.card h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.subtitle,
+.setup {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.form,
+.oauthForm {
+  display: grid;
+  gap: 16px;
+}
+.entry .googleButton,
+.entry .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  text-align: center;
+}
+.googleIcon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.field {
+  display: grid;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 750;
+}
+.field input {
+  width: 100%;
+}
+.forgot {
+  justify-self: end;
+  margin-top: -8px;
+  color: var(--selection-accent);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+.switchMode {
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+.switchMode a,
+.switchMode .modeButton {
+  color: var(--selection-accent);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+.modeButton {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--selection-accent);
+  font: inherit;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+.modeButton:hover { text-decoration: underline; }
+.modeButton:disabled { opacity: .6; cursor: wait; }
+.error,
+.notice {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.notice {
+  margin-bottom: 16px;
+  border-color: var(--selection-border);
+  background: var(--selection-soft);
+  color: var(--selection-accent);
+}
+@media (max-width: 480px) {
+  .page {
+    padding: 28px 16px 40px;
+  }
+  .card {
+    padding: 24px;
+  }
+  .card h1 {
+    font-size: 26px;
+  }
+}

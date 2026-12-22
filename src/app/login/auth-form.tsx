@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import {
   authenticate,
   signInWithGoogle,
@@ -28,32 +28,51 @@ export function AuthForm({
   mode,
   next,
   notice,
+  headingId,
+  description,
+  onModeChange,
+  beforeRedirect,
+  onAuthenticated,
 }: {
   mode: AuthMode;
   next: string;
   notice?: string;
+  headingId?: string;
+  description?: string;
+  onModeChange?: (mode: AuthMode) => void;
+  beforeRedirect?: () => void | Promise<void>;
+  onAuthenticated?: () => void;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(
-    authenticate,
+    beforeRedirect ? async (previous, form) => {
+      try { await beforeRedirect(); }
+      catch { return { error: "Your question couldn’t be kept while signing in. Please try again." }; }
+      return authenticate(previous, form);
+    } : authenticate,
     {},
   );
   const [googleState, googleAction, googlePending] = useActionState<
     AuthState,
     FormData
-  >(signInWithGoogle, {});
+  >(beforeRedirect ? async (previous, form) => {
+    try { await beforeRedirect(); }
+    catch { return { error: "Your question couldn’t be kept while signing in. Please try again." }; }
+    return signInWithGoogle(previous, form);
+  } : signInWithGoogle, {});
+  useEffect(() => { if (state.authenticated) onAuthenticated?.(); }, [state.authenticated, onAuthenticated]);
   const modeLink = (target: string) =>
     `/login?mode=${target}&next=${encodeURIComponent(next)}`;
   const showGoogle = mode === "signin" || mode === "signup";
 
   return (
     <>
-      <h1>{titles[mode]}</h1>
+      <h1 id={headingId}>{titles[mode]}</h1>
       <p className={styles.subtitle}>
         {mode === "forgot"
           ? "We’ll email you a link to choose a new password."
           : mode === "reset"
             ? "Use at least 8 characters."
-            : "Sign in to solve a question or open your history."}
+            : description ?? "Sign in to solve a question or open your history."}
       </p>
       {notice && (
         <p className={styles.notice} role="status">
@@ -108,6 +127,7 @@ export function AuthForm({
       <form action={action} className={styles.form}>
         <input type="hidden" name="mode" value={mode} />
         <input type="hidden" name="next" value={next} />
+        {onAuthenticated && <input type="hidden" name="presentation" value="modal" />}
         {mode !== "reset" && (
           <label className={styles.field}>
             Email
@@ -155,9 +175,8 @@ export function AuthForm({
           </label>
         )}
         {mode === "signin" && (
-          <Link className={styles.forgot} href={modeLink("forgot")}>
-            Forgot password?
-          </Link>
+          onModeChange ? <button type="button" className={`${styles.forgot} ${styles.modeButton}`} onClick={() => onModeChange("forgot")} disabled={pending || googlePending}>Forgot password?</button>
+            : <Link className={styles.forgot} href={modeLink("forgot")}>Forgot password?</Link>
         )}
         {state.error && (
           <p role="alert" className={styles.error}>
@@ -180,10 +199,10 @@ export function AuthForm({
       <p className={styles.switchMode}>
         {mode === "signin" ? (
           <>
-            New here? <Link href={modeLink("signup")}>Create an account</Link>
+            New here? {onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signup")} disabled={pending || googlePending}>Create an account</button> : <Link href={modeLink("signup")}>Create an account</Link>}
           </>
         ) : (
-          <Link href={modeLink("signin")}>Back to sign in</Link>
+          onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signin")} disabled={pending || googlePending}>Back to sign in</button> : <Link href={modeLink("signin")}>Back to sign in</Link>
         )}
       </p>
     </>

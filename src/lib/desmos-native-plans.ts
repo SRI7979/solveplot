@@ -5,7 +5,7 @@ import { selectMethods, type Candidate, type CandidatesResponse } from "./strate
 import { repairCachedTwoFactorForms, repairTwoFactorForms, twoFactorFormsPlan } from "./two-factor-forms";
 import { linearSystemPlan } from "./linear-system-plan";
 import { presentMethod } from "./method-presentation";
-import type { Solution } from "./solver-schema";
+import type { AnswerChoice, Solution } from "./solver-schema";
 
 type NativePlan = {
   candidate: Candidate; explanation: Explanation; structure: string; discard?: Candidate["techniqueId"][];
@@ -61,6 +61,64 @@ function quadraticRootGold(question: string): NativePlan | null {
   };
 }
 
+/** Two printed zeros and an integer leading coefficient determine every
+ * possible a+b. Keep the wording match complete: an omitted or additional
+ * condition could change the answer, and choices must be numeric and unique. */
+function integerQuadraticRootChoices(
+  question: string,
+  choices: readonly AnswerChoice[] | null | undefined,
+): NativePlan | null {
+  if (!choices || choices.length < 2 || choices.length > 8) return null;
+  let plain = question.replace(/\$/g, "").replace(/[−–]/g, "-")
+    .replace(/²/g, "^2").replace(/\^\{2\}/g, "^2")
+    .replace(/\\(?:left|right)/g, "").replace(/\s+/g, " ").trim();
+  // Some screenshot transcriptions repeat the choices after the question.
+  // Strip only the exact supplied list; any other trailing condition declines.
+  const listedChoices = ` Answer choices: ${choices.map(({ label, text }) => `${label}) ${text}`).join(", ")}`;
+  if (plain.toLowerCase().endsWith(listedChoices.toLowerCase())) plain = plain.slice(0, -listedChoices.length);
+  const match = plain.match(/^A quadratic function f is defined by f\(x\)\s*=\s*a\s*x\^2\s*\+\s*b\s*x\s*\+\s*c,\s*where a is an integer greater than 1\.\s*The graph of y\s*=\s*f\(x\) in the xy-plane has x-intercepts at \(\s*(-?\d+)\s*,\s*0\s*\) and \(\s*(-?\d+)\s*,\s*0\s*\)\.\s*Which of the following could be the value of a\s*\+\s*b\?$/i);
+  if (!match) return null;
+  const leftRoot = Number(match[1]), rightRoot = Number(match[2]);
+  const factor = 1 - leftRoot - rightRoot;
+  if (!Number.isSafeInteger(leftRoot) || !Number.isSafeInteger(rightRoot) ||
+      leftRoot === rightRoot || Math.max(Math.abs(leftRoot), Math.abs(rightRoot)) > 100 ||
+      !Number.isSafeInteger(factor) || factor === 0) return null;
+  const values = choices.map((choice) => parseNumber(choice.text));
+  if (new Set(choices.map((choice) => choice.label.toUpperCase())).size !== choices.length ||
+      values.some((value) => value === null || !Number.isSafeInteger(value))) return null;
+  const numeric = values as number[];
+  const possible = numeric.map((value, index) => ({ value, index, a: value / factor }))
+    .filter(({ a }) => Number.isSafeInteger(a) && a > 1);
+  if (possible.length !== 1) return null;
+  // The list must cover every integer a that could produce one of the supplied
+  // magnitudes. A very long list is better left to ordinary model solving.
+  const upper = Math.max(10, Math.ceil(Math.max(...numeric.map(Math.abs)) / Math.abs(factor)));
+  if (upper > 12) return null;
+  const answer = possible[0];
+  const factorAt = (root: number) => root < 0 ? `(x+${-root})` : root > 0 ? `(x-${root})` : "x";
+  const rows = [`a=[2...${upper}]`, `f(x)=a${factorAt(leftRoot)}${factorAt(rightRoot)}`, "f(1)-f(0)"];
+  const plan = candidate("integer-list-filter", rows, answer.value, "The list entry equal to the matching answer choice");
+  plan.result = { ...plan.result, type: "list_entry", row: 3, listIndex: answer.a - 1, choiceLabel: choices[answer.index].label };
+  plan.cost = cost(1, 1);
+  return {
+    candidate: plan,
+    supportsChoices: true,
+    discard: ["answer-choice-list", "three-point-regression", "parameter-regression", "slider-condition"],
+    structure: "The two x-intercepts fix the quadratic up to its integer leading coefficient; evaluate every relevant coefficient in Desmos.",
+    explanation: {
+      why: `A quadratic with zeros ${leftRoot} and ${rightRoot} has the form in row 2. Row 1 gives its leading coefficient every integer value from 2 to ${upper}. For any quadratic ax^2+bx+c, f(1)-f(0)=a+b, so row 3 displays all those possible sums without expanding the factors. The bound ${upper} covers every supplied choice: larger positive integers give a sum whose magnitude exceeds every choice.`,
+      handMath: "Use the two x-intercepts to write the factored function, and notice that subtracting f(0) from f(1) removes c. Desmos evaluates the difference for the whole integer list; you do not need to expand or solve for b.",
+      readAnswer: `Read entry ${answer.a - 1} of row 3: ${answer.value}. It matches choice ${choices[answer.index].label}) ${choices[answer.index].text}. The other listed choices do not appear among the possible sums.`,
+      steps: [],
+      purposes: [
+        `Lists every integer value of a from 2 through ${upper}; a larger value cannot match any supplied choice.`,
+        `Builds a quadratic with the two printed x-intercepts, ${leftRoot} and ${rightRoot}, for each integer a in the list.`,
+        `Subtracts f(0) from f(1) for every listed quadratic, showing a+b as a list. Entry ${answer.a - 1} matches the answer choice.`,
+      ],
+    },
+  };
+}
+
 /** Fit the inside of a radical, then click its roots; never infer b by hand. */
 function radicalRoots(question: string): NativePlan | null {
   const text = compact(question);
@@ -84,28 +142,45 @@ function radicalRoots(question: string): NativePlan | null {
   } };
 }
 
+/** A declaration must make every factor parameter positive and integral. */
+function hasPositiveIntegerFactorParameters(question: string): boolean {
+  const list = String.raw`((?:[a-z]\s*,\s*){4}(?:and\s+)?[a-z]|(?:[a-z]\s*,\s*){3}[a-z]\s+and\s+[a-z])`;
+  const prefix = question.match(new RegExp(String.raw`\bpositive\s+integers?\s+${list}\b`, "i"));
+  const suffix = question.match(new RegExp(String.raw`\b${list}\s+are\s+positive\s+integers?\b`, "i"));
+  const names = (prefix ?? suffix)?.[1]?.replace(/\band\b/gi, "").match(/\b[a-z]\b/gi);
+  return names?.length === 5 && new Set(names.map((name) => name.toLowerCase())).size === 5 &&
+    [..."abcdk"].every((name) => names.some((given) => given.toLowerCase() === name));
+}
+
 /** The shared-zero trick searches integer binomial factors, not continuous fits. */
 function minimumFactorProduct(question: string): NativePlan | null {
   const text = compact(question);
-  if (!/a,?\s*b,?\s*c,?\s*d,?\s*and\s*k\s+are\s+positive\s+integers/i.test(question.replace(/\$/g, "")) ||
-      !/(?:smallest|minimum|least)\s+(?:possible\s+)?value\s+of\s+ab/i.test(question.replace(/\$/g, ""))) return null;
-  const polynomial = text.match(/(\d+)x\^(\d+)\+(\d+)x\^(\d+)\+(\d+)/);
-  if (!polynomial) return null;
-  const [leading, high, middle, power, constant] = polynomial.slice(1).map(Number);
-  if (high !== 2 * power || power < 1 || leading < 1 || constant < 1 || leading * constant > 10000 || leading > 200 || constant > 200 || middle > 10000 ||
-      !text.includes(`(k)(ax^${power}+b)(cx^${power}+d)`)) return null;
+  if (!hasPositiveIntegerFactorParameters(question.replace(/\$/g, "")) ||
+      !/(?:smallest|minimum|least)\s+(?:possible\s+)?value\s+of\s+a\s*b\b/i.test(question.replace(/\$/g, ""))) return null;
+  // Require the full stated identity (or the older "has factors" wording).
+  // A polynomial merely mentioned elsewhere in the question is not enough to
+  // determine the factor product; the factor powers must match its middle term.
+  const identity = text.match(/(\d+)x\^(\d+)\+(\d+)x\^(\d+)\+(\d+)(?:=|hasfactors)(?:\(k\)|k)\(ax\^(\d+)\+b\)\(cx\^(\d+)\+d\)/);
+  if (!identity) return null;
+  const [leading, high, middle, power, constant, leftPower, rightPower] = identity.slice(1).map(Number);
+  if (![leading, high, middle, power, constant, leftPower, rightPower].every(Number.isSafeInteger) ||
+      high !== 2 * power || leftPower !== power || rightPower !== power || power < 1 ||
+      leading < 1 || middle < 1 || constant < 1 || leading * constant > 10000 ||
+      leading > 200 || constant > 200 || middle > 10000) return null;
   let answer = Infinity;
-  // Independent exact check. The primitive integer factor with this root
-  // divides the integer polynomial (Gauss's lemma); any multiple has larger ab.
+  // L=kac and C=kbd, so a|L and b|C. Conversely, if these divisions and
+  // M=ad+bc hold, c=L/a, d=C/b and k=1 give an explicit integer factorization.
+  // All products are safely below 2^53 under the bounds above.
   for (let a = 1; a <= leading; a++) for (let b = 1; b <= constant; b++) {
-    if (leading * b * b - middle * a * b + constant * a * a === 0) answer = Math.min(answer, a * b);
+    if (leading % a === 0 && constant % b === 0 &&
+        a * (constant / b) + b * (leading / a) === middle) answer = Math.min(answer, a * b);
   }
   if (!Number.isFinite(answer)) return null;
   const rows = [`f(t)=${leading}t^2+${middle}t+${constant}`, `a_{1}=[1...${leading}]`, `b_{1}=[1...${constant}]`,
     "p_{1}=[ab\\operatorname{for}a=a_{1},b=b_{1}]", "r_{1}=[f(-b/a)\\operatorname{for}a=a_{1},b=b_{1}]", "\\min(p_{1}[\\abs(r_{1})<10^{-8}])"];
   const plan = candidate("shared-zero", rows, answer, "The minimum ab among integer factors whose zero is shared by the polynomial");
   plan.cost = cost(1);
-  return { candidate: plan, structure: "Treat the repeated power as one variable and test integer binomial factors by their shared zero.", explanation: {
+  return { candidate: plan, discard: ["identity-regression"], structure: "Treat the repeated power as one variable and test integer binomial factors by their shared zero.", explanation: {
     why: `Treat the repeated power x^${power} as a single placeholder t. A binomial at+b is a factor only when its zero, t=-b/a, is also a zero of f. Desmos tests every positive integer a up to ${leading} and b up to ${constant}, keeps the pairs with that shared zero, and chooses the least ab. These bounds cover every factor because a divides the leading coefficient and b divides the constant term. The smallest pair is the primitive integer factor, so the remaining factor also has integer coefficients.`,
     handMath: `Recognize the repeated power as one placeholder and that at+b is zero at t=-b/a. You type this test once; Desmos searches the integer pairs and multiplies them. Negative t here tests a polynomial identity, not a real value of the original x^${power}.`,
     readAnswer: `Read row 6: ${answer} is the least ab among the integer factor pairs. The filter checks every pair in the stated bounds rather than accepting one arbitrary regression fit.`, steps: [],
@@ -224,14 +299,14 @@ function circleRadius(question: string): NativePlan | null {
 }
 
 /** Complete structure matches only. Unrecognized questions retain normal model solving. */
-export function desmosNativePlan(question: string): NativePlan | null {
-  return quadraticRootGold(question) ?? twoFactorFormsPlan(question) ?? radicalRoots(question) ?? minimumFactorProduct(question) ?? tangentVertex(question) ?? universalNoSolution(question) ?? vertexCoefficientSum(question) ?? pyramidHeight(question) ?? circleRadius(question) ?? linearSystemPlan(question);
+export function desmosNativePlan(question: string, choices?: readonly AnswerChoice[] | null): NativePlan | null {
+  return quadraticRootGold(question) ?? integerQuadraticRootChoices(question, choices) ?? twoFactorFormsPlan(question) ?? radicalRoots(question) ?? minimumFactorProduct(question) ?? tangentVertex(question) ?? universalNoSolution(question) ?? vertexCoefficientSum(question) ?? pyramidHeight(question) ?? circleRadius(question) ?? linearSystemPlan(question);
 }
 
 export function repairDesmosNativePlans(response: CandidatesResponse): CandidatesResponse {
   response = repairTwoFactorForms(response);
   if (response.status !== "solved") return response;
-  const plan = desmosNativePlan(response.question);
+  const plan = desmosNativePlan(response.question, response.choices);
   if (!plan || (response.choices?.length && !plan.supportsChoices)) return response;
   if (response.choices?.length) {
     const matches = response.choices.filter(choice => parseNumber(choice.text) === parseNumber(plan.candidate.answer));
@@ -259,7 +334,7 @@ export function repairDesmosNativePlans(response: CandidatesResponse): Candidate
 /** Fix existing recognized entries too, without a global cache reset or paid regeneration. */
 export function repairCachedDesmosNativePlans(entry: CacheEntry): CacheEntry {
   entry = repairCachedTwoFactorForms(entry);
-  const recognized = desmosNativePlan(entry.question);
+  const recognized = desmosNativePlan(entry.question, entry.choices);
   if ((entry.choices?.length && !recognized?.supportsChoices) || entry.retryOf !== null || !recognized) return entry;
   const selection = selectMethods(repairDesmosNativePlans({
     status: "solved", question: entry.question, choices: entry.choices, structure: entry.structure ?? "", clarification: null,
@@ -270,7 +345,7 @@ export function repairCachedDesmosNativePlans(entry: CacheEntry): CacheEntry {
       conditionType: method.conditionType, distinguishes: method.distinguishes, graphBounds: method.graphBounds, cost: method.cost,
     })),
   }));
-  const plan = desmosNativePlan(entry.question)!;
+  const plan = desmosNativePlan(entry.question, entry.choices)!;
   // Changed rows need a new verdict key: an old browser error or clean report
   // must not silently apply to a repaired calculator batch under the same name.
   const suffix = createHash("sha256").update(JSON.stringify(plan.candidate.rows)).digest("hex").slice(0, 8);
@@ -284,7 +359,7 @@ export function repairCachedDesmosNativePlans(entry: CacheEntry): CacheEntry {
  * other saved methods and ownership checks. No database rewrite or model call. */
 export function repairSavedNativeSolution(solution: Solution): Solution {
   if (solution.status !== "solved") return solution;
-  const plan = desmosNativePlan(solution.question);
+  const plan = desmosNativePlan(solution.question, solution.choices);
   if (!plan || (solution.choices?.length && !plan.supportsChoices)) return solution;
   const badFactorFit = twoFactorFormsPlan(solution.question) && (solution.expressions.some(row => /~|\\sim/.test(row.latex)) || parseNumber(solution.answer) !== parseNumber(plan.candidate.answer));
   const badNoSolutionSlider = plan.discard?.includes("slider-condition") && solution.answerState?.param === "a";

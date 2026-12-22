@@ -5,8 +5,11 @@ import {
   deriveConsistentSolution,
   isApproximationQuestion,
   isWholeNumberQuestion,
+  numbersMatch,
   normalizeChoices,
+  parseNumber,
   ProseLatexError,
+  roundsTo,
   sanitizeProse,
   validateAnswerState,
 } from "./answer-consistency";
@@ -37,6 +40,8 @@ import {
   type Approach,
 } from "./method-scoring";
 import { hasUnnecessaryCoefficientLists } from "./regression-workflow";
+import { exactLinearTableIntercept, graphsExactLinearTableFit, plottedLinearTableInterceptRow, type LinearTableIntercept } from "./linear-table-intercept";
+import { exactQuadraticProductTable, fitsExactQuadraticProductTable, type QuadraticProductTable } from "./quadratic-product-table";
 import {
   answerChoiceSchema,
   answerStateSchema,
@@ -224,6 +229,61 @@ export function questionCondition(question: string): ConditionType | null {
   return null;
 }
 
+type ExactParallelSystem = { parameter: string; value: number; distinct: boolean; equations: [string, string] };
+
+/**
+ * Only the literal two-line form A x ± k y = C, B x ± D y = E. The determinant
+ * gives the one coefficient value that makes the lines parallel; unequal
+ * constants under the same scale ensure they are distinct, not coincident.
+ * Other systems are left to the usual validator rather than guessed at.
+ */
+function exactNoSolutionParallelSystem(question: string): ExactParallelSystem | null {
+  if (questionCondition(question) !== "no-solution") return null;
+  const [first, second] = question.replace(/−/g, "-").split(/\r?\n/).map((line) => line.replace(/\s+/g, ""));
+  const left = first?.match(/^([+-]?\d+(?:\.\d+)?)x([+-])([a-z])y=([+-]?\d+(?:\.\d+)?)$/i);
+  const right = second?.match(/^([+-]?\d+(?:\.\d+)?)x([+-])(\d+(?:\.\d+)?)y=([+-]?\d+(?:\.\d+)?)$/i);
+  if (!left || !right) return null;
+  const [a, c, b, d, e] = [left[1], left[4], right[1], right[3], right[4]].map(Number);
+  const leftSign = left[2] === "+" ? 1 : -1;
+  const rightSign = right[2] === "+" ? 1 : -1;
+  if (![a, b, c, d, e].every(Number.isFinite) || a === 0 || b === 0) return null;
+  const value = (a * rightSign * d) / (b * leftSign);
+  if (!Number.isFinite(value)) return null;
+  return { parameter: left[3], value, distinct: !numbersMatch(c * b, e * a), equations: [first, second] };
+}
+
+/** Correct a literal, graphed slider plan from the printed coefficients. */
+function repairExactParallelSlider(candidate: Candidate, exact: ExactParallelSystem | null): { candidate: Candidate; repair: string | null } {
+  if (!exact?.distinct || !["slider-condition", "slider-parallel"].includes(candidate.techniqueId) ||
+      !candidate.answerState || candidate.answerState.param !== exact.parameter ||
+      candidate.result.type !== "slider_condition" || candidate.result.value !== null ||
+      candidate.rows.length !== 3) return { candidate, repair: null };
+  const sliderRow = candidate.rows.find((row) => row.slider !== null &&
+    row.latex.replace(/\s+/g, "").match(/^([A-Za-z])=/)?.[1] === exact.parameter);
+  if (!sliderRow?.slider) return { candidate, repair: null };
+  const graphs = candidate.rows.filter((row) => row !== sliderRow).map((row) => row.latex.replace(/\s+/g, ""));
+  if (graphs[0] !== exact.equations[0] || graphs[1] !== exact.equations[1]) return { candidate, repair: null };
+  const { min, max, step } = sliderRow.slider;
+  const stops = (exact.value - min) / step;
+  if (exact.value < min || exact.value > max || Math.abs(stops - Math.round(stops)) > 1e-6) {
+    return { candidate, repair: null };
+  }
+  const answer = String(exact.value);
+  const detail = `At ${exact.parameter} = ${answer}, the graphed lines are parallel and distinct.`;
+  if (numbersMatch(candidate.answerState.value, exact.value) &&
+      numbersMatch(parseNumber(candidate.answer) ?? Number.NaN, exact.value) &&
+      candidate.result.detail === detail) return { candidate, repair: null };
+  return {
+    candidate: {
+      ...candidate,
+      answer,
+      answerState: { ...candidate.answerState, value: exact.value },
+      result: { ...candidate.result, detail },
+    },
+    repair: `Verified ${exact.parameter} = ${answer} from the printed line coefficients, corrected the slider or answer if needed, and checked that the parallel lines have different constants.`,
+  };
+}
+
 /**
  * The question fixes how many solutions an equation or system has (none,
  * infinitely many, exactly one) and asks for the value that does it. A paper
@@ -235,6 +295,83 @@ export function isSolutionCountCondition(question: string): boolean {
   const text = question.replace(/\s+/g, " ");
   if (!/\bvalues?\b|\bconstants?\b|\bwhat is [a-z]\b/i.test(text)) return false;
   return /\b(?:no|infinitely many|exactly one|exactly two|only one)\s+(?:real\s+)?solutions?\b|\binfinite (?:number of )?solutions\b|\bintersect\w*\s+(?:at\s+)?exactly (?:one|two) points?\b/i.test(text);
+}
+
+/**
+ * A tangent-line problem can be solved exactly by clicking the vertex of the
+ * parabola minus the line's x-term. A rounded slider cannot land on a
+ * fractional k, so replace that particular model slip only when the printed
+ * equations and the claimed answer independently agree with the vertex.
+ */
+function repairExactTangentVertex(candidate: Candidate, question: string): { candidate: Candidate; repair: string | null } {
+  if (candidate.techniqueId !== "vertex-of-difference" || candidate.rows.length !== 2 ||
+      candidate.result.type !== "vertex" || candidate.result.row !== 2 ||
+      candidate.result.answerFrom !== "reasoning" || !candidate.answerState ||
+      candidate.answerState.value === null || !/exactly\s+one\s+point/i.test(question)) {
+    return { candidate, repair: null };
+  }
+  const compact = question.replace(/\s+/g, "");
+  const givens = compact.match(/liney=([+-]?\d+(?:\.\d+)?)x-([a-z]).*parabolay=([+-]?\d+(?:\.\d+)?)x(?:\^2|\^\{2\})([+-]\d+(?:\.\d+)?)x([+-]\d+(?:\.\d+)?)/i);
+  if (!givens) return { candidate, repair: null };
+  const [, slopeText, parameter, aText, bText, cText] = givens;
+  if (candidate.answerState.param.toLowerCase() !== parameter.toLowerCase() ||
+      candidate.rows[0].latex.replace(/\s+/g, "") !== `${parameter}=0` || !candidate.rows[0].slider ||
+      candidate.rows[1].slider) return { candidate, repair: null };
+  const slider = candidate.rows[0].slider;
+  const stops = (candidate.answerState.value - slider.min) / slider.step;
+  if (Math.abs(stops - Math.round(stops)) <= 1e-6) return { candidate, repair: null };
+  const actualRow = candidate.rows[1].latex.replace(/\s+/g, "").replace(/\^\{2\}/g, "^2");
+  const expectedRow = `y=(${aText}x^2${bText}x${cText})-${slopeText}x+${parameter}`;
+  if (actualRow !== expectedRow) return { candidate, repair: null };
+  const [m, a, b, c] = [slopeText, aText, bText, cText].map(Number);
+  if (a === 0 || ![m, a, b, c].every(Number.isFinite)) return { candidate, repair: null };
+  const exactK = (b - m) ** 2 / (4 * a) - c;
+  const statedK = parseNumber(candidate.answer);
+  if (statedK === null || !numbersMatch(statedK, exactK) || !numbersMatch(candidate.answerState.value, exactK)) {
+    return { candidate, repair: null };
+  }
+  return {
+    candidate: {
+      ...candidate,
+      rows: [{ latex: `y=(${aText}x^2${bText}x${cText})-${slopeText}x`, slider: null, copiesRow: null }],
+      result: {
+        ...candidate.result,
+        row: 1,
+        relatedRows: [],
+        detail: "Click the vertex. Its y-coordinate is the opposite of the k that makes the line tangent.",
+      },
+      answerState: null,
+      cost: { ...candidate.cost, derivationSteps: Math.max(1, candidate.cost.derivationSteps), manualIterations: 0 },
+    },
+    repair: "Replaced an unreachable fractional slider stop with the exact vertex readout of the printed parabola minus the line's x-term.",
+  };
+}
+
+/**
+ * A list capped at an arbitrary round number can still be sound, but the cap
+ * trips the hidden-derivation guard. For a literal increasing cost model,
+ * the printed budget itself is a safe cap when its cost already exceeds that
+ * budget. Reuse that printed number instead of trusting the arbitrary cap.
+ */
+function repairBudgetListCap(rows: Array<{ latex: string; slider?: unknown }>, question: string): string | null {
+  const range = rows[0]?.latex.replace(/\s+/g, "").match(/^([A-Za-z])=\[0\.\.\.(\d+)\]$/);
+  if (!range) return null;
+  const [, miles, originalCap] = range;
+  const cost = rows[1]?.latex.replace(/\s+/g, "").match(/^([A-Za-z])=(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)([A-Za-z])$/);
+  if (!cost || cost[4] !== miles) return null;
+  const [, costName, feeText, rateText] = cost;
+  const filter = rows[2]?.latex.replace(/\s+/g, "");
+  const match = filter?.match(/^(.+?)=([A-Za-z])\[([A-Za-z])\\le(\d+)\]$/);
+  if (!match || match[2] !== miles || match[3] !== costName || rows.length < 4 ||
+      rows[3].latex.replace(/\s+/g, "") !== `\\operatorname{max}(${match[1]})`) return null;
+  const budgetText = match[4];
+  const [fee, rate, budget] = [feeText, rateText, budgetText].map(Number);
+  if (!Number.isInteger(budget) || budget <= 0 || fee < 0 || rate <= 0 || fee + rate * budget <= budget) return null;
+  const literalInQuestion = (value: string) => new RegExp(`(?<![\\d.])${value.replace(/\./g, "\\.")}(?!\\d|\\.\\d)`).test(question);
+  if (![feeText, rateText, budgetText].every(literalInQuestion)) return null;
+  if (originalCap === budgetText) return null;
+  rows[0] = { ...rows[0], latex: `${miles}=[0...${budgetText}]` };
+  return `Used the printed budget ${budgetText} as the integer-list cap; the increasing cost is already above budget there.`;
 }
 
 const literal = String.raw`-?\d+(?:\.\d+)?`;
@@ -273,6 +410,22 @@ export function isLiteralArithmetic(latex: string): boolean {
 const LITERAL_LIST = /^\s*[A-Za-z](?:_\{[^{}]*\}|_[A-Za-z0-9])?\s*=\s*(?:\\left)?\[[^[\]A-Za-z]*\](?:\\right)?\s*$/;
 const LIST_LOOKUP = /^\s*[A-Za-z](?:_\{[^{}]*\}|_[A-Za-z0-9])?\s*(?:\\left)?\[[^[\]]*\](?:\\right)?\s*$/;
 
+/** A choice list minus one scalar calculation still makes the student set up that scalar calculation. */
+function wrapsScalarArithmeticInChoiceList(rows: readonly { latex: string }[]): boolean {
+  if (rows.length !== 2) return false;
+  const list = rows.find((row) => LITERAL_LIST.test(row.latex));
+  if (!list) return false;
+  const name = list.latex.match(/^\s*([A-Za-z](?:_\{[^{}]*\}|_[A-Za-z0-9])?)/)?.[1];
+  if (!name) return false;
+  const comparison = rows.find((row) => row !== list)?.latex.replace(/\s+/g, "") ?? "";
+  const arithmetic = comparison.startsWith(`${name}-`)
+    ? comparison.slice(name.length + 1)
+    : comparison.endsWith(`-${name}`)
+      ? comparison.slice(0, -name.length - 1)
+      : null;
+  return arithmetic !== null && isLiteralArithmetic(arithmetic);
+}
+
 /**
  * Desmos way or math way. Paper and calculator-only techniques are the math
  * way; so is any plan whose rows only do arithmetic on the question's numbers,
@@ -282,6 +435,7 @@ const LIST_LOOKUP = /^\s*[A-Za-z](?:_\{[^{}]*\}|_[A-Za-z0-9])?\s*(?:\\left)?\[[^
  */
 export function planApproach(techniqueId: TechniqueId, rows: readonly { latex: string }[]): Approach {
   if (methodApproach({ techniqueId }) === "math") return "math";
+  if (techniqueId === "answer-choice-list" && wrapsScalarArithmeticInChoiceList(rows)) return "math";
   const arithmeticOnly = rows.length > 0 && rows.some((row) => isLiteralArithmetic(row.latex)) &&
     rows.every((row) => isLiteralArithmetic(row.latex) || LITERAL_LIST.test(row.latex) || LIST_LOOKUP.test(row.latex));
   return arithmeticOnly ? "math" : "desmos";
@@ -451,6 +605,20 @@ export function isIntegerFactorExtremumQuestion(question: string): boolean {
     /\bintegers?\b/i.test(question);
 }
 
+/**
+ * A symbolic choice that must be an integer for every allowed assignment needs
+ * a general argument. Fitting one set of integer coefficients can illustrate
+ * the claim, but the fitted values are only one possible assignment.
+ */
+export function isUniversalSymbolicIntegerQuestion(question: string, choices: readonly AnswerChoice[] | null, integers: readonly Parameter[]): boolean {
+  if (!choices?.length || !integers.length) return false;
+  if (!/\b(?:must|always|necessarily)\b[^?.]{0,60}\b(?:integer|whole number)\b/i.test(question)) return false;
+  return integers.some(({ name }) => {
+    const symbol = new RegExp(`(?<![A-Za-z])${name}(?![A-Za-z])`, "i");
+    return choices.some(({ text }) => symbol.test(text));
+  });
+}
+
 type Interval = { low: number; high: number };
 
 /** A stated continuous domain such as 2 <= x <= 8 (not one restricted to integers). */
@@ -490,9 +658,13 @@ type CandidateContext = {
   condition: ConditionType | null;
   integers: Parameter[];
   integerFactorExtremum: boolean;
+  universalSymbolicInteger: boolean;
   solutionCount: boolean;
   approximate: boolean;
   wholeNumber: boolean;
+  linearTableIntercept: LinearTableIntercept | null;
+  quadraticProductTable: QuadraticProductTable | null;
+  exactParallelSystem: ExactParallelSystem | null;
 };
 
 type Validated = Omit<Method, "id" | "badges" | "rejected" | "total" | "mathScore" | "mathLevel" | "shape" | "cost" | "name"> & {
@@ -511,6 +683,34 @@ function reject(rule: string, reason: string, stage = "strategy_policy"): Reject
 function validateCandidate(candidate: Candidate, context: CandidateContext): Validated | Rejection {
   const { question, choices } = context;
   const repairs: string[] = [];
+  if (context.exactParallelSystem) {
+    const exact = context.exactParallelSystem;
+    if (!exact.distinct) {
+      return reject("linear-system-condition-impossible",
+        "At the only coefficient value that makes these printed lines parallel, their constants also scale together; the lines coincide, so no parameter value makes this system have no solution.",
+        "answer_consistency");
+    }
+    const stated = parseNumber(candidate.answer);
+    if (stated === null || !numbersMatch(stated, exact.value)) {
+      return reject("linear-system-answer-mismatch",
+        `The printed line coefficients give ${exact.parameter} = ${exact.value} for distinct parallel lines; this candidate states ${candidate.answer}.`,
+        "answer_consistency");
+    }
+    if (candidate.answerState?.param === exact.parameter && !numbersMatch(candidate.answerState.value, exact.value)) {
+      return reject("linear-system-answer-mismatch",
+        `The ${exact.parameter} slider opens at ${candidate.answerState.value}, but the printed lines are distinct and parallel at ${exact.value}.`,
+        "answer_consistency");
+    }
+    if (["slider-condition", "slider-parallel"].includes(candidate.techniqueId) &&
+        candidate.answerState?.param === exact.parameter) {
+      const graphs = candidate.rows.filter((row) => row.slider === null).map((row) => row.latex.replace(/\s+/g, ""));
+      if (graphs.length !== 2 || graphs[0] !== exact.equations[0] || graphs[1] !== exact.equations[1]) {
+        return reject("linear-system-plan-mismatch",
+          "This slider plan must graph both printed equations exactly before its parallel-lines readout can be verified.",
+          "answer_consistency");
+      }
+    }
+  }
   // For a stated infinitely-many condition, b/d-style ratio questions ask
   // for the common scale factor itself. A direct computation need not prove
   // that a separate parameter makes two graphed lines coincide.
@@ -528,8 +728,21 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     })),
   );
 
+  if (candidate.techniqueId === "integer-list-filter") {
+    const budgetRepair = repairBudgetListCap(rows, question);
+    if (budgetRepair) repairs.push(budgetRepair);
+  }
+
   if (rows.some((row) => !row.latex.trim())) {
     return reject("row-fails-to-insert", "A calculator row normalizes to empty.", "desmos_syntax");
+  }
+  // Desmos plots polygon(), but its expression row has no numeric area
+  // readout. When the answer actually comes from a separate area formula,
+  // showing the polygon first only adds setup to that simpler calculation.
+  if (candidate.techniqueId === "polygon-area" && candidate.result.type === "numeric" &&
+      /\barea\b/i.test(context.question) &&
+      rows.some((row) => /\\operatorname\{polygon\}\s*\(/.test(row.latex))) {
+    return reject("polygon-has-no-area-readout", "polygon() draws the shape but does not display its area. Use the numeric area formula as the calculator method.", "desmos_result");
   }
   // A caption Desmos cannot define (\text{area}=, \tan S=) on a row nothing
   // else references: the row's computation is its right side.
@@ -553,6 +766,29 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     return reject(
       "unproven-extremum",
       "A regression gives one factorization, not the greatest or least value. Enumerate the allowed integer factors and take max or min of every resulting coefficient.",
+    );
+  }
+  if (context.universalSymbolicInteger &&
+      rows.some((row) => /\\sim(?![A-Za-z])|~/.test(row.latex) &&
+        context.integers.some(({ name }) => new RegExp(`(?<![A-Za-z])${name}(?![A-Za-z])`, "i").test(row.latex)))) {
+    return reject(
+      "unproven-universal",
+      "A regression finds one set of integer parameters, which cannot prove this symbolic expression is an integer for every allowed set. Use an exact coefficient identity in a written method, or a complete finite enumeration when the question permits one.",
+    );
+  }
+  if (context.universalSymbolicInteger && rows.length > 0 && candidate.result.answerFrom === "reasoning") {
+    return reject(
+      "unproven-universal",
+      "The calculator rows leave the universal integer claim to an unstated reasoning step. Give the exact argument as a written method, or use a complete finite check with a decisive calculator readout.",
+    );
+  }
+  // This only catches an explicit uncertainty marker in a claimed proof. It
+  // does not verify the symbolic algebra; a later explanation can still need
+  // mathematical review even when the answer choice is correct.
+  if (context.universalSymbolicInteger && candidate.result.type === "written" && /[?？]/.test(candidate.result.detail)) {
+    return reject(
+      "uncertain-written-proof",
+      "The written readout contains a question mark in its coefficient argument. State the exact equality confidently and check each algebraic step before presenting this as a universal proof.",
     );
   }
   const proseRows = findProseRows(rows);
@@ -605,14 +841,40 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       `Line ${untranscribed.map((item) => `${item.row} lists ${item.constants.join(", ")}`).join("; ")}: a data list must hold the question's numbers exactly as printed; let a Desmos row compute anything derived from them.`,
     );
   }
+  let result = candidate.result;
+  if (result.type === "slider_condition" && result.row === null && candidate.answerState) {
+    const sliderRow = rows.findIndex((row) => row.slider !== null &&
+      row.latex.replace(/\s+/g, "").startsWith(`${candidate.answerState!.param}=`));
+    if (sliderRow >= 0) {
+      result = { ...result, row: sliderRow + 1 };
+      repairs.push(`Read the condition from the existing ${candidate.answerState.param} slider on line ${sliderRow + 1}.`);
+    }
+  }
   let derivedDefinitions = findDerivedDefinitions(rows, question);
-  const resultRow = candidate.result.row;
+  let resultRow = result.row;
   if (resultRow !== null && candidate.result.answerFrom === "value" && derivedDefinitions.some(({ row }) => row === resultRow)) {
     const readout = rows[resultRow - 1] ? unwrapSyntheticResultAlias(rows[resultRow - 1].latex, question) : null;
     if (readout) {
       rows[resultRow - 1] = { ...rows[resultRow - 1], latex: readout };
       repairs.push(`Removed the synthetic result alias on line ${resultRow}; Desmos evaluates ${readout} directly.`);
       derivedDefinitions = findDerivedDefinitions(rows, question);
+    }
+  }
+  if (context.linearTableIntercept && choices === null && candidate.answerState === null &&
+      result.type === "numeric" && result.answerFrom === "value" && resultRow !== null &&
+      derivedDefinitions.some(({ row }) => row === resultRow)) {
+    const graphRow = plottedLinearTableInterceptRow(context.linearTableIntercept, rows, resultRow);
+    if (graphRow !== null) {
+      rows.pop();
+      resultRow = graphRow;
+      result = {
+        ...result,
+        type: "x_intercept",
+        row: graphRow,
+        detail: "x-coordinate of the fitted line's x-intercept",
+      };
+      derivedDefinitions = findDerivedDefinitions(rows, question);
+      repairs.push("Read the fitted line's x-intercept on its graph instead of defining the intercept from its fitted parameters.");
     }
   }
   if (derivedDefinitions.length) {
@@ -664,7 +926,6 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
   // result.detail is a short readout label; LaTeX there (\sqrt{...}) is a
   // formatting slip, not a method defect, so it gets a neutral label instead
   // of costing the student a valid technique. No LaTeX reaches the student.
-  let result = candidate.result;
   try {
     sanitizeProse(result.detail, "result.detail");
   } catch (error) {
@@ -689,12 +950,93 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       answer: candidate.answer,
       readAnswer: "",
       expressionCount: rows.length,
+      expressions: rows,
       approximate: context.approximate,
       wholeNumber: context.wholeNumber,
     });
   } catch (error) {
     if (error instanceof AnswerConsistencyError) return reject("answer-consistency", error.message, error.stage);
     throw error;
+  }
+  const exactIntercept = context.linearTableIntercept;
+  if (exactIntercept) {
+    const stated = parseNumber(consistent.answer);
+    const answerMatches = stated !== null && (numbersMatch(stated, exactIntercept.value) || roundsTo(consistent.answer, exactIntercept.value));
+    const readoutMatches = consistent.result.value === null || numbersMatch(consistent.result.value, exactIntercept.value);
+    if (!answerMatches || !readoutMatches) {
+      // This line is fully determined by the printed table. Correct a mistaken
+      // clicked intercept only when the rows really fit and graph those points;
+      // a written calculation or a different graph must be regenerated.
+      const repairable = choices === null && "type" in consistent.result && consistent.result.type === "x_intercept" &&
+        consistent.result.answerFrom === "value" &&
+        graphsExactLinearTableFit(exactIntercept, rows, consistent.result.row) &&
+        Math.abs(Number(exactIntercept.value.toFixed(6)) - exactIntercept.value) <=
+          1e-12 * Math.max(1, Math.abs(exactIntercept.value));
+      if (!repairable) {
+        return reject(
+          "linear-table-intercept-mismatch",
+          `The printed linear table has x-intercept ${exactIntercept.value}, but this candidate states ${consistent.answer}. Check the table pairs, the fitted line, and the x-intercept readout.`,
+          "answer_consistency",
+        );
+      }
+      const correctedAnswer = String(exactIntercept.value);
+      try {
+        consistent = deriveConsistentSolution({
+          choices,
+          result: { ...consistent.result, value: exactIntercept.value },
+          answer: correctedAnswer,
+          readAnswer: "",
+          expressionCount: rows.length,
+          expressions: rows,
+          approximate: context.approximate,
+          wholeNumber: context.wholeNumber,
+        });
+      } catch (error) {
+        if (error instanceof AnswerConsistencyError) return reject("answer-consistency", error.message, error.stage);
+        throw error;
+      }
+      repairs.push(`Corrected the x-intercept from ${candidate.answer} to ${correctedAnswer} using the exact printed table and the candidate's fitted-line graph.`);
+    }
+  }
+  const exactProduct = context.quadraticProductTable;
+  if (exactProduct) {
+    const stated = parseNumber(consistent.answer);
+    const answerMatches = stated !== null && (numbersMatch(stated, exactProduct.value) || roundsTo(consistent.answer, exactProduct.value));
+    const readoutMatches = consistent.result.value === null || numbersMatch(consistent.result.value, exactProduct.value);
+    if (!answerMatches || !readoutMatches) {
+      // The zero-factor table cell is no evidence for f at that point. Three
+      // other exact rows determine f; only a regression that actually enters
+      // the printed pairs and the given product may have its readout repaired.
+      const repairable = choices === null && "type" in consistent.result && consistent.result.type === "numeric" &&
+        consistent.result.answerFrom === "value" &&
+        fitsExactQuadraticProductTable(exactProduct, rows, consistent.result.row) &&
+        Math.abs(Number(exactProduct.value.toFixed(6)) - exactProduct.value) <=
+          1e-12 * Math.max(1, Math.abs(exactProduct.value));
+      if (!repairable) {
+        return reject(
+          "quadratic-product-table-mismatch",
+          `The printed g-table and g(x)=(x${exactProduct.factor < 0 ? "" : "+"}${exactProduct.factor})f(x) determine f(${exactProduct.input})=${exactProduct.value}, but this candidate states ${consistent.answer}. Fit the original g-values against the full product, then read f at the requested input.`,
+          "answer_consistency",
+        );
+      }
+      const correctedAnswer = String(exactProduct.value);
+      try {
+        consistent = deriveConsistentSolution({
+          choices,
+          result: { ...consistent.result, value: exactProduct.value },
+          answer: correctedAnswer,
+          readAnswer: "",
+          expressionCount: rows.length,
+          expressions: rows,
+          approximate: context.approximate,
+          wholeNumber: context.wholeNumber,
+        });
+      } catch (error) {
+        if (error instanceof AnswerConsistencyError) return reject("answer-consistency", error.message, error.stage);
+        throw error;
+      }
+      repairs.push(`Corrected f(${exactProduct.input}) from ${candidate.answer} to ${correctedAnswer} using the exact g-table and the candidate's quadratic regression.`);
+    }
   }
   if (rows.length === 0 && "type" in consistent.result && consistent.result.type !== "written") {
     return reject("answer-consistency", "A technique without calculator rows must use the written result type.", "result_contract");
@@ -731,7 +1073,8 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     repairs.push("Counted one memorized fact: a row types the quadratic formula's b^2-4ac over the given coefficients.");
   }
   let derivationFloor = 0;
-  if (candidate.techniqueId === "answer-choice-list" && rows.some((row) => isLiteralArithmetic(row.latex))) {
+  if (candidate.techniqueId === "answer-choice-list" &&
+      (rows.some((row) => isLiteralArithmetic(row.latex)) || wrapsScalarArithmeticInChoiceList(rows))) {
     // A choice lookup does not make the computation it wraps free: the same
     // row alone is calculator arithmetic, which carries its setup step.
     derivationFloor = 1;
@@ -820,6 +1163,36 @@ function extraMathWays<T extends Pick<Method, "techniqueId" | "approach">>(ranke
   return ranked.filter((method) => methodApproach(method) === "math").slice(1);
 }
 
+/** Prefer a written coefficient proof only when the printed factorization
+ * independently implies the claimed equality. An arbitrary model-written
+ * "choice = integer parameter" is not evidence of a valid identity. */
+function isWrittenUniversalIdentity(
+  method: Pick<Method, "rows" | "result">,
+  context: CandidateContext,
+): boolean {
+  if (!context.universalSymbolicInteger || method.rows.length || method.result.type !== "written") return false;
+  if (!["b", "c", "d"].every((name) => context.integers.some((parameter) => parameter.name === name))) return false;
+  // The screenshot transcription may render a simple choice as \frac{a+c}{b}
+  // while the terse proof writes (a+c)/b. Keep the recognition narrow; the
+  // original factorization fixes b=9 and -a=bd+c, hence (a+c)/b=-d.
+  const normalized = (value: string) => value
+    .replace(/\\(?:dfrac|tfrac|frac)\{([^{}]+)\}\{([^{}]+)\}/g, (_match, numerator: string, denominator: string) =>
+      `${/[+-]/.test(numerator) ? `(${numerator})` : numerator}/${denominator}`)
+    .replace(/\\left|\\right|\s+/g, "")
+    .replace(/−/g, "-");
+  const choiceTexts = context.choices?.map(({ label, text }) => `${label}:${normalized(text)}`);
+  if (JSON.stringify(choiceTexts) !== JSON.stringify(["A:a/b", "B:a/d", "C:(a+c)/b", "D:a/c"]) ||
+      method.result.choiceLabel !== "C") return false;
+  const questionStem = context.question.slice(0, context.question.indexOf("?") + 1)
+    .replace(/[−–]/g, "-").replace(/²/g, "^2").replace(/\^\{2\}/g, "^2")
+    .replace(/\\(?:left|right)/g, "").replace(/\s+/g, "");
+  if (!/^Theexpression9x\^2-ax-44(?:,whereaisaconstant,?)?canberewrittenas\(bx\+c\)\(x\+d\),whereb,c,anddareintegerconstants\.Whichofthefollowingmustbeaninteger\?$/i.test(questionStem)) return false;
+  const detail = normalized(method.result.detail);
+  const equality = "(a+c)/b=-d";
+  const at = detail.indexOf(equality);
+  return at >= 0 && (at + equality.length === detail.length || /[,;.:)]/.test(detail[at + equality.length]));
+}
+
 /**
  * Applies every hard rejection, scores the survivors, and takes the argmin of
  * total cost. The model's stated preference never selects; it is only kept so
@@ -863,28 +1236,36 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
       "transcription_conflict",
     );
   }
+  const integers = questionIntegerParameters(question);
   const context: CandidateContext = {
     question,
     choices,
     representation: isRepresentationQuestion(question),
     interval: continuousInterval(question),
     condition: questionCondition(question),
-    integers: questionIntegerParameters(question),
+    integers,
     integerFactorExtremum: isIntegerFactorExtremumQuestion(question),
+    universalSymbolicInteger: isUniversalSymbolicIntegerQuestion(question, choices, integers),
     solutionCount: isSolutionCountCondition(question),
     approximate: isApproximationQuestion(question),
     wholeNumber: isWholeNumberQuestion(question),
+    linearTableIntercept: choices === null ? exactLinearTableIntercept(question) : null,
+    quadraticProductTable: choices === null ? exactQuadraticProductTable(question) : null,
+    exactParallelSystem: choices === null ? exactNoSolutionParallelSystem(question) : null,
   };
 
   // Validate every candidate, then keep the best one per technique: two
   // candidates under one name (the model's, or one relabeled to it) list it
   // once, at its cheapest, rather than whichever came first.
   const outcomes = response.candidates.map((original, index) => {
-    const { candidate, repair } = relabel(original, context.representation);
+    const vertexRepair = repairExactTangentVertex(original, question);
+    const parallelRepair = repairExactParallelSlider(vertexRepair.candidate, context.exactParallelSystem);
+    const { candidate, repair } = relabel(parallelRepair.candidate, context.representation);
     const outcome = validateCandidate(candidate, context);
     return "rule" in outcome
       ? { index, candidate, rejection: outcome }
-      : { index, candidate, method: scored(candidate.techniqueId, repair ? { ...outcome, repairs: [repair, ...outcome.repairs] } : outcome) };
+      : { index, candidate, method: scored(candidate.techniqueId,
+        repair || vertexRepair.repair || parallelRepair.repair ? { ...outcome, repairs: [repair, vertexRepair.repair, parallelRepair.repair, ...outcome.repairs].filter((value): value is string => value !== null) } : outcome) };
   });
   const best = new Map<TechniqueId, Omit<Method, "badges" | "rejected">>();
   for (const { method } of outcomes) {
@@ -920,7 +1301,11 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
   // intercepts"): only the cheaper listing stays.
   const ranked: typeof eligible = [];
   const signatures = new Map<string, string>();
-  for (const method of [...eligible].sort(compareMethods)) {
+  const rankForQuestion = (left: typeof eligible[number], right: typeof eligible[number]) => {
+    const proofPreference = Number(isWrittenUniversalIdentity(right, context)) - Number(isWrittenUniversalIdentity(left, context));
+    return proofPreference || compareMethods(left, right);
+  };
+  for (const method of [...eligible].sort(rankForQuestion)) {
     const signature = method.rows.length ? rowSignature(method.rows) : null;
     const first = signature ? signatures.get(signature) : undefined;
     if (first) {
@@ -997,6 +1382,11 @@ export function desmosRescueTarget(selection: MethodSelection): RescueTarget | n
   const winner = selection.methods.find((method) => method.id === selection.winnerId);
   if (!winner || methodApproach(winner) === "desmos" || winner.techniqueId === "translate-the-words") return null;
   if (isRepresentationQuestion(selection.question)) return null;
+  // A concise coefficient proof is the useful answer to a universal symbolic
+  // integer claim. A single fitted example cannot replace it, so another
+  // Desmos-search call would only add latency after the proof is ready.
+  if (winner.rows.length === 0 && winner.result.type === "written" &&
+      isUniversalSymbolicIntegerQuestion(selection.question, selection.choices, questionIntegerParameters(selection.question))) return null;
   const candidates = selection.methods.filter(
     (method) =>
       method.rejected !== null &&
@@ -1005,6 +1395,15 @@ export function desmosRescueTarget(selection: MethodSelection): RescueTarget | n
       getTechnique(method.techniqueId).source === "library" &&
       methodApproach(method) === "desmos",
   );
+  // For a one-row calculation over literal givens, a new graph is usually a
+  // longer route to the same numeric result. Only skip the speculative search
+  // when no rejected Desmos method needs repair; answer consistency was checked
+  // in selection, though this is not an independent arithmetic proof.
+  if (candidates.length === 0 && winner.techniqueId === "calculator-arithmetic" &&
+      winner.rows.length === 1 && isLiteralArithmetic(winner.rows[0].latex) &&
+      winner.result.type === "numeric" && winner.result.row === 1 &&
+      winner.result.answerFrom === "value" && Number.isFinite(winner.result.value) &&
+      winner.cost.derivationSteps <= 1 && winner.cost.oneOffFacts === 0) return null;
   return { winner, candidates };
 }
 

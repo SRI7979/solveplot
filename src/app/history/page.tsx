@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { GuestSignInButton } from "@/components/guest-auth-provider";
 import { listProblems } from "@/lib/problem-history";
 import { History, Plus, ArrowLeft, ArrowRight } from "lucide-react";
 import HistoryList from "./history-list";
@@ -17,7 +18,7 @@ export default async function HistoryPage({
 }: {
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  const user = await requireUser("/history");
+  const user = await getCurrentUser();
   const query = await searchParams;
   const requestedPage =
     typeof query.page === "string" && /^\d+$/.test(query.page)
@@ -29,16 +30,17 @@ export default async function HistoryPage({
   // Provider errors and credentials stay out of the rendered page.
   let result: Awaited<ReturnType<typeof listProblems>> | null;
   try {
-    result = await listProblems(user.id, page);
+    result = user ? await listProblems(user.id, page) : null;
   } catch {
     result = null;
   }
 
   return (
     <HistoryShell
-      email={user.email}
-      avatarUrl={user.avatarUrl}
-      name={user.name}
+      email={user?.email}
+      avatarUrl={user?.avatarUrl}
+      name={user?.name}
+      authenticated={Boolean(user)}
     >
       <div className={styles.page}>
         <header className={styles.heading}>
@@ -55,7 +57,14 @@ export default async function HistoryPage({
             <Plus size={17} /> New problem
           </Link>
         </header>
-        {result === null ? (
+        {!user ? (
+          <div className={styles.empty}>
+            <History size={28} aria-hidden="true" />
+            <h2>Your solutions will be here</h2>
+            <p>Sign in to save questions and pick up where you left off.</p>
+            <GuestSignInButton next="/history" />
+          </div>
+        ) : result === null ? (
           <div className={styles.empty} role="alert">
             <h2>History couldn’t load</h2>
             <p>Your saved problems have not been changed</p>

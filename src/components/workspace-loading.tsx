@@ -7,7 +7,7 @@ export default function WorkspaceLoading({
   active,
   title,
 }: {
-  active: "solve" | "history" | "tricks" | "settings" | "profile";
+  active: "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
   title: string;
 }) {
   return (

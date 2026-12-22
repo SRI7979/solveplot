@@ -55,6 +55,7 @@ const saved = {
   key: process.env.OPENAI_API_KEY,
   model: process.env.OPENAI_MODEL,
   effort: process.env.OPENAI_REASONING_EFFORT,
+  explanationEffort: process.env.OPENAI_EXPLANATION_REASONING_EFFORT,
   tier: process.env.OPENAI_SERVICE_TIER,
 };
 
@@ -70,6 +71,7 @@ beforeEach(() => {
   process.env.OPENAI_API_KEY = "unit-test-key";
   delete process.env.OPENAI_MODEL;
   delete process.env.OPENAI_REASONING_EFFORT;
+  delete process.env.OPENAI_EXPLANATION_REASONING_EFFORT;
   delete process.env.OPENAI_SERVICE_TIER;
   mock.method(globalThis, "fetch", async () => {
     throw new Error("Unexpected external request in a unit test");
@@ -82,6 +84,7 @@ afterEach(() => {
     ["OPENAI_API_KEY", saved.key],
     ["OPENAI_MODEL", saved.model],
     ["OPENAI_REASONING_EFFORT", saved.effort],
+    ["OPENAI_EXPLANATION_REASONING_EFFORT", saved.explanationEffort],
     ["OPENAI_SERVICE_TIER", saved.tier],
   ] as const) {
     if (value === undefined) delete process.env[name];
@@ -412,6 +415,17 @@ test("does not send GPT-5 reasoning options for another model, and honors a conf
   model = mockModel({ candidates: candidatesResponse() });
   assert.equal((await POST(upload())).status, 200);
   assert.deepEqual(model.requests.candidates[0].reasoning, { effort: "medium" });
+  assert.deepEqual(model.requests.explanation[0].reasoning, { effort: "low" });
+  process.env.OPENAI_EXPLANATION_REASONING_EFFORT = "high";
+  cache = createMemorySolveCache();
+  model = mockModel({ candidates: candidatesResponse() });
+  assert.equal((await POST(upload())).status, 200);
+  assert.deepEqual(model.requests.explanation[0].reasoning, { effort: "high" });
+  process.env.OPENAI_MODEL = "gpt-6-luna";
+  cache = createMemorySolveCache();
+  model = mockModel({ candidates: candidatesResponse() });
+  assert.equal((await POST(upload())).status, 200);
+  assert.deepEqual(model.requests.candidates[0].reasoning, { effort: "medium" });
 });
 
 test("handles model refusal without exposing the provider payload", async () => {
@@ -600,6 +614,20 @@ test("regression test 3: a prompt configuration change is a cache miss and regen
   assert.equal(second.cached, false);
   assert.equal(requests.candidates.length, 2);
   assert.equal(requests.explanation.length, 2);
+});
+
+test("changing either reasoning effort cannot reuse methods or explanations from another effort", async () => {
+  const { requests } = mockModel({ candidates: candidatesResponse() });
+  const low = await (await POST(upload())).json();
+  process.env.OPENAI_REASONING_EFFORT = "high";
+  const high = await (await POST(upload())).json();
+  process.env.OPENAI_EXPLANATION_REASONING_EFFORT = "medium";
+  const highMediumExplanation = await (await POST(upload())).json();
+  assert.equal(new Set([low.cacheKey, high.cacheKey, highMediumExplanation.cacheKey]).size, 3);
+  assert.equal(requests.candidates.length, 3);
+  assert.equal(requests.explanation.length, 3);
+  assert.deepEqual(requests.candidates[1].reasoning, { effort: "high" });
+  assert.deepEqual(requests.explanation[2].reasoning, { effort: "medium" });
 });
 
 test("regression test 9: a method switch returns cached rows with no model call; its explanation is generated once, then cached", async () => {

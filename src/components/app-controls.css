@@ -203,9 +203,6 @@
   .segmentedControl:not(.themeControlGroup) > .choiceControl > svg {
     transition: transform 170ms ease, color 170ms ease;
   }
-  .segmentedControl:not(.themeControlGroup) > .choiceControl:hover > svg {
-    transform: translateY(-1px) rotate(-4deg);
-  }
   .segmentedControl:not(.themeControlGroup) > .choiceControl:is([aria-pressed="true"], [aria-selected="true"]) > svg {
     animation: option-icon-select 200ms ease-out;
   }
@@ -373,12 +370,6 @@
     :is(.iconControl, .textControl, .choiceControl) > svg {
       transition: transform 160ms ease;
     }
-    .iconControl:hover:not(:disabled) > svg {
-      transform: translateY(-1px);
-    }
-    .textControl:hover:not(:disabled) > svg {
-      transform: translateX(1px);
-    }
     .menuChoice:active {
       background: var(--selection-soft);
     }
@@ -487,34 +478,16 @@
     transform-origin: center;
     transition: transform 200ms cubic-bezier(0.22, 0.8, 0.25, 1), filter 180ms ease;
   }
-  [data-motion]:is(:hover, :focus-visible):not(:disabled) {
+  [data-motion]:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
     --press-ring: 0 0 0 3px color-mix(in srgb, var(--selection-border) 28%, transparent);
     color: var(--selection-accent);
   }
-  .textControl[data-motion]:is(:hover, :focus-visible):not(:disabled) {
+  .textControl[data-motion]:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
     box-shadow: var(--press-ring);
     background: var(--selection-soft);
   }
-  [data-motion]:hover:not(:disabled) > svg {
+  [data-motion]:hover:not(:disabled):not([aria-disabled="true"]) > svg {
     filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--selection-accent) 22%, transparent));
-  }
-  :is([data-motion="restore"], [data-motion="reset"]):hover:not(:disabled) > svg {
-    transform: rotate(-38deg);
-  }
-  :is([data-motion="restore"], [data-motion="reset"]):active:not(:disabled) > svg {
-    transform: rotate(-100deg);
-  }
-  [data-motion="fullscreen"]:hover:not(:disabled) > svg {
-    transform: scale(1.16);
-  }
-  [data-motion="expressions"]:hover:not(:disabled) > svg {
-    transform: translateX(2px);
-  }
-  [data-motion="copy"]:hover:not(:disabled) > svg {
-    transform: translate(1px, -1px);
-  }
-  [data-motion="tutor"]:hover:not(:disabled) > svg {
-    transform: rotate(-6deg) scale(1.08);
   }
   [data-copied="true"] {
     --press-face: var(--soft);
@@ -601,21 +574,6 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
       0 8px 24px color-mix(in srgb, var(--ui-control-glow) 25%, transparent);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .solveplot-shell[data-palette] :is(
-    .primaryButton, .secondaryButton, .outlinedControl, .copyButton,
-    .pointButton, .choiceControl, .appearanceAmountChoice, .appearancePaletteChoice
-  ) > svg {
-    transition: transform 180ms cubic-bezier(.2,.8,.2,1), scale 180ms, filter 180ms;
-  }
-  .solveplot-shell[data-palette] :is(
-    .primaryButton, .secondaryButton, .outlinedControl, .copyButton,
-    .pointButton, .choiceControl, .appearanceAmountChoice, .appearancePaletteChoice
-  ):hover:not(:disabled):not([aria-disabled="true"]) > svg {
-    scale: 1.06;
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ui-control-glow) 24%, transparent));
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .solveplot-shell[data-palette] :is(
     .primaryButton, .secondaryButton, .outlinedControl, .copyButton,
@@ -635,5 +593,89 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
     animation: none;
     transition: none;
     scale: 1;
+  }
+}
+
+/* Motion follows the action. These transforms affect the illustration only;
+   the shared padding mechanism moves the entire label during a press. */
+@media (prefers-reduced-motion: no-preference) {
+  .solveplot-shell[data-palette] :is(button, a, label, summary) {
+    > svg {
+      transform-origin: center;
+      transition: transform 200ms cubic-bezier(.2,.8,.2,1), filter 180ms;
+    }
+    > svg:is(.lucide-sun, .lucide-copy, .lucide-list, .lucide-maximize, .lucide-minimize) > * {
+      transform-box: view-box;
+      transform-origin: center;
+      transition: transform 220ms cubic-bezier(.2,.8,.2,1), opacity 180ms;
+    }
+  }
+
+  .solveplot-shell[data-palette] :is(button, a, label, summary):is(
+    :hover, :focus-visible, :has(input:focus-visible)
+  ):not(:disabled):not([aria-disabled="true"]):not(:has(input:disabled)) {
+    > :is(svg.lucide-arrow-right, svg.lucide-move-right) { transform: translateX(3px); }
+    > :is(svg.lucide-arrow-left, svg.lucide-move-left) { transform: translateX(-3px); }
+    > svg.lucide-arrow-up-right { transform: translate(2px, -2px); }
+    > svg.lucide-arrow-up { transform: translateY(-3px); }
+    > svg.lucide-arrow-down { transform: translateY(3px); }
+
+    > svg.lucide-sun > :not(circle) { transform: rotate(20deg) scale(1.12); }
+    > svg.lucide-sun > circle { transform: scale(.94); }
+    &:has(> input[value="light"]) > svg { transform: rotate(20deg) scale(1.07); }
+    > svg.lucide-moon,
+    &:has(> input[value="dark"]) > svg { transform: rotate(-14deg); }
+    &:has(> input[value="system"]) > svg { transform: scale(1.05); }
+
+    &:is([data-motion="reset"], [data-motion="restore"]) > svg,
+    > :is(svg.lucide-rotate-ccw, svg.lucide-rotate-ccw-square) { transform: rotate(-42deg); }
+    > svg.lucide-rotate-cw { transform: rotate(42deg); }
+    &:is([data-motion="reset"], [data-motion="restore"])[data-pressing] > svg,
+    &[data-pressing] > svg.lucide-rotate-ccw { transform: rotate(-85deg); }
+
+    > svg.lucide-copy > rect { transform: translate(1px, 1px); }
+    > svg.lucide-copy > path { transform: translate(-1px, -1px); }
+    > :is(svg.lucide-bookmark, svg.lucide-bookmark-check, svg.lucide-bookmark-plus) {
+      animation: control-bookmark-settle 330ms cubic-bezier(.2,.8,.2,1) both;
+    }
+    > svg.lucide-list > path { transform: translateX(1.5px); }
+    > svg.lucide-list > path:nth-of-type(2) { transition-delay: 25ms; }
+    > svg.lucide-list > path:nth-of-type(3) { transition-delay: 50ms; }
+
+    &[data-motion="fullscreen"] > svg { transform: scale(1.13); }
+    &[data-motion="fullscreen"][aria-pressed="true"] > svg { transform: scale(.89); }
+    > svg.lucide-maximize { transform: scale(1.13); }
+    > svg.lucide-minimize { transform: scale(.89); }
+    &[data-motion="tutor"] > svg { transform: rotate(-5deg); }
+  }
+
+  .solveplot-shell[data-palette] :is(button, a):not(:disabled):not([aria-disabled="true"]) > svg.lucide-check {
+    animation: control-check-settle 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  .solveplot-shell[data-palette] :is(button, a):not(:disabled):not([aria-disabled="true"]) > svg.lucide-check > path {
+    stroke-dasharray: 24;
+    animation: control-check-draw 250ms ease-out;
+  }
+}
+
+@keyframes control-bookmark-settle {
+  0% { transform: translateY(0) rotate(0); }
+  45% { transform: translateY(-2px) rotate(-7deg); }
+  100% { transform: translateY(-1px) rotate(0); }
+}
+@keyframes control-check-settle {
+  from { transform: scale(.88); }
+  to { transform: scale(1); }
+}
+@keyframes control-check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solveplot-shell[data-palette] :is(button, a, label, summary) > svg,
+  .solveplot-shell[data-palette] :is(button, a, label, summary) > svg > * {
+    animation: none !important;
+    transition: none !important;
   }
 }

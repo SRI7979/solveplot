@@ -1,0 +1,464 @@
+.solution {
+  position: relative;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.answerBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 20px 0 28px;
+  padding: 12px 15px;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+  background: var(--answer-fill);
+}
+.answerHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 800;
+}
+.answerCheck {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--paper);
+}
+.answerValue {
+  flex: 0 1 auto;
+  margin-right: auto;
+  min-width: 40px;
+  color: var(--foreground);
+  font-size: 26px;
+  font-weight: 850;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.answerChoice {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+.verifiedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brand);
+  margin-left: auto;
+}
+.eyebrow {
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .answerBox {
+    gap: 6px 10px;
+  }
+  .verifiedBadge {
+    flex-basis: 100%;
+    margin-left: 35px;
+  }
+}
+.structureNote {
+  margin: 12px 0 25px;
+  color: var(--muted);
+}
+.structureNote > p {
+  margin: 0;
+}
+.ideaHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.ideaHeading h3 {
+  margin: 0;
+}
+.handMath {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--raised);
+}
+.handMath h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--foreground);
+}
+.handMath p {
+  margin: 0;
+  font-size: 14px;
+}
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 0 10px;
+}
+.sectionHeading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.sectionHeading > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.expressionSteps,
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.expressionSteps > li {
+  margin: 0;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
+  outline: none;
+}
+.expressionSteps > li[data-active="true"] .stepNumber {
+  color: var(--primary-foreground);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.expressionSteps > li:nth-child(3n + 2) {
+  --step-color: var(--secondary-accent);
+  --step-soft: var(--secondary-soft);
+}
+.expressionSteps > li:nth-child(3n + 3) {
+  --step-color: var(--tertiary);
+  --step-soft: var(--tertiary-soft);
+}
+.expressionSteps > li > p {
+  margin: 12px 0 0 44px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.lineHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stepSelect {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  min-width: 0;
+}
+.stepSelect > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.stepSelect small {
+  color: var(--step-color, var(--brand));
+  font-size: 10px;
+  font-weight: 800;
+}
+.stepSelect strong {
+  font-size: 16px;
+  font-weight: 850;
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 11px;
+  background: var(--step-soft, var(--soft));
+  color: var(--step-color, var(--brand));
+  font-size: 14px;
+  font-weight: 850;
+}
+.lineActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+}
+.copyButton:hover {
+  color: var(--brand);
+}
+.equation {
+  margin-left: 44px;
+  padding: 14px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--raised);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  font-size: 16px;
+}
+.equation:focus-visible {
+  outline: 2px solid var(--selection-border);
+  outline-offset: 3px;
+}
+.expressionSteps > li[data-active="true"] .equation {
+  border-color: var(--selection-border);
+  background: var(--selection-soft);
+}
+.readAnswer {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 24px 0;
+  color: var(--muted);
+}
+.readIcon {
+  color: var(--secondary-accent);
+  font-size: 26px;
+  line-height: 1.25;
+}
+.readAnswer h3 {
+  margin: 0 0 8px;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 850;
+}
+.readAnswer p {
+  margin: 0;
+  font-size: 14px;
+}
+.whyDetail {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.whyDetail summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+.whyDetail summary::-webkit-details-marker {
+  display: none;
+}
+.whyDetail[open] summary svg {
+  transform: rotate(180deg);
+}
+.whyDetail p {
+  margin: 10px 0 0;
+}
+.saveRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 25px 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.saveRow > span:last-child {
+  color: var(--muted);
+  font-size: 11px;
+}
+.transcription {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+.transcription summary {
+  min-height: 32px;
+  cursor: pointer;
+  font-weight: 750;
+}
+.transcription > p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.choiceList {
+  padding: 0;
+  margin: 10px 0;
+  list-style: none;
+}
+.choiceList li {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.choiceLabel {
+  font-weight: 800;
+}
+.selectedChoice {
+  background: var(--soft);
+  color: var(--brand);
+}
+.calculatorCheck,
+.clarification,
+.rowsWithheld,
+.explanationFailed {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 14px;
+}
+.checkContradicted {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.clarification h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.clarification p {
+  margin: 0;
+}
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.steps p {
+  margin: 0;
+}
+.purposeShimmer {
+  display: block;
+  height: 12px;
+  margin: 10px 0;
+  border-radius: 5px;
+  background: var(--border);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+.shimmerShort {
+  width: 65%;
+}
+.retryButton {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 430px) {
+  .equation {
+    margin-left: 0;
+    font-size: 15px;
+  }
+  .expressionSteps > li > p {
+    margin-left: 0;
+  }
+  .stepSelect strong {
+    font-size: 15px;
+  }
+}
+
+.strategyTitle {
+  margin: 28px 0 14px;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stepNumber {
+    transition:
+      background 180ms,
+      color 180ms,
+      border-color 180ms;
+  }
+  .answerCheck svg {
+    animation: answer-check-in 240ms ease-out;
+  }
+  .whyDetail[open] p,
+  .transcription[open] > :not(summary) {
+    animation: details-in 160ms ease-out;
+  }
+}
+@keyframes answer-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes details-in {
+  from {
+    opacity: 0.35;
+    translate: 0 -3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-width: 520px) {
+  .lineHeading {
+    flex-wrap: wrap;
+  }
+  .lineActions {
+    margin-left: 44px;
+  }
+}

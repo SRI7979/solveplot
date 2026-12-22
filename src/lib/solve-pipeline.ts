@@ -111,14 +111,17 @@ export function configuredReasoningEffort(): ReasoningEffort {
   return reasoningEfforts.find((effort) => effort === configured) ?? "low";
 }
 
+/** Method discovery needs the configured effort; explaining a selected,
+ * validated method usually does not. Keep this independently reversible. */
+export function configuredExplanationReasoningEffort(): ReasoningEffort {
+  const configured = process.env.OPENAI_EXPLANATION_REASONING_EFFORT?.trim();
+  return reasoningEfforts.find((effort) => effort === configured) ?? "low";
+}
+
 /** Remembered once OpenAI rejects priority processing, so later calls skip it. */
 export type ServiceTierState = { priorityUnavailable: boolean };
 
-/**
- * Priority processing roughly halves solve time at the same reasoning effort
- * for about 1.8× the token price. It is the default; OPENAI_SERVICE_TIER=default
- * opts out.
- */
+/** Priority processing is the default; OPENAI_SERVICE_TIER=default opts out. */
 export function configuredServiceTier(state: ServiceTierState): (typeof serviceTiers)[number] {
   const configured = process.env.OPENAI_SERVICE_TIER?.trim();
   const tier = serviceTiers.find((item) => item === configured) ?? "priority";
@@ -168,6 +171,8 @@ export async function loadSolveContext(): Promise<SolveContext> {
     vocabulary: TECHNIQUES,
     schemas: [candidateFormat, explanationFormat],
     model,
+    candidateReasoningEffort: configuredReasoningEffort(),
+    explanationReasoningEffort: configuredExplanationReasoningEffort(),
   });
   return { model, candidateInstructions, version, libraryIndex: parseLibraryIndex(library) };
 }
@@ -442,8 +447,8 @@ export type SolveResult =
   | { kind: "clarification"; solution: Solution; calls: CallCounts; timings: { methodsMs: number; completeMs: number } }
   | SolvedResult;
 
-function isGpt5(model: string) {
-  return model.startsWith("gpt-5");
+function supportsReasoningControls(model: string) {
+  return model.startsWith("gpt-5") || model.startsWith("gpt-6");
 }
 
 /**
@@ -496,17 +501,19 @@ async function callModel(
         limitMs: Math.round(timeoutMs),
         deadlineBound: remaining < configured,
         serviceTier: tier,
+        effort: (body.reasoning as { effort?: string } | undefined)?.effort,
+        maxOutputTokens: body.max_output_tokens,
         priorityFallback,
       }));
       // OpenAI may still have finished (and billed) the call; its usage never
       // arrives, so it is recorded at a deliberately high estimate.
       const maxOutput = typeof body.max_output_tokens === "number" ? body.max_output_tokens : 8_000;
-      await deps.meter?.record(call, { status: "timeout", model, serviceTier: tier, usage: timeoutEstimate(call, maxOutput), estimated: true });
+      if (deps.meter) await timed(deps.trace, "usage_record", () => deps.meter!.record(call, { status: "timeout", model, serviceTier: tier, usage: timeoutEstimate(call, maxOutput), estimated: true }));
       throw new ModelTimeoutError(call, Math.round(timeoutMs));
     }
     // A rejected or failed request is not billed; it is still recorded, so
     // failures show up next to what the successful calls cost.
-    await deps.meter?.record(call, { status: "failed", model, serviceTier: tier, usage: NO_USAGE, estimated: false });
+    if (deps.meter) await timed(deps.trace, "usage_record", () => deps.meter!.record(call, { status: "failed", model, serviceTier: tier, usage: NO_USAGE, estimated: false }));
     // Out of credit or locked out: every later call fails too, and students
     // only see "temporarily unavailable", so the real cause is logged loudly here.
     if (classifyOpenAIError(error).kind === "quota" || (error instanceof OpenAI.APIError && (error.status === 401 || error.status === 403))) {
@@ -520,7 +527,9 @@ async function callModel(
   const stage = deps.trace?.stages.at(-1);
   if (stage) stage.usage = usageOf(response);
   // The tier OpenAI reports actually applied is what it bills.
-  await deps.meter?.record(call, { status: "completed", model: response.model || model, serviceTier: response.service_tier ?? tier, usage: response.usage });
+  const recorded = deps.meter
+    ? await timed(deps.trace, "usage_record", () => deps.meter!.record(call, { status: "completed", model: response.model || model, serviceTier: response.service_tier ?? tier, usage: response.usage }))
+    : null;
   if (process.env.NODE_ENV === "development" || process.env.SOLVEPLOT_DIAGNOSTICS === "1") {
     const usage = response.usage;
     console.info(
@@ -532,8 +541,12 @@ async function callModel(
         status: response.status,
         output: usage?.output_tokens,
         reasoning: usage?.output_tokens_details?.reasoning_tokens,
+        visibleOutput: (usage?.output_tokens ?? 0) - (usage?.output_tokens_details?.reasoning_tokens ?? 0),
         cached: usage?.input_tokens_details?.cached_tokens,
         input: usage?.input_tokens,
+        effort: (body.reasoning as { effort?: string } | undefined)?.effort,
+        maxOutputTokens: body.max_output_tokens,
+        costUsd: recorded?.costUsd,
         serviceTier: response.service_tier ?? tier,
         priorityFallback,
       }),
@@ -557,10 +570,11 @@ export function wasTruncated(rejection: Rejection | undefined): boolean {
  * likely, so a truncated response is retried at the configured effort with
  * twice the cap instead.
  */
-function effortFor(rejection: Rejection | undefined): ReasoningEffort {
-  const effort = configuredReasoningEffort();
-  if (!rejection || wasTruncated(rejection)) return effort;
-  return effort === "minimal" || effort === "low" ? "medium" : effort;
+function effortFor(rejection: Rejection | undefined, effort: ReasoningEffort, model: string): ReasoningEffort {
+  // GPT-6 uses "low" in place of GPT-5's "minimal" effort.
+  const supported = model.startsWith("gpt-6") && effort === "minimal" ? "low" : effort;
+  if (!rejection || wasTruncated(rejection)) return supported;
+  return supported === "minimal" || supported === "low" ? "medium" : supported;
 }
 
 export function outputTokenLimit(base: number, rejection: Rejection | undefined): number {
@@ -594,8 +608,8 @@ function candidateRequest(deps: PipelineDeps, input: SolveInput, rejection?: Rej
         ],
       },
     ],
-    text: { format: candidateFormat, ...(isGpt5(model) ? { verbosity: "low" } : {}) },
-    ...(isGpt5(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
+    text: { format: candidateFormat, ...(supportsReasoningControls(model) ? { verbosity: "low" } : {}) },
+    ...(supportsReasoningControls(model) ? { reasoning: { effort: effortFor(rejection, configuredReasoningEffort(), model) } } : {}),
     max_output_tokens: outputTokenLimit(8000, rejection),
     store: false,
   };
@@ -616,8 +630,8 @@ function explanationRequest(deps: PipelineDeps, entry: CacheEntry, method: Metho
         ],
       },
     ],
-    text: { format: explanationFormat, ...(isGpt5(model) ? { verbosity: "low" } : {}) },
-    ...(isGpt5(model) ? { reasoning: { effort: effortFor(rejection) } } : {}),
+    text: { format: explanationFormat, ...(supportsReasoningControls(model) ? { verbosity: "low" } : {}) },
+    ...(supportsReasoningControls(model) ? { reasoning: { effort: effortFor(rejection, configuredExplanationReasoningEffort(), model) } } : {}),
     max_output_tokens: outputTokenLimit(4000, rejection),
     store: false,
   };
@@ -668,7 +682,7 @@ export async function explainMethod(
   calls: CallCounts = { candidates: 0, explanation: 0 },
 ): Promise<{ solution: Solution; source: "cache" | "model" | "fallback"; failure?: unknown }> {
   deps.meter?.setCacheKey(entry.cacheKey);
-  const factorPlan = desmosNativePlan(entry.question);
+  const factorPlan = desmosNativePlan(entry.question, entry.choices);
   if (factorPlan && method.techniqueId === factorPlan.candidate.techniqueId &&
       JSON.stringify(method.rows.map(row => row.latex)) === JSON.stringify(factorPlan.candidate.rows.map(row => row.latex))) {
     validateExplanationQuality(method, factorPlan.explanation);

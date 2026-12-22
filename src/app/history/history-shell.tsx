@@ -2,22 +2,25 @@ import type { ReactNode } from "react";
 import AccountNav from "@/components/account-nav";
 import workspace from "@/app/solve/page.module.css";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
+import { GuestAuthScope } from "@/components/guest-auth-provider";
 
 export default function HistoryShell({
   email,
   avatarUrl,
   name,
   active = "history",
+  authenticated = true,
   children,
 }: {
   email?: string;
   avatarUrl?: string;
   name?: string;
-  active?: "history" | "tricks" | "settings" | "profile";
+  active?: "learn" | "history" | "tricks" | "settings" | "profile";
+  authenticated?: boolean;
   children: ReactNode;
 }) {
   return (
-    <WorkspaceAppearance className={workspace.shell}>
+    <GuestAuthScope authenticated={authenticated}><WorkspaceAppearance className={workspace.shell}>
       <header className={workspace.header}>
         <AccountNav
           email={email}
@@ -29,6 +32,6 @@ export default function HistoryShell({
       <main className={`${workspace.main} ${workspace.historyMain}`}>
         {children}
       </main>
-    </WorkspaceAppearance>
+    </WorkspaceAppearance></GuestAuthScope>
   );
 }

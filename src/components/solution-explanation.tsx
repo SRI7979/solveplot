@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import { SHOW_CALCULATOR_EVENT } from "@/lib/workspace-events";
 import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
+import PracticeActions from "@/components/practice-actions";
 import {
   expressionsKey,
   useCalculatorRows,
@@ -43,6 +44,8 @@ export default function SolutionExplanation({
   tutorSource,
   tutorController,
   saveControl,
+  practiceControl,
+  onShowCalculator,
 }: {
   solution: Solution;
   /** The live solver's selectable, preflight-verified routes. */
@@ -60,7 +63,11 @@ export default function SolutionExplanation({
   tutorController?: Tutor;
   /** Optional local save interaction; omitted callers use their real source. */
   saveControl?: React.ReactNode;
+  /** Public samples can offer sign-in without inventing a server-owned source. */
+  practiceControl?: React.ReactNode;
+  onShowCalculator?: () => void;
 }) {
+  const ideaId = useId();
   const pending = explanationStatus === "pending";
   const failed = explanationStatus === "failed";
   const techniqueName = solution.trick || "this technique";
@@ -218,12 +225,12 @@ export default function SolutionExplanation({
       {pending ? (
         <section
           className={styles.structureNote}
-          aria-labelledby="idea-title"
+          aria-labelledby={ideaId}
           aria-busy="true"
           data-testid="explanation-skeleton"
         >
           <div className={styles.ideaHeading}>
-            <h3 id="idea-title" className={styles.srOnly}>
+            <h3 id={ideaId} className={styles.srOnly}>
               Strategy
             </h3>
           </div>
@@ -259,11 +266,11 @@ export default function SolutionExplanation({
       ) : solution.why ? (
         <section
           className={styles.structureNote}
-          aria-labelledby="idea-title"
+          aria-labelledby={ideaId}
           data-testid="structure"
         >
           <div className={styles.ideaHeading}>
-            <h3 id="idea-title" className={styles.srOnly}>
+            <h3 id={ideaId} className={styles.srOnly}>
               Strategy
             </h3>
           </div>
@@ -473,9 +480,8 @@ export default function SolutionExplanation({
                             key: expressionsKey(solution.expressions),
                             row: solution.result!.row!,
                           });
-                          window.dispatchEvent(
-                            new Event(SHOW_CALCULATOR_EVENT),
-                          );
+                          if (onShowCalculator) onShowCalculator();
+                          else window.dispatchEvent(new Event(SHOW_CALCULATOR_EVENT));
                         }}
                       >
                         Show in calculator <ArrowUpRight size={14} />
@@ -536,6 +542,13 @@ export default function SolutionExplanation({
           <span>Return to this method later</span>
         </div>
       )}
+      {practiceControl ?? (tutorSource && !pending && !failed && (
+        <PracticeActions
+          key={tutorSource.kind === "solve" ? `${tutorSource.cacheKey}:${tutorSource.methodId}` : tutorSource.problemId}
+          source={tutorSource}
+          techniqueName={solution.trick}
+        />
+      ))}
       {solution.choices && solution.choices.length > 0 && (
         <details className={styles.transcription}>
           <summary className="disclosureControl">Answer choices <ChevronDown size={16} /></summary>

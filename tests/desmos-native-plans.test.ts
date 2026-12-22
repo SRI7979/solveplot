@@ -53,6 +53,38 @@ test("recognizers follow changed coefficients and decline incomplete or differen
   assert.equal(desmosNativePlan(nativeCases[5].question.replace("square right", "square")), null);
 });
 
+test("positive-integer factor minimum proves the extremum for either declaration order and scale notation", () => {
+  const question = "For positive integers k, a, b, c, and d, suppose 24x^4+60x^2+24=k(ax^2+b)(cx^2+d). What is the minimum possible value of ab?";
+  const bad = graphCandidate({ techniqueId: "identity-regression", rows: [
+    { latex: "D=[1,2,3,4,6,8,12,24]", slider: null, copiesRow: null },
+    { latex: "P=[ab\\operatorname{for}a=D,b=D]", slider: null, copiesRow: null },
+    { latex: "T=[24(a/b+b/a)\\operatorname{for}a=D,b=D]", slider: null, copiesRow: null },
+    { latex: "P[T=60]", slider: null, copiesRow: null },
+  ], answer: "2", result: { type: "list_entry", row: 4, relatedRows: [], value: 2, listIndex: 1, answerFrom: "value", choiceLabel: null, detail: "first feasible ab" } });
+  const plan = desmosNativePlan(question);
+  assert.equal(plan?.candidate.answer, "2");
+  assert.equal(plan?.candidate.techniqueId, "shared-zero");
+  assert.match(plan?.candidate.rows.at(-1)?.latex ?? "", /\\min\(/);
+  const selection = selectMethods(repairDesmosNativePlans(candidatesResponseSchema.parse(candidatesResponse([bad], { question }))));
+  assert.equal(selection.methods.find((method) => method.id === selection.winnerId)?.techniqueId, "shared-zero");
+  assert.equal(selection.methods.find((method) => method.id === selection.winnerId)?.answer, "2");
+  assert.equal(desmosNativePlan(question.replace("=k(", "=(k)("))?.candidate.answer, "2");
+  assert.equal(desmosNativePlan(nativeCases[1].question)?.candidate.answer, "2", "older has-factors wording remains supported");
+});
+
+test("factor-minimum repair declines missing coefficients, ambiguous domains, and mismatched powers", () => {
+  const question = "For positive integers k, a, b, c, and d, suppose 24x^4+60x^2+24=k(ax^2+b)(cx^2+d). What is the minimum possible value of ab?";
+  for (const changed of [
+    question.replace("positive integers", "integers"),
+    question.replace("positive integers", "positive constants"),
+    question.replace("k, a, b, c, and d", "k, a, b, and c"),
+    question.replace("24x^4+60x^2+24", "the expression above"),
+    question.replace("60x^2", "59x^2"),
+    question.replace("cx^2+d", "cx^3+d"),
+    question.replace("minimum", "maximum"),
+  ]) assert.equal(desmosNativePlan(changed), null, changed);
+});
+
 test("no-solution fit matches curvature instead of incorrectly cancelling the left parabola", () => {
   const plan = desmosNativePlan(nativeCases[3].question)!;
   assert.deepEqual(plan.candidate.rows.slice(0, 2).map(row => row.latex), ["[4+2a,-2t]\\sim[16,-8]", "a"]);
@@ -165,4 +197,84 @@ test("quadratic-root gold replaces a fixed slider in fresh, cached, and saved mu
   assert.equal(desmosNativePlan(question.replace("16x", "17x")), null);
   assert.equal(desmosNativePlan(question.replace("integers", "real numbers")), null);
   assert.equal(desmosNativePlan(question.replace("a + b?", "a - b?")), null);
+});
+
+test("integer-leading quadratic roots get an exhaustive Desmos list instead of hand-derived choice testing", async () => {
+  const question = "A quadratic function f is defined by f(x) = ax^2 + bx + c, where a is an integer greater than 1. The graph of y = f(x) in the xy-plane has x-intercepts at (-2, 0) and (8, 0). Which of the following could be the value of a + b?";
+  const choices = ["-11", "-12", "-13", "-15"].map((text, i) => ({ label: "ABCD"[i], text }));
+  const plan = desmosNativePlan(question, choices);
+  assert.ok(plan);
+  assert.equal(plan.candidate.techniqueId, "integer-list-filter");
+  assert.equal(plan.candidate.answer, "-15");
+  assert.deepEqual(plan.candidate.rows.map((row) => row.latex), ["a=[2...10]", "f(x)=a(x+2)(x-8)", "f(1)-f(0)"]);
+  assert.equal(plan.candidate.result.listIndex, 2);
+  assert.equal(plan.candidate.result.choiceLabel, "D");
+  assert.equal(plan.explanation.purposes.length, 3);
+
+  // Offline replay of the recorded model's tempting two-row answer-choice
+  // shortcut: it happens to pick D, but its modulo test hides the root-to-
+  // coefficient derivation that the three Desmos rows make visible.
+  const shortcut = graphCandidate({
+    techniqueId: "answer-choice-list", strategy: 20, rung: 4,
+    rows: [{ latex: "A=[-11,-12,-13,-15]", slider: null, copiesRow: null },
+      { latex: "A[\\operatorname{mod}(A,5)=0]", slider: null, copiesRow: null }],
+    answer: "D) -15",
+    result: { type: "list_entry", row: 2, relatedRows: [], value: -15, listIndex: 1, answerFrom: "value", choiceLabel: "D", detail: "choice value compatible with integer a" },
+  });
+  const response = candidatesResponseSchema.parse(candidatesResponse([shortcut], { question, choices }));
+  const selected = selectMethods(repairDesmosNativePlans(response));
+  const winner = selected.methods.find((method) => method.id === selected.winnerId)!;
+  assert.equal(winner.techniqueId, "integer-list-filter");
+  assert.equal(winner.answer, "D) -15");
+  assert.deepEqual(winner.rows.map((row) => row.latex), plan.candidate.rows.map((row) => row.latex));
+  assert.equal(winner.rejected, null);
+  assert.doesNotThrow(() => validateExplanationQuality(winner, plan.explanation));
+  const cache = createMemorySolveCache();
+  const entry: CacheEntry = { version: 1, cacheKey: "integer-roots-test", promptConfigVersion: "test", question,
+    choices, structure: selected.structure, methods: selected.methods, winnerId: winner.id,
+    modelPreference: null, retryOf: null, createdAt: "" };
+  let fetches = 0;
+  const deps: PipelineDeps = { cache, context: { model: "test", candidateInstructions: "", version: "test" },
+    diagnosticId: "integer-roots-test", tier: { priorityUnavailable: false },
+    client: new OpenAI({ apiKey: "unit-test-key", fetch: async () => { fetches++; throw new Error("No paid calls allowed"); } }) };
+  const explained = await explainMethod(deps, entry, winner);
+  assert.equal(explained.source, "cache", "the native plan supplies its own explanation, without another model call");
+  assert.equal(explained.solution.answer, "D) -15");
+  assert.match(explained.solution.why!, /f\(1\)-f\(0\)=a\+b/);
+  assert.equal(fetches, 0);
+  const previous = selectMethods(response);
+  const oldEntry: CacheEntry = { ...entry, methods: previous.methods, winnerId: previous.winnerId };
+  const resolved = await resolveEntry(cache, oldEntry);
+  assert.equal(resolved.status, "ready");
+  if (resolved.status === "ready") {
+    assert.equal(resolved.winner.techniqueId, "integer-list-filter", "an old cached choice-only method is repaired on read");
+    const repaired = await explainMethod(deps, resolved.entry, resolved.winner);
+    assert.equal(repaired.source, "cache");
+    assert.equal(repaired.solution.answer, "D) -15");
+  }
+  assert.equal(fetches, 0);
+  assert.equal(desmosNativePlan(`${question} Answer choices: A) -11, B) -12, C) -13, D) -15`, choices)?.candidate.answer, "-15", "a verbatim duplicated choice list is allowed");
+
+  const changed = question.replace("(-2, 0) and (8, 0)", "(-4, 0) and (7, 0)");
+  const changedChoices = ["-3", "-5", "-6", "-7"].map((text, i) => ({ label: "ABCD"[i], text }));
+  const changedPlan = desmosNativePlan(changed, changedChoices);
+  assert.equal(changedPlan?.candidate.answer, "-6");
+  assert.deepEqual(changedPlan?.candidate.rows.map((row) => row.latex), ["a=[2...10]", "f(x)=a(x+4)(x-7)", "f(1)-f(0)"]);
+});
+
+test("integer-root list repair declines missing or changed mathematical conditions and ambiguous choices", () => {
+  const question = "A quadratic function f is defined by f(x) = ax^2 + bx + c, where a is an integer greater than 1. The graph of y = f(x) in the xy-plane has x-intercepts at (-2, 0) and (8, 0). Which of the following could be the value of a + b?";
+  const choices = ["-11", "-12", "-13", "-15"].map((text, i) => ({ label: "ABCD"[i], text }));
+  for (const changed of [
+    question.replace("integer greater than 1", "real number greater than 1"),
+    question.replace("x-intercepts at (-2, 0) and (8, 0)", "x-intercepts at (-2, 0)"),
+    question.replace("a + b?", "a + c?"),
+    question.replace("Which of the following", "If c is positive, which of the following"),
+  ]) assert.equal(desmosNativePlan(changed, choices), null, changed);
+  assert.equal(desmosNativePlan(question), null, "choices are required to prove a unique answer");
+  assert.equal(desmosNativePlan(`${question} Answer choices: A) -10, B) -12, C) -13, D) -15`, choices), null, "a trailing list must match the parsed choices exactly");
+  assert.equal(desmosNativePlan(question, choices.map((choice, i) => i === 0 ? { ...choice, text: "-10" } : choice)), null, "two choices are possible");
+  assert.equal(desmosNativePlan(question, choices.map((choice, i) => i === 3 ? { ...choice, text: "-17" } : choice)), null, "no choice is possible");
+  assert.equal(desmosNativePlan(question, choices.map((choice, i) => i === 3 ? { ...choice, text: "-15/2" } : choice)), null, "nonintegral options need a separate proof");
+  assert.equal(desmosNativePlan(question, choices.map((choice, i) => i === 0 ? { ...choice, text: "-100" } : choice)), null, "do not silently truncate a list covering every choice");
 });

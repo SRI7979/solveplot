@@ -44,6 +44,7 @@ type Props = {
   answerState?: AnswerState | null;
   stateKey?: string;
   initialExpressionsOpen?: boolean;
+  showStepTrace?: boolean;
 };
 
 const graphDrafts = new Map<string, unknown>();
@@ -104,6 +105,7 @@ export default function DesmosCalculator({
   answerState = null,
   stateKey,
   initialExpressionsOpen = false,
+  showStepTrace = true,
 }: Props) {
   const graphKey = useRef(stateKey);
   useEffect(() => {
@@ -389,7 +391,8 @@ export default function DesmosCalculator({
         publishRows(null);
         select(null);
         calculator.setBlank();
-        calculator.setMathBounds(defaultBounds);
+        // A lesson can intentionally start empty but still need a useful window.
+        calculator.setMathBounds(validBounds(bounds));
       } catch {
         setError("The calculator could not reset. Reload it and try again.");
         return;
@@ -560,7 +563,7 @@ export default function DesmosCalculator({
             </button>
           </div>
         </div>
-        {expressions.length > 0 && (
+        {showStepTrace && expressions.length > 0 && (
           <div className={styles.traceBar}>
             {selection &&
             selection.key === expressionsKey(expressions) &&

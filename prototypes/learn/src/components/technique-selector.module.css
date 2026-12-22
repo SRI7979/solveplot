@@ -1,0 +1,92 @@
+.container {
+  margin: 28px 0 14px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+}
+.recommendation {
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 800;
+}
+.container h3 {
+  margin: 10px 0 0;
+  font-size: 27px;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.menu summary {
+  list-style: none;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary svg {
+  transition: transform 0.17s;
+}
+.menu[open] summary svg {
+  transform: rotate(180deg);
+}
+.options {
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 290px;
+  max-width: calc(100vw - 60px);
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+}
+.options > p {
+  margin: 4px 8px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+.options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  text-align: left;
+  background: transparent;
+  color: var(--foreground);
+}
+.options button:hover,
+.options button[aria-pressed="true"] {
+  background: var(--soft);
+}
+.options strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
+}
+.options small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.options svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}

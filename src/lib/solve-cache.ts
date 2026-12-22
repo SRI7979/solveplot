@@ -85,6 +85,8 @@ export function promptConfigVersion(parts: {
   vocabulary: unknown;
   schemas: unknown;
   model: string;
+  candidateReasoningEffort: string;
+  explanationReasoningEffort: string;
 }): string {
   return sha256(JSON.stringify(parts)).slice(0, 24);
 }

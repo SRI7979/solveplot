@@ -1,0 +1,323 @@
+/* Local design preview only. This file is deliberately imported by the 3001
+   layout rather than by the production app. Native Desmos owns its own UI. */
+.solveplot-preview {
+  --preview-pill-radius: 9999px;
+  --preview-control-weight: 650;
+  --preview-copy-weight: 500;
+  font-family: var(--font-sans, var(--font-geist)), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.solveplot-preview .solveplot-shell[data-palette] {
+  /* Visually hidden live regions stay inside the workspace's scroll frame. */
+  position: relative;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --control-height: 44px;
+  --primary-height: 50px;
+  font-size: 16px;
+  font-weight: var(--preview-copy-weight);
+  line-height: 1.6;
+}
+
+/* Capsules emphasize actions; option cards and tool buttons keep their own
+   geometry so their contents have useful, consistent edges to align with. */
+.solveplot-preview
+  :is(
+    .primaryButton,
+    .secondaryButton,
+    .wsNewProblem,
+    .landing-cta,
+    .nav-cta,
+    a[class*="_primary"],
+    a[class*="_secondary"],
+    [data-preview-control="primary"],
+    [data-preview-control="secondary"]
+  ) {
+  border-radius: var(--preview-pill-radius) !important;
+}
+.solveplot-preview nav a[data-section] {
+  border-radius: 14px;
+  font-weight: var(--preview-control-weight);
+}
+.solveplot-preview .solveplot-shell .appProfile { border-radius:14px; }
+.solveplot-preview .solveplot-shell[data-palette]
+  :is(.appearancePaletteChoice, .appearanceTypographyChoice, .appearanceTreatmentChoice) {
+  border-radius:16px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .appearancePaletteChoice {
+  --press-padding:12px;
+  padding-inline:12px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .appearanceSwatches { border-radius:9px; }
+.solveplot-preview .solveplot-shell[data-palette] .appearanceAmountChoices > .appearanceAmountChoice {
+  border-radius:var(--preview-pill-radius);
+  min-height:44px;
+  padding-inline:15px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .appearanceTypographyChoice {
+  min-height:88px;
+  padding-inline:14px 31px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .appearanceTypographyChoice > svg {
+  position:absolute;
+  top:12px;
+  right:11px;
+  margin:0;
+  transform:none;
+}
+.solveplot-preview .solveplot-shell[data-palette] .appearanceTreatmentChoice {
+  min-height:100px;
+  padding-inline:12px;
+}
+
+.solveplot-preview .solveplot-shell[data-palette]
+  :is(
+    .primaryButton,
+    .secondaryButton,
+    .outlinedControl,
+    .copyButton,
+    .pointButton,
+    .iconControl,
+    .choiceControl,
+    .wsNewProblem,
+    .wsMobileMenu,
+    .appearanceAmountChoice,
+    .appearancePaletteChoice
+  ) {
+  font-family: var(--font-sans);
+  font-weight: var(--preview-control-weight);
+  letter-spacing: -0.012em;
+  /* The shared press mechanism moves the face and contents inside a fixed hit
+     area. Keep its variables and vertical padding contract intact. */
+  --press-depth: 2px;
+}
+
+.solveplot-preview .solveplot-shell[data-palette]
+  :is(.primaryButton, .secondaryButton, .outlinedControl, .pointButton) {
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  --press-inline: 20px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .primaryButton {
+  --press-padding: 11px;
+  --press-depth: 3px;
+  min-height: 50px;
+  --press-inline: 25px;
+  font-size: 15px;
+}
+.solveplot-preview .solveplot-shell[data-palette][data-button="solid"] .primaryButton,
+.solveplot-preview .solveplot-shell[data-palette][data-button="outline"] .primaryButton {
+  --press-depth: 0px;
+}
+.solveplot-preview .solveplot-shell[data-palette][data-button="raised"] .primaryButton {
+  --press-depth: 3px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .segmentedControl > .choiceControl {
+  --press-depth: 0px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .secondaryButton {
+  min-height: 44px;
+  --press-padding: 9px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .outlinedControl {
+  --press-border: 1px;
+  --press-padding: 8px;
+  min-height: 40px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .copyButton {
+  --press-padding: 5px;
+  min-height: 35px;
+  font-size: 12px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .choiceControl {
+  min-height: 40px;
+  font-size: 13px;
+  padding-inline: 17px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .iconControl {
+  --press-depth: 1px;
+  --press-padding: 4px;
+}
+.solveplot-preview .solveplot-shell[data-palette] .wsNewProblem {
+  --press-depth: 3px;
+  font-size: 14px;
+}
+
+/* Tracks need the same curvature as their selected surface. These are still
+   tabs/toggles, with one continuous track and a clear selected option. */
+.solveplot-preview .solveplot-shell[data-palette] .segmentedControl,
+.solveplot-preview .solveplot-shell[data-palette] .segmentedControl::before,
+.solveplot-preview .solveplot-shell[data-palette] .segmentedControl > .choiceControl {
+  border-radius: var(--preview-pill-radius) !important;
+}
+/* Clear, compact focus light. The face/base press behavior and the semantic
+   icon animations continue to come from the shared control system. */
+.solveplot-preview .solveplot-shell[data-palette]
+  :is(.primaryButton, .secondaryButton, .outlinedControl, .copyButton, .pointButton, .iconControl):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--selection-accent) 82%, #6e87ff);
+  outline-offset: 4px;
+  --press-ring: 0 0 0 4px color-mix(in srgb, var(--selection-accent) 11%, transparent);
+}
+
+/* Workspace copy should read like a lesson or an editor, with a small, calm
+   type scale. Math keeps KaTeX's typeface and native Desmos is excluded. */
+.solveplot-preview .solveplot-shell :is(h1, h2, h3):not(
+  :where(.dcg-container *, .dcg-calculator-api-container *)
+) {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+}
+.solveplot-preview .solveplot-shell strong:not(
+  :where(.dcg-container *, .dcg-calculator-api-container *)
+) {
+  font-weight: 650;
+}
+.solveplot-preview .solveplot-shell p:not(
+  :where(.dcg-container *, .dcg-calculator-api-container *)
+) {
+  font-size: 15px;
+  font-weight: var(--preview-copy-weight);
+  line-height: 1.65;
+}
+.solveplot-preview .solveplot-shell .wsPageHeading p {
+  max-width: 65ch;
+  margin-top: 10px;
+}
+.solveplot-preview .solveplot-shell
+  :is(.appearanceSectionHeading h2, .appearanceTypographyField > legend) {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.solveplot-preview .solveplot-shell
+  :is(.appearanceSettingRow h3, .appearanceOptions legend, .appearancePreviewHeading h2) {
+  font-weight: 650;
+}
+.solveplot-preview .solveplot-shell
+  :is(.appearanceChoiceText strong, .appearancePaletteName) {
+  font-weight: 650;
+}
+.solveplot-preview .solveplot-shell .appearanceChoiceText small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.solveplot-preview .solveplot-shell .appearanceGroup {
+  padding-bottom: 32px;
+}
+.solveplot-preview .solveplot-shell .appearanceGroup + .appearanceGroup {
+  padding-top: 32px;
+}
+.solveplot-preview .solveplot-shell .appearanceFieldRow {
+  row-gap: 14px;
+}
+.solveplot-preview .solveplot-shell .appearanceButtonSample {
+  border-radius: var(--preview-pill-radius);
+  font-weight: 650;
+}
+.solveplot-preview .solveplot-landing {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+.solveplot-preview .solveplot-landing :is(.landing-cta, .nav-cta) {
+  font-family: var(--font-sans);
+  font-weight: var(--preview-control-weight);
+  letter-spacing: -0.012em;
+}
+.solveplot-preview [data-product-scene] [class*="_workspace"] {
+  font-family: var(--font-sans);
+}
+
+/* New mock-only screens can opt into this small shared vocabulary instead of
+   repeating a different button treatment on each route. */
+.solveplot-preview [data-preview-control] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 11px 23px;
+  border: 1px solid var(--control-border);
+  border-radius:12px;
+  background: var(--paper);
+  color: var(--foreground);
+  font: 650 14px/1.4 var(--font-sans);
+  letter-spacing: -0.012em;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 160ms, background 160ms, color 160ms, box-shadow 180ms;
+}
+.solveplot-preview [data-preview-control="primary"] {
+  min-height: 50px;
+  border-color: color-mix(in srgb, var(--control-edge) 60%, var(--paper));
+  background: var(--foreground);
+  color: var(--paper);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--foreground) 65%, var(--paper));
+  font-size: 15px;
+  border-radius:var(--preview-pill-radius);
+}
+.solveplot-preview [data-preview-control="secondary"] { border-radius:var(--preview-pill-radius); }
+.solveplot-preview [data-preview-control="quiet"],
+.solveplot-preview [data-preview-control="danger"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.solveplot-preview [data-preview-control="danger"] {
+  color: var(--danger);
+}
+.solveplot-preview [data-preview-control="icon"] {
+  width: 40px;
+  min-height: 40px;
+  padding: 8px;
+  border-radius:12px;
+}
+.solveplot-preview [data-preview-control]:hover:not(:disabled) {
+  border-color: var(--selection-border);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--selection-accent) 9%, transparent);
+}
+.solveplot-preview [data-preview-control]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--selection-accent) 82%, #6e87ff);
+  outline-offset: 4px;
+}
+.solveplot-preview [data-preview-control]:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.solveplot-preview [data-preview-copy="body"] {
+  color: var(--foreground);
+  font: 500 16px/1.7 var(--font-sans);
+}
+.solveplot-preview [data-preview-copy="caption"] {
+  color: var(--muted);
+  font: 500 13px/1.6 var(--font-sans);
+}
+
+@media (max-width: 540px) {
+  .solveplot-preview .solveplot-shell .appearancePage .wsPageHeading h1 {
+    padding-left: 44px;
+  }
+  .solveplot-preview .solveplot-shell[data-palette]
+    :is(.primaryButton, .secondaryButton, .outlinedControl) {
+    --press-inline: 17px;
+  }
+  .solveplot-preview .solveplot-shell .appearanceChoiceText small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solveplot-preview [data-preview-control] {
+    transition: none;
+  }
+}
+@media (max-width:360px) {
+  .solveplot-preview .solveplot-shell[data-palette] .appearancePaletteGrid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}

@@ -14,6 +14,8 @@
     .choiceControl
   ) {
   --press-travel: 0px;
+  --press-duration: 170ms;
+  --press-inset: max(var(--press-padding, 8px), var(--press-depth, 3px));
   position: var(--press-position, relative);
   isolation: isolate;
   border: var(--press-border, 1px) solid transparent;
@@ -22,11 +24,17 @@
   box-shadow: none;
   transform: none;
   touch-action: manipulation;
-  padding-top: calc(var(--press-padding, 8px) + var(--press-travel));
-  padding-bottom: calc(var(--press-padding, 8px) - var(--press-travel));
+  /* Vertical padding is part of the press mechanism, not a layout override.
+     A local padding:0 on a grid/icon button used to leave its icon behind.
+     Keep the sum constant and the lower inset nonnegative, including small
+     controls, so text nodes and all children travel with the face. Components
+     can set --press-padding and padding-inline without breaking this contract. */
+  padding-block-start: calc(var(--press-inset) + var(--press-travel)) !important;
+  padding-block-end: calc(var(--press-inset) - var(--press-travel)) !important;
   transition:
-    padding 0.17s cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 0.15s;
+    padding-block-start var(--press-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding-block-end var(--press-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 150ms !important;
 }
 
 .solveplot-shell[data-palette]
@@ -105,7 +113,7 @@
   box-shadow: var(--press-ring, none);
   transform: translateY(var(--press-travel));
   transition:
-    transform 0.17s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform var(--press-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
     background 0.15s,
     border-color 0.15s;
 }
@@ -123,13 +131,9 @@
     .appearancePaletteChoice,
     .iconControl,
     .choiceControl
-  ):is(
-    [data-pressing],
-    :focus-visible:active,
-    :has(input:focus-visible:active)
-  ):not(:disabled):not([aria-disabled="true"]) {
+  )[data-pressing]:not(:disabled):not([aria-disabled="true"]) {
   --press-travel: var(--press-depth, 3px);
-  transition-duration: 65ms;
+  --press-duration: 65ms;
 }
 .solveplot-shell[data-palette]
   :is(
@@ -144,11 +148,7 @@
     .appearancePaletteChoice,
     .iconControl,
     .choiceControl
-  ):is(
-    [data-pressing],
-    :focus-visible:active,
-    :has(input:focus-visible:active)
-  ):not(:disabled):not([aria-disabled="true"])::after {
+  )[data-pressing]:not(:disabled):not([aria-disabled="true"])::after {
   transition-duration: 65ms;
 }
 
@@ -177,6 +177,18 @@
 .appearancePaletteChoice {
   --press-padding: 11px;
   --press-depth: 2px;
+}
+
+/* Selected markers positioned over a choice are outside its padding flow. */
+.solveplot-shell[data-palette] .appearanceTreatmentChoice > svg {
+  translate: 0 var(--press-travel);
+  transition: translate var(--press-duration) cubic-bezier(.2,.8,.2,1);
+}
+@media (max-width: 600px) {
+  .solveplot-shell[data-palette] .appearanceTypographyChoice > svg {
+    translate: 0 var(--press-travel);
+    transition: translate var(--press-duration) cubic-bezier(.2,.8,.2,1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -208,6 +220,6 @@
       .iconControl,
       .choiceControl
     )::after {
-    transition: none;
+    transition: none !important;
   }
 }

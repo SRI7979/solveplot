@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-type WorkspaceAccount = { email?: string; name?: string; avatarUrl?: string };
+type WorkspaceAccount = { email?: string; name?: string; avatarUrl?: string; authenticated: boolean };
 const AccountContext = createContext<{
   account: WorkspaceAccount | null;
   rememberAccount: (account: WorkspaceAccount) => void;
@@ -15,12 +15,12 @@ export default function WorkspaceAccountProvider({ children }: { children: React
   const pathname = usePathname();
   const rememberAccount = useCallback((next: WorkspaceAccount) => {
     setAccount((current) =>
-      current?.email === next.email && current?.name === next.name && current?.avatarUrl === next.avatarUrl
+      current?.email === next.email && current?.name === next.name && current?.avatarUrl === next.avatarUrl && current?.authenticated === next.authenticated
         ? current
         : next,
     );
   }, []);
-  if (account && !/^\/(solve|history|tricks|settings|profile)(\/|$)/.test(pathname)) {
+  if (account && !/^\/(solve|learn|history|tricks|settings|profile)(\/|$)/.test(pathname)) {
     setAccount(null);
   }
   return <AccountContext.Provider value={{ account, rememberAccount }}>{children}</AccountContext.Provider>;

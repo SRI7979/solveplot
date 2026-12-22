@@ -13,6 +13,7 @@ import "@/components/raised-buttons.css";
 import "@/components/app-controls.css";
 import RaisedButtonFeedback from "@/components/raised-buttons";
 import WorkspaceAccountProvider from "@/components/workspace-account-provider";
+import GuestAuthProvider from "@/components/guest-auth-provider";
 
 // Carry existing browser preferences into the renamed keys before the first paint.
 // The previous prefix is retained only for this migration.
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <RaisedButtonFeedback />
         <ThemeProvider>
           <AppearanceProvider>
-            <WorkspaceAccountProvider>{children}</WorkspaceAccountProvider>
+            <WorkspaceAccountProvider><GuestAuthProvider>{children}</GuestAuthProvider></WorkspaceAccountProvider>
           </AppearanceProvider>
         </ThemeProvider>
         <Analytics />

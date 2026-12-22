@@ -5,7 +5,7 @@ export const FAQ_GROUPS = [
     title: "Getting started",
     questions: [
       { id: "what-it-does", question: `What does ${BRAND.name} do?`, answer: `Upload or type an SAT Math question. ${BRAND.name} fills the Desmos calculator and explains what to enter, what to click, and where to find the answer.` },
-      { id: "account", question: "Do I need an account?", answer: "Yes. Sign in with Google or email to use the solver. Your solved questions are saved in History, and methods you save are available in Saved tricks." },
+      { id: "account", question: "Do I need an account?", answer: "You can explore the workspace, view the sample solution, and browse the lesson catalog without an account. Sign in with Google or email to solve a question, open a lesson, take a checkpoint, ask the AI Tutor, practice, or save a trick." },
       { id: "uploads", question: "What can I upload?", answer: "Upload a PNG, JPG, or WebP image up to 8 MB. Include the complete question, any diagrams or tables, and the answer choices. Use one question per image." },
       { id: "typed-questions", question: "Can I type or paste a question?", answer: "Yes. Select Type a problem in the solver and enter the full question, including any answer choices. Use ^ for powers, such as x^2. For an image, select Image and upload, drag in, or paste a screenshot." },
       { id: "mobile", question: "Can I use it on my phone?", answer: "Yes. Use the Steps and Calculator tabs to switch between the explanation and graph on smaller screens. You can choose an image from your phone or type a question." },

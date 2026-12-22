@@ -22,6 +22,7 @@ import { randomUUID } from "node:crypto";
 
 import { createMemorySolveCache } from "../src/lib/solve-cache";
 import { configuredReasoningEffort, createTrace, loadSolveContext, solveProblem, type SolveContext } from "../src/lib/solve-pipeline";
+import { createMemoryUsageStore, createMeter } from "../src/lib/spend";
 import type { ScorableCase } from "./benchmark/case-schema";
 import { loadCases, loadGoldCases } from "./benchmark/load-cases";
 import { recordRun } from "./benchmark/record";
@@ -38,6 +39,8 @@ function parseArgs() {
     group: flag("group", "all") as "all" | "representative" | "hard" | "gold",
     only: flag("cases", "").split(",").map((value) => value.trim()).filter(Boolean),
     compare: flag("compare", ""),
+    firstCandidateCap: Number(flag("first-candidate-cap", "0")),
+    captureSolution: args.includes("--capture-solution"),
     includePrivate: !args.includes("--no-private"),
   };
 }
@@ -62,15 +65,31 @@ async function pooled<T, R>(items: T[], concurrency: number, work: (item: T) => 
   return results;
 }
 
-async function runOnce(client: OpenAI, context: SolveContext, item: ScorableCase, runIndex: number): Promise<RunRecord> {
+async function runOnce(client: OpenAI, context: SolveContext, item: ScorableCase, runIndex: number, captureSolution: boolean): Promise<RunRecord> {
   const trace = createTrace();
-  const deps = { client, cache: createMemorySolveCache(), context, tier: { priorityUnavailable: false }, diagnosticId: randomUUID(), trace };
+  const store = createMemoryUsageStore();
+  const meter = createMeter({
+    store,
+    userId: null,
+    solveId: randomUUID(),
+    limits: { freeSolvesPerDay: 1000, dailySpendCeilingUsd: 100 },
+  });
+  const deps = { client, cache: createMemorySolveCache(), context, tier: { priorityUnavailable: false }, diagnosticId: randomUUID(), trace, meter };
   const started = performance.now();
+  const withBilling = (record: RunRecord): RunRecord => ({
+    ...record,
+    costUsd: Number(store.records.reduce((total, call) => total + call.costUsd, 0).toFixed(6)),
+    costEstimated: store.records.some((call) => call.estimated),
+    billing: store.records.map(({ call, serviceTier, status, costUsd, estimated }) => ({ call, serviceTier, status, costUsd, estimated })),
+  });
   try {
     const result = await solveProblem(deps, { kind: "text", problem: item.problem, choices: item.choices });
-    return recordRun(item, runIndex, { result, ms: Math.round(performance.now() - started) }, trace);
+    const record = recordRun(item, runIndex, { result, ms: Math.round(performance.now() - started) }, trace);
+    return withBilling(captureSolution && result.kind === "solved"
+      ? { ...record, capturedSolution: result.solution }
+      : record);
   } catch (error) {
-    return recordRun(item, runIndex, { error, ms: Math.round(performance.now() - started) }, trace);
+    return withBilling(recordRun(item, runIndex, { error, ms: Math.round(performance.now() - started) }, trace));
   }
 }
 
@@ -82,18 +101,34 @@ async function main() {
   if (!cases.length) throw new Error("No cases matched.");
   const context = await loadSolveContext();
   const client = new OpenAI({ apiKey: await apiKey(), timeout: 170_000, maxRetries: 0 });
+  if (options.firstCandidateCap && (!Number.isInteger(options.firstCandidateCap) || options.firstCandidateCap < 8_000)) {
+    throw new Error("--first-candidate-cap must be an integer of at least 8000.");
+  }
+  // Benchmark-only transport override. Keep prompts, model effort, explanation
+  // cap, and production defaults identical; change only the first candidate cap.
+  const benchmarkClient = options.firstCandidateCap ? {
+    responses: {
+      create(body: OpenAI.Responses.ResponseCreateParamsNonStreaming, requestOptions?: OpenAI.RequestOptions) {
+        const candidate = body.text?.format && "name" in body.text.format && body.text.format.name === "solveplot_candidates";
+        return client.responses.create(candidate && body.max_output_tokens === 8_000
+          ? { ...body, max_output_tokens: options.firstCandidateCap }
+          : body, requestOptions);
+      },
+    },
+  } as unknown as OpenAI : client;
   const configuration = {
     model: context.model,
     reasoningEffort: configuredReasoningEffort(),
     serviceTier: process.env.OPENAI_SERVICE_TIER?.trim() || "priority",
     promptConfigVersion: context.version,
+    ...(options.firstCandidateCap ? { firstCandidateCap: options.firstCandidateCap } : {}),
   };
   console.log(`Benchmark ${options.label}: ${cases.length} cases × ${options.runs} runs, concurrency ${options.concurrency}, ${JSON.stringify(configuration)}`);
 
   const jobs = cases.flatMap((item) => Array.from({ length: options.runs }, (_, runIndex) => ({ item, runIndex })));
   let done = 0;
   const records = await pooled(jobs, options.concurrency, async ({ item, runIndex }) => {
-    const record = await runOnce(client, context, item, runIndex);
+    const record = await runOnce(benchmarkClient, context, item, runIndex, options.captureSolution);
     done += 1;
     const status = record.infraFailure
       ? `INFRA ${record.infraFailure}`

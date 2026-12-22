@@ -1,5 +1,7 @@
 # Latency: where a solve's time goes
 
+The newer [October 25 solver-latency study](solver-latency-2026-10-25.md) compares GPT-5-mini Low and High reasoning with current prompts, measured costs, and the tested optimization. The earlier measurements below are retained as historical context.
+
 ## Reliability update — October 15, 2026
 
 The rational-table validator now accepts complete plain, Markdown and numeric

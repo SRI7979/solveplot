@@ -23,7 +23,7 @@ const legacyResultSchema = z.object({
   row: z.number().int().min(1).max(MAX_EXPRESSIONS),
   value: z.number().nullable(),
   listIndex: z.number().int().min(1).max(64).nullable(),
-  answerFrom: z.enum(["value", "choice_position", "reasoning"]),
+  answerFrom: z.enum(["value", "choice_position", "choice_index", "reasoning"]),
   choiceLabel: z.string().max(4).nullable(),
   detail: z.string().min(1).max(200),
 }).strict();

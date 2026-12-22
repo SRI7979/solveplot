@@ -27,6 +27,10 @@ import { CalculatorVerificationProvider } from "@/components/calculator-verifica
 import DesmosCalculator from "@/components/desmos-calculator";
 import MathText from "@/components/math-text";
 import { createWorkspaceDraftStore } from "@/lib/workspace-draft";
+import { discardSolverInput, preserveSolverInput, restoreSolverInput } from "@/lib/guest-solver-draft";
+import { useGuestAuth } from "@/components/guest-auth-provider";
+import { LANDING_SOLUTION } from "@/components/landing/landing-solver-demo";
+import { GuestSamplePracticeActions, GuestSampleSaveButton, useGuestSampleTutor } from "@/components/guest-sample-controls";
 import { MAX_PROBLEM_TEXT_LENGTH } from "@/lib/text-problem";
 import { useSolverSplit } from "@/components/use-solver-split";
 import { preflight } from "@/components/preflight-gate";
@@ -160,6 +164,8 @@ export default function SolverWorkspace({
   userId?: string;
   startFresh?: boolean;
 }) {
+  const { requireSignIn, requestSignIn, registerBeforeSignIn } = useGuestAuth();
+  const guestSampleTutor = useGuestSampleTutor();
   const [initial] = useState(() => {
     if (!userId) return null;
     if (startFresh) {
@@ -181,6 +187,7 @@ export default function SolverWorkspace({
   const [solution, setSolution] = useState<Solution | null>(
     initial?.solution ?? null,
   );
+  const isGuestSample = !userId && solution === LANDING_SOLUTION;
   const [methods, setMethods] = useState<MethodSummary[]>(
     initial?.methods ?? NO_METHODS,
   );
@@ -250,6 +257,8 @@ export default function SolverWorkspace({
   const explained = useRef(new Map<string, Solution>(initial?.explanations));
   // Where this solve's time goes, as the student experiences it (no UI).
   const timer = useRef<SolveTimer | null>(null);
+  const inputVersion = useRef(0);
+  const restoration = useRef<ReturnType<typeof restoreSolverInput> | null>(null);
   const busy = loading || sampleLoading;
   const [originalOpen, setOriginalOpen] = useState(false);
   const { containerRef, split, isDragging, separatorProps } = useSolverSplit();
@@ -337,6 +346,43 @@ export default function SolverWorkspace({
     setHistoryWarning(null);
   }, []);
 
+  // Only a pending sign-in in this tab can hand input to the authenticated
+  // workspace. The promise is shared across Strict Mode's effect replay.
+  useEffect(() => {
+    if (!userId) return;
+    if (startFresh) {
+      void discardSolverInput().catch(() => {});
+      return;
+    }
+    const version = inputVersion.current;
+    let cancelled = false;
+    restoration.current ??= restoreSolverInput(userId);
+    void restoration.current.then((draft) => {
+      if (!draft || cancelled || inputVersion.current !== version) return;
+      resetResult();
+      setProblemText(draft.problemText);
+      setInputMode(draft.inputMode);
+      setImage(draft.image ? {
+        file: new File([draft.image.blob], draft.image.name, { type: draft.image.blob.type }),
+        url: URL.createObjectURL(draft.image.blob),
+      } : null);
+      setRevision(value => value + 1);
+    }).catch(() => {
+      if (!cancelled) setError("Your saved input couldn’t be restored. Paste your question or choose the image again.");
+    });
+    return () => { cancelled = true; };
+  }, [userId, startFresh, resetResult]);
+
+  const preserveInputForSignIn = useCallback(async () => {
+    if (!hasInput) return;
+    await preserveSolverInput({
+      inputMode,
+      problemText,
+      image: image ? { blob: image.file, name: image.file.name } : null,
+    }, userId ?? null);
+  }, [hasInput, image, inputMode, problemText, userId]);
+  useEffect(() => registerBeforeSignIn(preserveInputForSignIn), [registerBeforeSignIn, preserveInputForSignIn]);
+
   const selectFile = useCallback(
     (file: File) => {
       if (!ACCEPTED_IMAGE_TYPES.some((type) => type === file.type)) {
@@ -347,6 +393,7 @@ export default function SolverWorkspace({
         setError("Choose a screenshot smaller than 8 MB that is not empty.");
         return;
       }
+      inputVersion.current += 1;
       setImage({ file, url: URL.createObjectURL(file) });
       setInputMode("image");
       setOriginalOpen(false);
@@ -391,6 +438,18 @@ export default function SolverWorkspace({
   }, [busy, selectFile]);
 
   async function loadSample() {
+    if (!userId) {
+      inputVersion.current += 1;
+      resetResult();
+      setImage(null);
+      setInputMode("text");
+      setProblemText(LANDING_SOLUTION.question);
+      setSolution(LANDING_SOLUTION);
+      setError(null);
+      setMobilePanel("solution");
+      setRevision(value => value + 1);
+      return;
+    }
     setSampleLoading(true);
     setError(null);
     try {
@@ -442,6 +501,7 @@ export default function SolverWorkspace({
    * turns the explanation panel into a retry; it is never swallowed.
    */
   async function fetchExplanation(methodId: string) {
+    if (requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
     const key = current.current.cacheKey;
     if (!key) return;
     switchRequest.current?.abort();
@@ -456,6 +516,7 @@ export default function SolverWorkspace({
         body: JSON.stringify({ cacheKey: key, methodId }),
         signal: controller.signal,
       });
+      if (response.status === 401) requestSignIn("solve", "/solve", preserveInputForSignIn);
       if (response.ok && response.body) {
         const events: unknown[] = [];
         for await (const event of readNdjsonEvents(decodeBody(response.body))) {
@@ -486,6 +547,7 @@ export default function SolverWorkspace({
     key: string,
     reports: ReportedVerdict[],
   ): Promise<PreflightReply | null> {
+    if (!userId) return null;
     try {
       const response = await fetch("/api/solve/preflight", {
         method: "POST",
@@ -493,6 +555,7 @@ export default function SolverWorkspace({
         body: JSON.stringify({ cacheKey: key, verdicts: reports }),
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 401) requestSignIn("solve", "/solve", preserveInputForSignIn);
       if (response.status === 422)
         return {
           status: "failed",
@@ -690,6 +753,9 @@ export default function SolverWorkspace({
 
   async function solve() {
     if (!hasInput || busy || request.current || cooldownSeconds > 0) return;
+    if (requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
+    inputVersion.current += 1;
+    void discardSolverInput().catch(() => {});
     const controller = new AbortController();
     request.current = controller;
     let timedOut = false;
@@ -727,7 +793,10 @@ export default function SolverWorkspace({
       timer.current?.serverTiming(response.headers.get("server-timing"));
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        if (response.status === 401) setNeedsSignIn(true);
+        if (response.status === 401) {
+          setNeedsSignIn(true);
+          requestSignIn("solve", "/solve", preserveInputForSignIn);
+        }
         // Waiting a few seconds does not help either limit, so no countdown;
         // history and already-solved problems stay available.
         if (
@@ -827,6 +896,8 @@ export default function SolverWorkspace({
   }
 
   const clearImage = useCallback(() => {
+    inputVersion.current += 1;
+    void discardSolverInput().catch(() => {});
     setImage(null);
     setProblemText("");
     resetResult();
@@ -1063,6 +1134,7 @@ export default function SolverWorkspace({
                         aria-pressed={inputMode === "image"}
                         disabled={busy}
                         onClick={() => {
+                          inputVersion.current += 1;
                           setInputMode("image");
                           resetResult();
                           setError(null);
@@ -1076,6 +1148,7 @@ export default function SolverWorkspace({
                         aria-pressed={inputMode === "text"}
                         disabled={busy}
                         onClick={() => {
+                          inputVersion.current += 1;
                           setInputMode("text");
                           resetResult();
                           setError(null);
@@ -1102,6 +1175,7 @@ export default function SolverWorkspace({
                             "Example: y = x^2 − 4x + 1 and y = 2x + 8.\n\nWhat is the positive x-coordinate where the graphs intersect?"
                           }
                           onChange={(event) => {
+                            inputVersion.current += 1;
                             setProblemText(event.target.value);
                             if (methods.length || awaitingCalculator)
                               resetResult();
@@ -1112,7 +1186,6 @@ export default function SolverWorkspace({
                               (event.metaKey || event.ctrlKey) &&
                               event.key === "Enter" &&
                               !busy &&
-                              !needsSignIn &&
                               cooldownSeconds === 0
                             ) {
                               event.preventDefault();
@@ -1208,8 +1281,7 @@ export default function SolverWorkspace({
                         disabled={
                           !hasInput ||
                           busy ||
-                          cooldownSeconds > 0 ||
-                          needsSignIn
+                          cooldownSeconds > 0
                         }
                         onClick={
                           awaitingCalculator ? retryCalculatorCheck : solve
@@ -1278,9 +1350,9 @@ export default function SolverWorkspace({
                     {needsSignIn && (
                       <>
                         {" "}
-                        <Link href="/login?next=%2Fsolve">
+                        <button type="button" className="textControl" onClick={() => requestSignIn("solve", "/solve", preserveInputForSignIn)}>
                           Sign in to continue
-                        </Link>
+                        </button>
                       </>
                     )}
                   </div>
@@ -1310,6 +1382,9 @@ export default function SolverWorkspace({
                       <>
                         <SolutionExplanation
                           solution={solution}
+                          tutorController={isGuestSample ? guestSampleTutor : undefined}
+                          saveControl={isGuestSample ? <GuestSampleSaveButton /> : undefined}
+                          practiceControl={isGuestSample ? <GuestSamplePracticeActions /> : undefined}
                           techniqueSelector={
                             listed.length > 0 && selectedMethodId ? (
                               <TechniqueSelector
