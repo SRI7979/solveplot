@@ -3,6 +3,7 @@ import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import styles from "./updates.module.css";
 
 const screenshots = {
+  tutor: { file: "tutor-20261222", width: 888, height: 763, alt: "SolvePlot Tutor explaining how to solve a linear equation in Desmos", caption: "A sample conversation with suggested follow-up questions." },
   headers: { file: "headers-20261222", width: 1156, height: 213, alt: "Vocabulary header with light text over deep blue and violet clouds", caption: "The Vocabulary header in dark mode." },
   navigator: { file: "navigator-20261222", width: 460, height: 349, alt: "Question navigator with a color key and numbered tiles", caption: "Use the color key to spot questions to revisit. This example shows sample progress." },
   "practice-tests": {

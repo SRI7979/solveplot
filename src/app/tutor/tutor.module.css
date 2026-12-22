@@ -1,51 +1,64 @@
 .shell.shell {
   display: grid;
-  grid-template-columns: clamp(216px, 20cqw, 250px) minmax(0, 1fr);
-  margin: 0;
-  max-width: none;
-  width: 100%;
+  grid-template-rows: auto minmax(0,1fr);
   height: 100%;
-  min-height: 440px;
-  position: relative;
-}
-.history {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
   min-height: 0;
-  overflow: auto;
-  padding: 22px 15px;
-  border-right: 1px solid var(--border);
-  background: color-mix(in srgb, var(--foreground) 1.8%, var(--paper));
 }
-.history button,
-.mobile button {
+.bar, .tools, .symbols, .bar button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: none;
+  gap: 8px;
+}
+.bar {
+  position: relative;
+  z-index: 3;
+  padding: 18px clamp(16px,3cqw,40px);
+}
+.bar strong {
+  margin-right: auto;
+  font: 600 18px var(--display);
+  letter-spacing: -.035em;
+}
+.bar button, .symbols button {
+  background: transparent;
   border: 0;
-  color: inherit;
-  font-weight: 500;
-  font-size: 14px;
-  gap: 7px;
-  padding: 9px;
-  border-radius: 10px;
-  min-width: 0;
-}
-.history .newChat {
-  background: var(--foreground);
-  color: var(--paper);
   border-radius: 999px;
+  color: var(--muted);
   font-size: 14px;
-  font-weight: 550;
-  min-height: 38px;
-  margin-bottom: 18px;
-  flex: none;
+  font-weight: 500;
+  padding: 9px 13px;
+  justify-content: center;
 }
-.history .newChat:enabled:hover {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 10%, transparent);
+.bar > button {
+  border: 1px solid var(--border);
+  color: var(--foreground);
 }
+.bar button:hover, .bar button[aria-expanded=true], .symbols button:hover {
+  background: var(--wash);
+  color: var(--foreground);
+}
+.history:not([hidden]) { display:flex; }
+.history {
+  position: absolute;
+  top: calc(100% - 10px);
+  right: clamp(16px,3cqw,40px);
+  width: min(340px, calc(100% - 32px));
+  max-height: min(60dvh,490px);
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  background: color-mix(in srgb,var(--surface) 94%, transparent);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 48px #0002;
+  border-radius: 20px;
+}
+.history button { padding: 9px; min-width:0; border-radius: 10px; }
+.history .thread { flex-shrink: 0; }
 .history h2 {
   color: var(--muted);
   font:
@@ -92,7 +105,7 @@
 .thread:hover {
   background: var(--wash);
 }
-.thread .remove,
+.history .thread .remove,
 .trash:hover svg {
   color: var(--danger);
 }
@@ -100,9 +113,6 @@
   .thread:not(:hover, :focus-within) .trash {
     opacity: 0;
   }
-}
-.mobile {
-  display: none;
 }
 .chat {
   display: grid;
@@ -121,10 +131,11 @@
 .conversation,
 .welcome,
 .bottom {
-  width: min(92%, 690px);
+  width: min(94%,760px);
   margin-inline: auto;
   padding: 0 6px;
 }
+
 .welcome {
   width: min(92%, 545px);
   position: relative;
@@ -146,7 +157,7 @@
   display: block;
   margin: 0 auto 15px;
 }
-.welcome h1 {
+.shell .welcome h1 {
   font-size: clamp(24px, 3cqw, 34px);
   color: var(--foreground);
   letter-spacing: -0.04em;
@@ -157,54 +168,48 @@
 .editor {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-2xl);
-  padding: 15px 14px 12px 20px;
-  transition:
-    box-shadow 0.16s,
-    border-color 0.16s;
+  border-radius: 26px;
+  padding: 18px 14px 12px;
+  box-shadow: 0 5px 18px #0000000a, 0 1px 3px #00000008;
+  transition: border-color .2s, box-shadow .2s;
 }
-.editor:is(:focus-within, :hover, :has(textarea:not(:placeholder-shown))) {
-  border-color: color-mix(in srgb, var(--blue) 53%, var(--border));
-  box-shadow:
-    0 0 0 2px #8ed9ff0d,
-    0 0 15px #8ed9ff16;
+.editor:focus-within {
+  border-color: color-mix(in srgb,var(--accent-text) 55%,var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent-text) 8%,transparent);
 }
-.shell .editor textarea,
-.shell .editor textarea:is(:hover, :focus, :focus-visible) {
-  width: 100%;
-  display: block;
-  resize: none;
-  border: 0;
-  background: none;
-  font-size: 16px;
-  line-height: 1.55;
-  box-shadow: none;
-  outline: none;
-  padding: 0 0 6px;
-}
-.editor textarea::placeholder {
-  color: var(--muted);
-}
-.editor span,
-.hint h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.editor span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.editor span svg,
-.hint svg {
-  color: var(--blue);
-}
-.shell .editor button {
-  border-radius: 100%;
-  padding: 0;
-  width: 41px;
+.shell .editor textarea, .shell .editor textarea:is(:hover,:focus,:focus-visible) {
+  display:block;
+  field-sizing: content;
+  width:100%;
+  min-height: 32px;
+  max-height: min(26dvh,220px);
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  outline:none;
+  color:inherit;
+  resize:none;
+  font:inherit;
+  font-size:16px;
+  padding: 0 8px 6px;
 }
 
+.editor textarea::placeholder { color:var(--muted); }
+.tools { justify-content:space-between; margin-top: 8px; }
+.symbols { gap: 3px; }
+.symbols button { font: 500 18px var(--display); width: 34px; height:34px; padding:0; border-radius: 10px; }
+.shell .editor .send {
+  display:grid;
+  place-items:center;
+  height:40px;
+  width:40px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:var(--foreground);
+  color:var(--paper);
+}
+.send:disabled { opacity:.4; }
 .examples {
   margin: 28px auto 0;
   max-width: 428px;
@@ -275,33 +280,7 @@
   font-size: 16px;
   line-height: 1.7;
 }
-.user {
-  background: var(--surface);
-  padding: 12px 18px;
-  border-radius: 22px;
-  justify-self: end;
-  max-width: 85%;
-}
-.hint {
-  padding-block: 10px;
-}
-.hint h3 {
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
-.hint p,
-.source p {
-  margin-top: 12px;
-}
-.hint details,
-.source {
-  margin-top: 20px;
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-}
-.source {
-  margin-top: 0;
-}
+.source p { margin-top: 12px; }
 .conversation summary {
   list-style: none;
   display: flex;
@@ -320,64 +299,22 @@
   font-size: 14px;
 }
 
-@container study (max-width:800px) {
-  .shell.shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .history {
-    display: none;
-    border: 0;
-    position: absolute;
-    inset: 49px 0 0 0;
-    z-index: 2;
-  }
-  .history[data-open="true"] {
-    display: flex;
-  }
-  .mobile {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-    height: 49px;
-    padding: 0 12px;
-  }
-  .mobile strong {
-    font-weight: 550;
-  }
-  .chat {
-    padding-block: 0 10px;
-  }
-  .bottom,
-  .conversation,
-  .welcome {
-    width: 94%;
-  }
-  .examples button {
-    font-size: 14px;
-    gap: 10px;
-    padding: 10px 3px;
-  }
-  .welcome .brand {
-    width: 67px;
-    margin-bottom: 17px;
-  }
-  .examples {
-    margin-top: 16px;
-  }
-  .editor {
-    padding: 12px 12px 8px 16px;
-  }
-  .bottom p {
-    font-size: 11px;
-  }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  .user, .hint, .conversation details[open] > p { animation: turnIn 190ms ease-out; }
-  .conversation summary svg { transition: transform 180ms ease-out; }
-  .examples button > svg:last-child { transition: translate 160ms ease-out; }
-  .examples button:hover > svg:last-child { translate: 3px 0; }
+@container study (max-width: 620px) {
+  .bar { padding: 10px 14px; gap:4px; }
+  .bar > button span, .bar button[aria-controls] span { display:none; }
+  .bar > button, .bar button[aria-controls] { padding:10px; }
+  .welcome { padding-block: 12px; }
+  .welcome .brand { width: 62px; margin-bottom: 12px; }
+  .examples { margin-top: 16px; }
+  .examples button { padding: 9px 6px; gap: 10px; font-size:14px; }
+  .editor { padding:14px 10px 10px; border-radius:22px; }
+  .symbols { gap:0; }
+  .symbols button { width:min(9cqw,34px); }
+  .bottom p { font-size:11px; }
 }
-@keyframes turnIn { from { opacity:.45; translate:0 4px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .history:not([hidden]),.welcome {animation: turnIn 200ms ease-out;}
+  .conversation summary svg {transition:transform .18s;}
+}
+@keyframes turnIn {from {opacity:0;translate:0 5px;}}

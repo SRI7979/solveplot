@@ -144,17 +144,9 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
                   </div>}
                 </>}
               </div>
-              <div className={styles.responseActions}>
-                <CopyButton text={[shown.answer.title, shown.answer.meaning, shown.answer.whyHere, shown.answer.example?.description, ...(shown.answer.example?.rows ?? [])].filter(Boolean).join("\n\n")} />
-                {!past && <button type="button" className={styles.iconButton} aria-label="Regenerate response" title="Regenerate response"
-                  onClick={() => { remember(); tutor.submit(shown.ask.question ?? ""); }}><RotateCcw size={18} /></button>}
-                <span className={styles.complete} role="status"><Check size={14} aria-hidden="true" />Response complete</span>
-              </div>
-              <div className={styles.followUps} aria-label="Suggested questions">
-                {FOLLOW_UPS.map(suggestion => <button type="button" key={suggestion} onClick={() => suggest(suggestion)}>
-                  <span>{suggestion}</span><CornerUpLeft size={19} aria-hidden="true" />
-                </button>)}
-              </div>
+              <ResponseActions text={[shown.answer.title, shown.answer.meaning, shown.answer.whyHere, shown.answer.example?.description, ...(shown.answer.example?.rows ?? [])].filter(Boolean).join("\n\n")}
+                onRetry={past ? undefined : () => { remember(); tutor.submit(shown.ask.question ?? ""); }}
+                onSuggest={suggest} />
               {!past && footer && <div className={styles.practice}>{footer}</div>}
             </>}
           </>}
@@ -178,4 +170,24 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
       </div>
     </form>
   </div>;
+}
+
+export function ResponseActions({ text, onRetry, onSuggest, suggestions = FOLLOW_UPS }: {
+  text: string;
+  onRetry?: () => void;
+  onSuggest?: (question: string) => void;
+  suggestions?: string[];
+}) {
+  return <>
+    <div className={styles.responseActions}>
+      <CopyButton text={text} />
+      {onRetry && <button type="button" className={styles.iconButton} aria-label="Regenerate response" title="Regenerate response"
+        onClick={onRetry}><RotateCcw size={18} /></button>}
+    </div>
+    {onSuggest && <div className={styles.followUps} aria-label="Suggested questions">
+      {suggestions.map(suggestion => <button type="button" key={suggestion} onClick={() => onSuggest(suggestion)}>
+        <span>{suggestion}</span><CornerUpLeft size={19} aria-hidden="true" />
+      </button>)}
+    </div>}
+  </>;
 }

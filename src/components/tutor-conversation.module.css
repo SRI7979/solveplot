@@ -73,8 +73,6 @@
 .conversation .iconButton { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--chat-muted); }
 .copyControl { position: relative; display: inline-flex; }
 .copyError { position: absolute; z-index: 2; bottom: 100%; left: 0; width: 190px; padding: 8px; font-size: 12px; border: 1px solid var(--chat-line); background: var(--chat-bg); border-radius: 8px; }
-.complete { display: inline-flex; gap: 5px; align-items: center; margin-left: auto; color: var(--chat-muted); font-size: 11px; line-height: 1.5; }
-.complete svg { color: var(--chat-blue); }
 .followUps { display:grid; margin-top:16px; }
 .conversation .followUps button { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 6px; min-height:42px; color:var(--chat-muted); border:0; border-top:1px solid var(--chat-line); background:transparent; font-size:13px; line-height:1.45; text-align:left; }
 .followUps svg { color: var(--chat-muted); }

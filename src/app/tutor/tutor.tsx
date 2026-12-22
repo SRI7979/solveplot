@@ -13,9 +13,8 @@ import {
   Percent,
   PenLine,
   BookOpen,
-  Lightbulb,
-  Plus,
-  ChevronRight,
+  ChevronRight, SquarePen,
+
   History,
   Trash2,
   MessageCircle,
@@ -25,43 +24,42 @@ import { englishQuestions } from "@/content/english";
 import { vocabulary } from "@/content/vocabulary";
 import { GuestSignInButton, useGuestAuth } from "@/components/guest-auth-provider";
 import s from "@/components/study/study.module.css";
+import { ResponseActions } from "@/components/tutor-conversation";
+import { SolvePlotTutorIcon } from "@/components/product-icons";
+import MathText from "@/components/math-text";
+import chatStyles from "@/components/tutor-conversation.module.css";
 import t from "./tutor.module.css";
 
-type Turn = { question: string; title: string; hint: string; explanation: string };
+type Turn = { question: string; title: string; answer?: string; explanation: string };
 type Chat = { id: string; english?: string; turns: Turn[] };
 const examples: Turn[] = [
   {
     question: "How do I solve 3x + 8 = 29 in Desmos?",
     title: "Find the intersection",
-    hint: "Graph each side as its own line. Which coordinate represents the unknown in the equation?",
     explanation:
       "Enter y = 3x + 8 and y = 29 on separate lines. Select their crossing at (7, 29). The x-coordinate is 7, and 3 × 7 + 8 = 29.",
   },
   {
     question: "Can a comma join two complete sentences?",
     title: "Sentence boundaries",
-    hint: "See if each side can stand alone. Look for a coordinating conjunction after the comma.",
     explanation:
       "A comma by itself creates a comma splice. Use a period, a semicolon or a comma plus a coordinating conjunction. For example, “Rain fell, but the game continued.”",
   },
   {
     question: "How do I find a 15% discount on $80?",
     title: "Percent change",
-    hint: "The price after a discount is a fraction of the original. What percent do you keep after subtracting 15%?",
     explanation:
       "The discount is 0.15 × 80 = $12. Subtract $12 from $80 to get $68. In Desmos, enter 80(1−0.15) to calculate the sale price directly.",
   },
   {
     question: "How do I choose between however and therefore?",
     title: "Transitions",
-    hint: "Read both sentences without the transition. Is the second idea unexpected or does it follow from the first?",
     explanation:
       "Use however for a contrast, as in “The road was icy. However, we arrived on time.” Use therefore for a result, as in “The road was icy. Therefore, we drove slowly.”",
   },
   {
     question: "How can I check the slope of a line?",
     title: "Read the change in y",
-    hint: "Pick two points on the line. How far do you move up or down for each step to the right?",
     explanation:
       "Subtract the first y value from the second and divide by the change in x in the same order. From (2, 3) to (5, 9), the slope is (9 − 3) ÷ (5 − 2) = 2.",
   },
@@ -77,8 +75,7 @@ function lookup(question: string) {
     return {
       question,
       title: "Words in context",
-      hint: "Use the clues in this sentence. " + word[3],
-      explanation: word[0] + " (" + word[1] + ") means " + word[2] + ".",
+      explanation: word[0] + " (" + word[1] + ") means " + word[2] + ".\n\n" + word[3],
     };
   }
 }
@@ -95,6 +92,26 @@ export default function StudyTutor({
   const [active, setActive] = useState("");
   const [english, setEnglish] = useState(initialId);
   const [historyOpen, showHistory] = useState(false);
+  const historyPanel = useRef<HTMLDivElement>(null);
+  const historyToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!historyOpen) return;
+    function outside(event: PointerEvent) {
+      if (!historyPanel.current?.contains(event.target as Node)) showHistory(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        showHistory(false);
+        historyToggle.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [historyOpen]);
   const [removing, remove] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const reading = englishQuestions.find((q) => q.id === english);
@@ -104,7 +121,6 @@ export default function StudyTutor({
           {
             question: reading.prompt,
             title: reading.title,
-            hint: reading.hint,
             explanation: "Answer " + "ABCD"[reading.correct] + ". " + reading.explanation,
           },
         ]
@@ -114,10 +130,12 @@ export default function StudyTutor({
   const { requestSignIn } = useGuestAuth();
   const tutorPath = reading ? "/tutor?english=" + reading.id : "/tutor";
   const [error, report] = useState("");
-  const [busy, wait] = useState(false);
-  function append(answer: Turn) {
+  const [pending, setPending] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const busy = Boolean(pending);
+  function append(answer: Turn, replace = false) {
     const id = active || crypto.randomUUID();
-    const next = [...turns, answer];
+    const next = [...(replace ? turns.slice(0, -1) : turns), answer];
     setActive(id);
     setTurns(next);
     save((chats) => [{ id, english, turns: next }, ...chats.filter((c) => c.id !== id)].slice(0, 30));
@@ -132,19 +150,22 @@ export default function StudyTutor({
     report("");
     edit("");
     if (initialId) window.history.replaceState(null, "", "/tutor");
-    input.current?.focus();
+    requestAnimationFrame(() => input.current?.focus());
   }
   const log = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = turns.length || busy || error ? log.current.scrollHeight : 0;
-  }, [turns, busy, error]);
-  async function send(question: string) {
+    if (log.current) log.current.scrollTop = active || busy || error ? log.current.scrollHeight : 0;
+  }, [turns, active, busy, error]);
+  useEffect(() => {
+    if (input.current && !busy && turns.length && active && window.matchMedia("(pointer: fine)").matches) input.current.focus({ preventScroll: true });
+  }, [busy, turns.length, active]);
+  async function send(question: string, retry = false) {
     question = question.trim();
     if (!question || busy) return;
     report("");
-    const ready = lookup(question);
+    const ready = !retry && lookup(question);
     if (ready) {
       append(ready);
       edit("");
@@ -156,7 +177,8 @@ export default function StudyTutor({
     }
     const controller = new AbortController();
     request.current = controller;
-    wait(true);
+    setPending(question);
+    setRetrying(retry);
     try {
       const context = reading
         ? [
@@ -168,7 +190,7 @@ export default function StudyTutor({
         : "";
       const previous = [
         context,
-        ...turns.slice(-2).map((turn) => [turn.question, turn.hint, turn.explanation].join("\n")),
+        ...(retry ? turns.slice(0, -1) : turns).slice(-2).map((turn) => [turn.question, turn.answer, turn.explanation].join("\n")),
       ]
         .join("\n")
         .slice(0, 4000);
@@ -184,16 +206,17 @@ export default function StudyTutor({
       }
       const answer = await response.json();
       if (!response.ok) {
-        report(answer.error || "Could not get a hint. Please try again.");
+        report(answer.error || "Could not get an answer. Please try again.");
         return;
       }
       if (!controller.signal.aborted)
-        append({ question, title: answer.title, hint: answer.meaning, explanation: answer.whyHere });
-      edit("");
+        append({ question, title: answer.title, answer: answer.meaning, explanation: answer.whyHere }, retry);
+      if (!retry) edit("");
     } catch {
       if (!controller.signal.aborted) report("The tutor couldn’t connect. Try again in a moment.");
     } finally {
-      wait(false);
+      setPending("");
+      setRetrying(false);
     }
   }
 
@@ -205,6 +228,16 @@ export default function StudyTutor({
     [BookOpen, "Compare", "however and therefore"],
     [ChartNoAxesCombined, "Check", "the slope of a line"],
   ] as const;
+  function insert(symbol: string) {
+    const field = input.current;
+    if (!field) return;
+    const start = field.selectionStart;
+    const next = draft.slice(0, start) + symbol + draft.slice(field.selectionEnd);
+    if (next.length > field.maxLength) return;
+    edit(next);
+    field.focus();
+    requestAnimationFrame(() => field.setSelectionRange(start + symbol.length, start + symbol.length));
+  }
   const composer = (
     <form
       className={t.editor}
@@ -216,11 +249,11 @@ export default function StudyTutor({
       <textarea
         aria-label="Ask SolvePlot Tutor"
         ref={input}
-        rows={2}
-        disabled={busy}
-        placeholder={empty ? "Ask a question…" : "Ask a follow-up…"}
+        rows={1}
+        readOnly={busy}
+        placeholder={busy ? "Answering…" : empty ? "Ask about math, reading, or writing…" : "Ask a follow-up…"}
         maxLength={2000}
-        value={draft}
+        value={busy && !retrying ? "" : draft}
         onChange={(event) => edit(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -229,13 +262,15 @@ export default function StudyTutor({
           }
         }}
       />
-      <div className={s.spread}>
-        <span>
-          <Lightbulb size={16} /> Hint first
-        </span>
+      <div className={t.tools}>
+        <div className={t.symbols} role="group" aria-label="Insert math symbols">
+          {["²", "√", "π", "÷", "≤", "≥"].map(symbol => (
+            <button key={symbol} type="button" disabled={busy} onClick={() => insert(symbol)} aria-label={"Insert " + symbol}>{symbol}</button>
+          ))}
+        </div>
         <button
           type="submit"
-          className={s.action}
+          className={t.send}
           data-tutor-send=""
           disabled={!draft.trim() || busy}
           aria-label="Send question"
@@ -245,82 +280,65 @@ export default function StudyTutor({
       </div>
     </form>
   );
-  const feedback = (
-    <>
-      {busy && (
-        <p className={s.muted} role="status">
-          Finding a helpful first step…
-        </p>
-      )}
-      {error && (
-        <div className={s.row} role="alert">
-          <p>{error}</p>
-
-        </div>
-      )}
-    </>
-  );
+  const feedback = error && <p role="alert">{error}</p>;
   return (
     <div className={s.page + " " + t.shell}>
-      <div className={t.mobile}>
-        <button onClick={() => showHistory(!historyOpen)} aria-expanded={historyOpen}>
-          <History size={18} />
-          Chats
-        </button>
+      <header className={t.bar}>
         <strong>SolvePlot Tutor</strong>
+        <div ref={historyPanel}>
+          <button ref={historyToggle} onClick={() => { remove(""); showHistory(!historyOpen); }} aria-label="Chat history" aria-controls="tutor-history" aria-expanded={historyOpen}>
+            <History size={18} /><span>History</span>
+          </button>
+          <aside className={t.history} aria-label="Chat history" id="tutor-history" hidden={!historyOpen}>
+            <h2>Recent chats</h2>
+            {recent.length === 0 && <p>No conversations yet</p>}
+            {recent.map((chat) => (
+              <div key={chat.id} className={t.thread} data-active={active === chat.id}>
+                {removing === chat.id ? (
+                  <>
+                    <button
+                      className={t.remove}
+                      disabled={busy}
+                      onClick={() => {
+                        save((all) => all.filter((c) => c.id !== chat.id));
+                        remove("");
+                        if (active === chat.id) openChat();
+                      }}
+                    >
+                      Delete chat
+                    </button>
+                    <button aria-label="Cancel" onClick={() => remove("")}>
+                      <X size={15} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button disabled={busy} title={chat.turns[0].question} onClick={() => openChat(chat)}>
+                      <MessageCircle size={15} />
+                      <span>{chat.turns[0].question}</span>
+                    </button>
+                    <button
+                      className={t.trash}
+                      disabled={busy}
+                      aria-label={"Delete " + chat.turns[0].question}
+                      onClick={() => remove(chat.id)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+            <small>Last 30 chats on this browser</small>
+          </aside>
+        </div>
         <button disabled={busy} onClick={() => openChat()} aria-label="New chat">
-          <Plus size={20} />
+          <SquarePen size={17} /><span>New chat</span>
         </button>
-      </div>
-      <aside className={t.history} aria-label="Chat history" data-open={historyOpen}>
-        <button className={t.newChat} disabled={busy} onClick={() => openChat()}>
-          <Plus size={18} />
-          New chat
-        </button>
-        <h2>Recent chats</h2>
-        {recent.length === 0 && <p>No conversations yet</p>}
-        {recent.map((chat) => (
-          <div key={chat.id} className={t.thread} data-active={active === chat.id}>
-            {removing === chat.id ? (
-              <>
-                <button
-                  className={t.remove}
-                  disabled={busy}
-                  onClick={() => {
-                    save((all) => all.filter((c) => c.id !== chat.id));
-                    remove("");
-                    if (active === chat.id) openChat();
-                  }}
-                >
-                  Delete chat
-                </button>
-                <button aria-label="Cancel" onClick={() => remove("")}>
-                  <X size={15} />
-                </button>
-              </>
-            ) : (
-              <>
-                <button disabled={busy} title={chat.turns[0].question} onClick={() => openChat(chat)}>
-                  <MessageCircle size={15} />
-                  <span>{chat.turns[0].question}</span>
-                </button>
-                <button
-                  className={t.trash}
-                  disabled={busy}
-                  aria-label={"Delete " + chat.turns[0].question}
-                  onClick={() => remove(chat.id)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </>
-            )}
-          </div>
-        ))}
-        <small>Last 30 chats on this browser</small>
-      </aside>
+      </header>
       <section className={t.chat} aria-label="SolvePlot Tutor">
         <div className={t.log} ref={log}>
-          {empty ? (
+          {empty && !busy ? (
             <div className={t.welcome}>
               <svg aria-hidden className={t.brand} viewBox="0 0 96 96" fill="none">
                 <rect x="6" y="6" width="84" height="84" rx="26" fill="#64bffa" />
@@ -355,9 +373,7 @@ export default function StudyTutor({
                       onClick={() => send(example.question)}
                     >
                       <Icon size={18} aria-hidden />
-                      <span>
-                        <strong>{action}</strong> {text}
-                      </span>
+                      <span><strong>{action}</strong> {text}</span>
                       <ChevronRight size={17} />
                     </button>
                   );
@@ -388,25 +404,33 @@ export default function StudyTutor({
                   </details>
                 </>
               )}
-              {turns.map((turn, i) => (
-                <div className={s.stack} key={i}>
-                  <p className={t.user}>{turn.question}</p>
-                  <div className={t.hint}>
-                    <h3>
-                      <Lightbulb size={19} />
-                      {turn.title}
-                    </h3>
-                    <p>{turn.hint}</p>
-                    <details>
-                      <summary>
-                        Full explanation
-                        <ChevronDown size={16} />
-                      </summary>
-                      <p>{turn.explanation}</p>
-                    </details>
+              {(retrying ? turns.slice(0, -1) : turns).map((turn, i) => {
+                const latest = i === turns.length - 1 && !busy;
+                const readingTopic = reading || /sentence|transition|words in context/i.test(turn.title);
+                return (
+                  <div className={chatStyles.conversation} key={i}>
+                    <div className={chatStyles.userMessage}>{turn.question}</div>
+                    <article className={chatStyles.answer} aria-label="SolvePlot response">
+                      <div className={chatStyles.author}><SolvePlotTutorIcon size={22} />SolvePlot</div>
+                      <div className={chatStyles.response}>
+                        <h3>{turn.title}</h3>
+                        {turn.answer && <p><MathText>{turn.answer}</MathText></p>}
+                        <p><MathText>{turn.explanation}</MathText></p>
+                      </div>
+                      <ResponseActions
+                        text={[turn.title, turn.answer, turn.explanation].filter(Boolean).join("\n\n")}
+                        onRetry={latest ? () => send(turn.question, true) : undefined}
+                        onSuggest={latest ? (question) => { edit(question); input.current?.focus(); } : undefined}
+                        suggestions={readingTopic ? ["Explain this in simpler terms", "Show me another example", "What common mistake should I avoid?"] : undefined}
+                      />
+                    </article>
                   </div>
-                </div>
-              ))}
+                );
+              })}
+              {busy && <div className={chatStyles.conversation}>
+                <div className={chatStyles.userMessage}>{pending}</div>
+                <div className={chatStyles.thinking} role="status"><SolvePlotTutorIcon size={22} />Thinking…</div>
+              </div>}
               {feedback}
             </div>
           )}

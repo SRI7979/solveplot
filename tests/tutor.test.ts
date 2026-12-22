@@ -261,7 +261,7 @@ test("study chat shares tutor limits and keeps freeform questions out of telemet
   assert.equal((await limited(ask(chat))).status, 200);
   assert.equal((await limited(ask(chat))).status, 429);
   assert.equal(requests.length, 1);
-  assert.match(String(requests[0].instructions), /one useful hint/);
+  assert.match(String(requests[0].instructions), /Answer the question directly/);
   assert.match(inputText(requests[0]), /ephemeral/);
   assert.doesNotMatch(JSON.stringify(telemetryRecords), /ephemeral|ice sculpture/);
 });

@@ -9,10 +9,24 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "headers" | "navigator" | "bank" | "practice-tests";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "tutor" | "headers" | "navigator" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "tutor-direct-answers-2026-12-22",
+    date: "2026-12-22",
+    category: "Workspace",
+    title: "Direct answers in SolvePlot Tutor",
+    summary: "Tutor shows the answer and explanation together. You can still ask for a hint when you want to work through a problem yourself.",
+    changes: [
+      "Start with a sample question or type your own. The welcome screen clears when you send your question.",
+      "Copy an answer, request a new response, or choose a follow-up to edit before sending.",
+      "Use History to reopen recent chats saved in this browser.",
+    ],
+    visual: "tutor",
+    link: { href: "/tutor", label: "Open SolvePlot Tutor" },
+  },
   {
     id: "section-header-contrast-2026-12-22",
     date: "2026-12-22",
