@@ -251,6 +251,21 @@ test("an unknown cache key, method, or saved problem is 404, and so is a method 
   assert.equal(fetchMock.mock.callCount(), 0);
 });
 
+test("study chat shares tutor limits and keeps freeform questions out of telemetry and grounded selections", async () => {
+  const { requests } = mockTutor();
+  const chat = { mode: "study", question: "What does the word ephemeral mean?", previous: "A passage about an ice sculpture" };
+  assert.equal((await TUTOR(ask({ ...chat, question: "  " }))).status, 400);
+  assert.equal((await TUTOR(ask({ ...chat, source: solveSource }))).status, 400);
+  assert.equal(requests.length, 0);
+  const limited = createTutorHandler({ ...dependencies, tutorLimit: () => 1 });
+  assert.equal((await limited(ask(chat))).status, 200);
+  assert.equal((await limited(ask(chat))).status, 429);
+  assert.equal(requests.length, 1);
+  assert.match(String(requests[0].instructions), /one useful hint/);
+  assert.match(inputText(requests[0]), /ephemeral/);
+  assert.doesNotMatch(JSON.stringify(telemetryRecords), /ephemeral|ice sculpture/);
+});
+
 test("a calculator line is explained from the server's own context, metered as one tutor call", async () => {
   const { requests } = mockTutor(tutorAnswer(), {
     model: "gpt-5-mini-2025-08-07",

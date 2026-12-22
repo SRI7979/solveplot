@@ -2,8 +2,8 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ClipboardList, Menu, Plus, UserRound, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { BookOpenText, CalendarDays, MessagesSquare, ClipboardList, Menu, Plus, UserRound, X } from "lucide-react";
 import { LearnIcon, QuestionBankIcon, SavedIcon, HistoryIcon, SolverIcon, SettingsIcon } from "@/components/product-icons";
 import { NEW_PROBLEM_EVENT } from "@/lib/workspace-events";
 import SolvePlotLogo from "./solveplot-logo";
@@ -12,7 +12,7 @@ import styles from "./account-nav.module.css";
 import { useWorkspaceAccount } from "./workspace-account-provider";
 import { useGuestAuth } from "./guest-auth-provider";
 
-type View = "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
+type View = "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
 const STORAGE_KEY = "solveplot-sidebar-collapsed";
 const CHANGE_EVENT = "solveplot-sidebar-change";
 let memoryCollapsed = false;
@@ -33,13 +33,22 @@ function snapshot() {
 }
 const links = [
   { href: "/solve", label: "Solver", view: "solve", icon: SolverIcon },
-  { href: "/learn", label: "Learn", view: "learn", icon: LearnIcon },
+  { href: "/tutor", label: "SolvePlot Tutor", view: "tutor", icon: MessagesSquare },
+  { href: "/study-planner", label: "Study planner", view: "study-planner", icon: CalendarDays },
   { href: "/question-bank", label: "Question bank", view: "question-bank", icon: QuestionBankIcon },
   { href: "/practice-tests", label: "Practice tests", view: "practice-tests", icon: ClipboardList },
+  { href: "/learn", label: "Lessons", view: "learn", icon: LearnIcon },
+  { href: "/vocab", label: "Vocab", view: "vocab", icon: BookOpenText },
   { href: "/history", label: "History", view: "history", icon: HistoryIcon },
   { href: "/tricks", label: "Saved tricks", view: "tricks", icon: SavedIcon },
   { href: "/settings", label: "Settings", view: "settings", icon: SettingsIcon },
 ] as const;
+
+const sectionLabels: Partial<Record<View, string>> = {
+  "question-bank": "Practice",
+  learn: "Learn",
+  history: "Review",
+};
 
 function NavigationPending({ onSettled }: { onSettled: () => void }) {
   const { pending } = useLinkStatus();
@@ -176,32 +185,34 @@ export default function AccountNav({
           aria-label={mobile ? "Mobile workspace" : "Main navigation"}
         >
           {links.map(({ href, label, view, icon: Icon }) => (
-            <Link
-              href={href}
-              prefetch={null}
-              onNavigate={() => {
-                if (pathname !== href) setDestination({ href, label });
-              }}
-              onMouseEnter={() => router.prefetch(href)}
-              onFocus={() => router.prefetch(href)}
-              onTouchStart={() => router.prefetch(href)}
-              key={href}
-              data-section={view}
-              aria-label={label}
-              title={collapsed && !mobile ? label : undefined}
-              aria-current={active === view ? "page" : undefined}
-              onClick={close}
-            >
-              <Icon size={20} strokeWidth={1.8} />
-              <span className={styles.navText}>{label}</span>
-              <NavigationPending
-                onSettled={() =>
-                  setDestination((current) =>
-                    current?.href === href ? null : current,
-                  )
-                }
-              />
-            </Link>
+            <Fragment key={href}>
+              {sectionLabels[view] && <span className={styles.category}>{sectionLabels[view]}</span>}
+              <Link
+                href={href}
+                prefetch={null}
+                onNavigate={() => {
+                  if (pathname !== href) setDestination({ href, label });
+                }}
+                onMouseEnter={() => router.prefetch(href)}
+                onFocus={() => router.prefetch(href)}
+                onTouchStart={() => router.prefetch(href)}
+                data-section={view}
+                aria-label={label}
+                title={collapsed && !mobile ? label : undefined}
+                aria-current={active === view ? "page" : undefined}
+                onClick={close}
+              >
+                <Icon size={20} strokeWidth={1.8} />
+                <span className={styles.navText}>{label}</span>
+                <NavigationPending
+                  onSettled={() =>
+                    setDestination((current) =>
+                      current?.href === href ? null : current,
+                    )
+                  }
+                />
+              </Link>
+            </Fragment>
           ))}
         </nav>
         {showGuest ? <button

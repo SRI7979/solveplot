@@ -18,11 +18,12 @@ export default function HistoryShell({
   email?: string;
   avatarUrl?: string;
   name?: string;
-  active?: "practice-tests" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
+  active?: "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
   authenticated?: boolean;
   fullWidth?: boolean;
   children: ReactNode;
 }) {
+  const study = fullWidth && ["question-bank","study-planner","vocab","tutor"].includes(active);
   const content = fullWidth
     ? styles.section
     : active === "question-bank" || active === "practice-tests"
@@ -30,7 +31,7 @@ export default function HistoryShell({
       : workspace.historyMain;
   return (
     <GuestAuthScope authenticated={authenticated}>
-      <WorkspaceAppearance className={workspace.shell}>
+      <WorkspaceAppearance className={study ? workspace.shell + " " + styles.study : workspace.shell}>
         <header className={workspace.header}>
           <AccountNav email={email} avatarUrl={avatarUrl} name={name} active={active} />
           {fullWidth && (

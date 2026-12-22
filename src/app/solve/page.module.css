@@ -324,14 +324,8 @@
 .uploadSky::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: max(120%, 540px);
-  aspect-ratio: 1;
-  background: conic-gradient(
-    from 30deg, #33cfff, #6573ff, #d564ff, #ff6e91, #ffb44b, #63efb6, #33cfff
-  );
+  inset: 0;
+  background-color: #40baff;
   mix-blend-mode: color;
   opacity: 0;
   transition: opacity 550ms ease;
@@ -346,7 +340,12 @@
   .inputSurface[data-filled] .uploadSky::after { animation-play-state: running; }
 }
 @keyframes cloudColors {
-  to { rotate: 1turn; }
+  0%, 100% { background-color: #40baff; }
+  16.67% { background-color: #884dff; }
+  33.33% { background-color: #ff52ac; }
+  50% { background-color: #ff7040; }
+  66.67% { background-color: #fcd63f; }
+  83.33% { background-color: #33ed9d; }
 }
 .inputSurface[data-dragging] .uploadSky:global(.cloud-page) {
   filter: hue-rotate(-48deg) saturate(1.35) brightness(1.16);

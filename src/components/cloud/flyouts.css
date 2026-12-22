@@ -1,33 +1,22 @@
-/* Shared by the landing navigation and History filter. */
+/* One frosted surface for the landing navigation and study menus. */
 html body [data-flyout] {
-  --menu-ink: #16172a;
-  --menu-muted: #546080;
-  --menu-hover: #4b57b212;
-  --menu-accent: #3745aa;
-  --menu-face: rgb(251 252 255 / 85%);
-  color: var(--menu-ink);
-  background: var(--menu-face);
-  border: 1px solid #ffffff70;
+  --menu-accent: var(--dropdown-accent);
+  --menu-muted: var(--dropdown-muted);
+  color: var(--dropdown-ink);
+  background: var(--dropdown-background);
+  border: 1px solid var(--dropdown-border);
   border-radius: 17px;
   padding: 7px;
-  box-shadow:
-    0 16px 42px #11193c20,
-    0 3px 10px #1925480c,
-    0 0 0 1px #19214a13;
-  backdrop-filter: blur(23px) saturate(140%);
-  -webkit-backdrop-filter: blur(23px) saturate(140%);
+  box-shadow: var(--dropdown-shadow);
+  backdrop-filter: var(--dropdown-backdrop);
+  -webkit-backdrop-filter: var(--dropdown-backdrop);
   font-family: "Inter Variable", var(--font-sans, Arial), sans-serif;
   font-size: 14px;
   letter-spacing: -0.018em;
   animation: show-flyout 0.18s ease both;
 }
-html[data-theme="dark"] body [data-flyout]:not([data-flyout="navigation"]) {
-  --menu-ink: #f3f4ff;
-  --menu-muted: #bdc3dd;
-  --menu-hover: #bbc6ff1a;
-  --menu-accent: #bdc9ff;
-  --menu-face: rgb(28 30 46 / 86%);
-  border-color: #ffffff1c;
+html body [data-flyout="navigation"] {
+  color-scheme: light;
 }
 html body [data-flyout] > :is(button, a) {
   display: flex;
@@ -45,7 +34,7 @@ html body [data-flyout] > :is(button, a) {
   letter-spacing: -0.018em;
   background: transparent;
   box-shadow: none;
-  color: var(--menu-ink);
+  color: var(--dropdown-ink);
   text-align: left;
   transition:
     background 0.16s,
@@ -56,7 +45,10 @@ html
   [data-flyout]
   > :is(button, a):is(:hover, :focus-visible, [aria-checked="true"], [aria-pressed="true"]) {
   color: var(--menu-accent);
-  background: var(--menu-hover);
+  background: var(--dropdown-hover);
+}
+html body [data-flyout] > button:is(:hover, :focus-visible, [aria-checked="true"]) {
+  --menu-muted: var(--menu-accent);
 }
 @keyframes show-flyout {
   from {

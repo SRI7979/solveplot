@@ -41,3 +41,14 @@
     top: 9px;
   }
 }
+
+/* Match the surrounding workspace in dark mode, keeping the study surfaces distinct. */
+.study .section {
+  --paper: light-dark(#fff, var(--appearance-dark-paper));
+  --surface: light-dark(#f7f8fa, var(--appearance-dark-surface));
+  --surface-raised: light-dark(#fff, #2b333b);
+  --border: light-dark(#e4e6ea, #374149);
+  --muted: light-dark(#656870, #b4bfc8);
+  --foreground: light-dark(#17181b, #eef2f5);
+  color: var(--foreground);
+}

@@ -1,24 +1,9 @@
 /* The question bank supplies the player layout, choice controls, dialogs and navigation. */
-.frame.frame, .modal.modal {
-  --bank-bg: var(--paper);
-  --bank-text: color-mix(in srgb, var(--foreground) 91%, var(--paper));
-  --bank-outline: color-mix(in srgb, var(--muted) 30%, var(--border));
-  --bank-selection: var(--accent-ink);
-  font-family: var(--font-sans);
-}
-
 .frame .toolbar { min-height: 72px; }
 .frame .toolbar::after, .frame .footer::before { height: 1px; background: var(--bank-line); }
 /* Untimed practice has no center timer. Anchor the tools in the last desktop column. */
 @container practice-main (min-width: 701px) {
   .frame .toolbar > :last-child { grid-column: 3; }
-}
-.frame .number {
-  border: 1px solid var(--bank-line);
-  background: var(--surface-raised);
-  color: var(--bank-text);
-  font-family: var(--font-sans);
-  font-weight: 650;
 }
 .topic { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-block: 5px; font-size: 14px; line-height: 1.4; font-weight: 600; }
 .topic i { flex: 0 0 8px; height: 8px; border-radius: 3px; background: var(--pred-sky); }
@@ -28,36 +13,6 @@
 .difficulty [data-level="1"] { --level-color: var(--pred-easy); }
 .difficulty [data-level="2"] { --level-color: var(--pred-medium); }
 .difficulty [data-level="3"] { --level-color: var(--pred-hard); }
-
-.frame .prompt {
-  font-family: var(--font-sans);
-  font-size: clamp(17px, 1.5vw, 20px);
-  font-weight: 450;
-  line-height: 1.65;
-  letter-spacing: -.012em;
-  text-wrap: pretty;
-}
-.frame .choice {
-  min-height: 54px;
-  padding-block: 11px;
-  border-width: 1px;
-  background: var(--surface);
-  font: 450 17px/1.55 var(--font-sans);
-}
-.frame .choice:hover { background: var(--bank-hover); }
-.frame .choice[data-selected=true] { background: var(--bank-selected); }
-.frame .choice[data-state] { background: transparent; }
-.frame .letter {
-  width: 28px;
-  height: 28px;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  color: var(--bank-muted);
-  border-color: var(--bank-outline);
-}
-.frame .choice:is([data-selected=true],[data-state]) .letter { color: var(--bank-bg); border-color: transparent; }
-.frame .entry[data-textbox] input { font: 450 18px/1.5 var(--font-sans); }
-.frame .prompt :global(.katex), .frame .choice :global(.katex) { font-size: 1.08em; }
 
 .clock { display: inline-flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
 .clock[data-urgency="warn"] { color: light-dark(#865c1c, #d8b57c); }

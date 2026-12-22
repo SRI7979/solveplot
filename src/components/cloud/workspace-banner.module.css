@@ -22,8 +22,7 @@
 .banner[data-tone="iris"] { --sky-hue: 43deg; }
 .banner:global(.cloud-page) :global(.sky),
 .banner::before { filter: hue-rotate(var(--sky-hue)); }
-.banner::before,
-.banner::after {
+.banner::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -53,12 +52,6 @@
   background:
     radial-gradient(ellipse 60% 105% at 90% 0%, #ffb3ce8c, transparent 78%),
     linear-gradient(103deg, #561643e0, #a1284e99 50%, #fe767136);
-}
-.banner::after {
-  z-index: -1;
-  background-image: linear-gradient(#fff3 1px, transparent 1px), linear-gradient(90deg, #fff3 1px, transparent 1px);
-  background-size: 31px 31px;
-  mask-image: radial-gradient(ellipse 40% 90% at 79% 53%, #0009, transparent);
 }
 .intro {
   display: flex;

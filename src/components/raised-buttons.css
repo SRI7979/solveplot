@@ -13,7 +13,8 @@
     .iconControl,
     .choiceControl
   ) {
-  --press-scale: none;
+  /* A flat variant has zero travel and gets the standard squish instead. */
+  --press-scale: var(--flat-press-scale, none);
   --press-travel: 0px;
   --press-duration: 170ms;
   --press-inset: max(var(--press-padding, 8px), var(--press-depth, 3px));
@@ -35,7 +36,7 @@
   transition:
     padding-block-start var(--press-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
     padding-block-end var(--press-duration) cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 150ms !important;
+    scale 110ms ease-out, color 150ms !important;
 }
 
 .solveplot-shell[data-palette]

@@ -8,7 +8,7 @@ export default function WorkspaceLoading({
   title,
   variant = active,
 }: {
-  active: "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
+  active: "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
   title: string;
   variant?: WorkspaceLoadingView;
 }) {

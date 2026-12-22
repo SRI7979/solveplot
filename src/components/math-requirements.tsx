@@ -10,7 +10,6 @@ export default function MathRequirements({ text }: { text: string }) {
   if (!items.length) return null;
   return (
     <section className={styles.card} aria-label="Math required" data-testid="hand-math">
-      <h4 className={styles.heading}>Math required</h4>
       <dl className={styles.items}>
         {items.map(({ kind, text: content }, index) => {
           const Icon = icons[kind];
