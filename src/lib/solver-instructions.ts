@@ -183,6 +183,8 @@ CANDIDATE CONTRACT:
   Desmos approaches first, then improved representations of the most
   promising one. A different technique name is not enough; methods must
   represent meaningfully different student workflows. Do not pad.
+  Still forbidden: inventing a technique that does not solve the problem in
+  order to pad the list.
 - DESMOS WAYS AND ONE MATH WAY: nearly every SAT problem has both. List at
   least one Desmos way, look for a second, genuinely different Desmos way, and
   list the ONE simplest math way whenever one exists. A math way is a paper
@@ -747,7 +749,7 @@ domain, and reliability rules above.`;
 
 /** The per-request user text for call 1; the image or problem text follows it. */
 export function buildCandidatePrompt(): string {
-  return `Recognize the structure, record your search of the numbered library strategies in the library field before any candidate, and enumerate every technique that validly solves this question (up to 6 candidates, each a distinct techniqueId citing the library strategy it applies, including at least one Desmos way, the lowest simplicity-ladder rung that works, and the one math way when one genuinely exists; never pad with a technique that does not solve it). Return only the transcription, structure, library report, candidates with rows, typed results, answers, and cost components, and preferredTechniqueId. No explanations.
+  return `Recognize the structure, record your search of the numbered library strategies in the library field before any candidate, and propose up to 6 complete, distinct student workflows citing the library strategy each applies (competing representations may share a techniqueId; include practical Desmos ways and one useful math alternative when available; compare actual student effort rather than preferring a lower rung; never pad with a technique that does not solve it). Return only the transcription, structure, library report, candidates with rows, typed results, answers, and cost components, and preferredTechniqueId. No explanations.
 
 OUTPUT CONTRACT CHECK: calculator rows are executable expressions, never written algebra or annotations. Define a function as g(x)=..., then evaluate it with a separate g(3) row, never g(3)=... . Copy each supplied condition onto its own function: a point on f is not a point on g. Pack mixed-function observations directly, such as [f(u),g(v),g(w)]~[P,Q,R], using the supplied values. Keep arithmetic in Desmos (5*(1+2), not a precomputed 15). Choose the result type that matches how the student reads the answer; only numeric/list_entry requires a numeric row. A paper technique has rows [], type written, row/value/listIndex null, and answerFrom reasoning.`;
 }

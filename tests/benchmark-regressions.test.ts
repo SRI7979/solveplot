@@ -141,7 +141,7 @@ test("037/041/010: a paper method that decides how many solutions there are pays
   assert.equal(isSolutionCountCondition("How many solutions does x^2 = 4x have?"), false);
   const paper = eligible(selectRecorded("037")).find((method) => method.techniqueId === "direct-arithmetic")!;
   assert.equal(paper.cost.oneOffFacts, 1);
-  assert.equal(winnerOf("037").techniqueId, "slider-condition");
+  assert.equal(winnerOf("037").techniqueId, "vertex-read", "chosen slider initialization now adds setup cost");
   // 010's paper candidates said "numeric" with no rows: repaired to written, so no retry is spent.
   assert.equal(winnerOf("010").techniqueId, "direct-arithmetic");
 });

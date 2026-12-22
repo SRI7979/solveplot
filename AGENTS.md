@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## GitHub backups and deployments
+
+- When the user requests a deployment, also commit and push the deployed source to GitHub as part of that release. Preserve unrelated work and never commit secrets, local environment files, or private debug traces.
+- A GitHub backup request alone does not authorize a production deployment.

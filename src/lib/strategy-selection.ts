@@ -908,7 +908,7 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
     const id = named.has(candidate.techniqueId) ? `${candidate.techniqueId}#${index + 1}` : candidate.techniqueId;
     named.add(candidate.techniqueId);
     if (method) {
-      const duplicate = reject("duplicate-technique", `${techniqueName(candidate.techniqueId)} is already listed at lower cost; each candidate must be a distinct technique.`);
+      const duplicate = reject("duplicate-technique", `${techniqueName(candidate.techniqueId)} already has an equally cheap or cheaper valid representation; only one representation is displayed.`);
       rejected.push({ ...method, id, badges: [], rejected: { rule: duplicate.rule, reason: duplicate.reason }, stage: duplicate.stage });
     } else {
       rejected.push({ ...rejectedMethod(id, candidate, rejection!), stage: rejection!.stage });

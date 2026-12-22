@@ -82,10 +82,10 @@ test("the candidates prompt teaches the vocabulary, the ladder, and the cost con
     /completing-the-square \(Completing the square\)/,
     /translate-the-words \(Translate the words\)/,
     /SIMPLICITY LADDER/,
-    /Every candidate has a DISTINCT techniqueId/,
-    /two real techniques beat four with filler/,
-    /Enumerate EVERY technique in the vocabulary that validly solves this/,
-    /Validity is the filter; optimality only decides the/,
+    /Repeating a techniqueId is allowed ONLY/,
+    /Do not pad/,
+    /Generate up to 6 useful, complete methods/,
+    /NEVER assume a lower rung means lower student effort/,
     /COST COMPONENTS/,
     /PRIMITIVE WHITELIST costs 0/,
     /Write no explanations, row purposes, or\s+read-the-result prose/,
@@ -94,7 +94,7 @@ test("the candidates prompt teaches the vocabulary, the ladder, and the cost con
   }
   assert.doesNotMatch(CANDIDATE_INSTRUCTIONS, /THE IDEA paragraph|Each purpose is a student-facing/);
   assert.match(EXPLANATION_INSTRUCTIONS, /THE IDEA paragraph/);
-  assert.match(buildCandidatePrompt(), /up to 6 candidates, each a distinct techniqueId/);
+  assert.match(buildCandidatePrompt(), /competing representations may share a techniqueId/);
 });
 
 test("regression test 10 (prompt side): no solver mode survives in either prompt or the library", async () => {
