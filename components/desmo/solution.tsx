@@ -88,7 +88,7 @@ export function Solution({ method, setMethod, active, setActive, saved, onSave, 
         </div>
       </div>
 
-      <div className="flex gap-3 rounded-2xl border p-4">
+      <div className="flex gap-3 rounded-2xl border border-brand/15 bg-brand-soft p-4">
         <Lightbulb className="mt-0.5 size-4 shrink-0 text-brand" />
         <div className="flex flex-col gap-1">
           <h3 className="text-sm font-medium">The idea</h3>
