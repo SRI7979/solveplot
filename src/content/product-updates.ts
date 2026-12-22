@@ -9,10 +9,25 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "bank" | "practice-tests";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "navigator" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "practice-navigation-2026-12-22",
+    date: "2026-12-22",
+    category: "Workspace",
+    title: "Clearer practice questions and answer tracking",
+    summary: "A color key in the question navigator helps you find unanswered questions and return to flagged ones.",
+    changes: [
+      "In Math and Reading and Writing practice, green tiles show correct answers and red tiles show answers to revisit. Timed tests keep results hidden until submission.",
+      "Revised Math questions specify units and modeling assumptions. Reading and Writing questions include closer comparisons between passages and answer choices.",
+      "Build a weekly plan around your test date and available study time, then review vocabulary with flashcards and quizzes.",
+      "The Tutor now opens a sign-in dialog for personal questions. Close it to return to your draft.",
+    ],
+    visual: "navigator",
+    link: { href: "/question-bank", label: "Open the question bank" },
+  },
   {
     id: "practice-tests-and-solved-questions-2026-12-09",
     date: "2026-12-09",

@@ -130,7 +130,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
             <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
           </Link>
           <section className={styles.overview} aria-label={`${path.title} progress`}>
-            <details className={styles.report}>
+            <details open className={styles.report}>
               <summary>
                 <span>{completed} of {lessons.length} lessons complete</span>
                 <span className={styles.reportTrack} aria-hidden="true">

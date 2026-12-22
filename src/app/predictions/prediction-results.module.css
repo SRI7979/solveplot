@@ -106,9 +106,9 @@
 .key { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 0; }
 .key li::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--track); }
 .reviewHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.filters { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--pred-line); background: var(--pred-panel); border-radius: 999px; }
-.page .filters button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 12px; font-size: 12px; font-weight: 520; color: var(--pred-muted); background: transparent; border: 0; border-radius: 999px; }
-.page .filters button:hover, .page .filters button[aria-pressed="true"] { color: var(--pred-accent); background: color-mix(in srgb, var(--pred-accent) 9%, var(--pred-panel)); }
+.filters { --slide-fill: color-mix(in srgb, var(--pred-accent) 9%, var(--pred-panel)); --slide-line: transparent; align-items: center; border: 1px solid var(--pred-line); background: var(--pred-panel); border-radius: 999px; }
+.page .filters button { display: flex; justify-content: center; align-items: center; gap: 5px; min-height: 36px; padding: 6px clamp(5px, 2vw, 12px); font-size: 12px; font-weight: 520; color: var(--pred-muted); background: transparent; border: 0; border-radius: 999px; }
+.page .filters button:hover, .page .filters button[aria-pressed="true"] { color: var(--pred-accent); }
 .filters button span { font-size: 11px; }
 .group + .group { margin-top: 24px; }
 .groupTitle { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 15px; font-weight: 600; }
@@ -168,3 +168,9 @@
 }
 
 .page :is(.back,.grid button,.skills button,.filters button,.itemHead,.practice):active { scale:.97; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .itemBody { animation: reviewIn 190ms ease-out; }
+  .chevron { transition: transform 180ms ease, rotate 180ms ease; }
+}
+@keyframes reviewIn { from { opacity:.5; translate:0 -4px; } }

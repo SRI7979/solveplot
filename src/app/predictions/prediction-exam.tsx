@@ -1,5 +1,6 @@
 "use client";
 
+import NavigatorLegend from "@/app/question-bank/navigator-legend";
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 import { Bookmark, Check, ChevronDown, ExternalLink, MapPin, X } from "lucide-react";
@@ -45,7 +46,7 @@ export function ExamModal({ title, onClose, children }: { title: string; onClose
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} aria-labelledby={titleId} className={`${bank.modal} ${styles.modal}`} onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <dialog ref={ref} aria-labelledby={titleId} className={bank.modal} onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header><h2 id={titleId}>{title}</h2><button type="button" className={bank.iconButton} onClick={onClose} aria-label="Close"><X size={21} /></button></header>
     {children}
   </dialog>;
@@ -153,7 +154,7 @@ export function ExamFrame({ heading, headingRef, title, exit, directions, center
             : <a className={bank.quietButton} href={FALLBACK_CALCULATOR} target="_blank" rel="noreferrer" aria-label="Calculator, opens in a new tab"><CalculatorIcon size={18} /><span>Calculator</span></a>} />
       </header>
       <div className={bank.practiceWorkspace}><div className={bank.practiceBody} inert={mobilePanel}>{children(
-        <HighlightablePrompt className={`${bank.prompt} ${styles.prompt}`} prompt={question.prompt} marks={annotation.marks} highlighting={highlightMode}
+        <HighlightablePrompt className={bank.prompt} prompt={question.prompt} marks={annotation.marks} highlighting={highlightMode}
           onChange={marks => save({ marks })} />
       )}</div></div>
       <footer className={`${bank.questionFoot} ${styles.footer}`} inert={mobilePanel} data-bank-practice-footer>{footer}</footer>
@@ -209,9 +210,9 @@ export function AnswerChoices({ question, name, value, onChange, stateOf, crossO
       const out = eliminated.includes(choice);
       return <div className={bank.choiceRow} key={choice}>
         <div className={bank.choiceCard} data-state={state}>
-          <label className={`${bank.choice} ${styles.choice}`} data-selected={value === choice} data-state={state} data-eliminated={out}>
+          <label className={bank.choice} data-selected={value === choice} data-state={state} data-eliminated={out}>
             <input type="radio" name={name} value={choice} disabled={out} checked={!out && value === choice} onChange={() => onChange(choice)} />
-            <span className={`${bank.choiceLetter} ${styles.letter}`}>{state ? <><span className={bank.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span>
+            <span className={bank.choiceLetter}>{state ? <><span className={bank.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span>
             <span className={bank.choiceText}><MathText>{choice}</MathText></span>
             {state && <span className={bank.srOnly}>{state === "correct" ? "Correct answer" : "Incorrect"}</span>}
           </label>
@@ -234,9 +235,9 @@ export function NumericAnswer({ id, value, onChange, onSubmit, result }: {
     <label htmlFor={id} className={bank.answerLabel}>Your answer
       <span className={bank.resultLabel} role="status">{result ? (result === "correct" ? "Correct" : "Incorrect") : ""}</span>
     </label>
-    <div className={`${bank.numericEntry} ${styles.entry}`} data-textbox>
+    <div className={bank.numericEntry} data-textbox>
       <span className={bank.answerBadge} data-visible={Boolean(result)} aria-hidden="true">{result === "correct" ? <Check size={19} /> : <X size={19} />}</span>
-      <input id={id} value={value} maxLength={200} inputMode="text" autoComplete="off" placeholder="Enter a number or fraction" aria-describedby={`${id}-hint`} aria-invalid={result === "incorrect" || undefined}
+      <input id={id} value={value} maxLength={200} inputMode="text" autoComplete="off" placeholder="Answer…" aria-describedby={`${id}-hint`} aria-invalid={result === "incorrect" || undefined}
         onChange={event => onChange(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && value.trim()) onSubmit?.(); }} />
     </div>
     <div id={`${id}-hint`} className={bank.preview} data-checked={Boolean(result)} aria-hidden={Boolean(result)}>
@@ -245,7 +246,7 @@ export function NumericAnswer({ id, value, onChange, onSubmit, result }: {
   </div>;
 }
 
-export type NavigatorItem = { id: string; label: string; status?: "new" | "answered"; current: boolean; marked?: boolean };
+export type NavigatorItem = { id: string; label: string; status?: "new" | "answered" | "correct" | "incorrect"; current: boolean; marked?: boolean };
 
 /** The question grid that opens above the footer, as in the question bank. */
 export function QuestionNavigator({ id, title, items, legend, triggerRef, onPick, onClose }: {
@@ -267,10 +268,8 @@ export function QuestionNavigator({ id, title, items, legend, triggerRef, onPick
   return <div ref={panel} id={id} role="dialog" aria-label="Question navigator" className={bank.navigator}
     onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(true); } }}>
     <header><strong>{title}</strong><button type="button" className={bank.iconButton} onClick={() => onClose(true)} aria-label="Close question navigator"><X size={18} /></button></header>
-    {legend && <div className={bank.navLegend} aria-hidden="true">
-      <span><MapPin size={14} /> Current</span><span><i data-status="new" /> Unanswered</span><span><i data-status="answered" /> Answered</span><span><Bookmark size={13} fill="currentColor" /> For review</span>
-    </div>}
-    <ol className={`${bank.navGrid} ${legend ? "" : styles.plainGrid}`}>{items.map((item, index) =>
+    <NavigatorLegend graded={!legend} review={Boolean(legend)} />
+    <ol className={bank.navGrid}>{items.map((item, index) =>
       <li key={item.id}><button type="button" data-status={item.status} aria-current={item.current ? "step" : undefined} aria-label={item.label} onClick={() => onPick(index)}>
         {item.current && <MapPin className={bank.navPin} size={14} aria-hidden="true" />}
         {index + 1}

@@ -1,0 +1,298 @@
+.browser[data-subject] {
+  --tone: var(--blue);
+  max-width: min(var(--study-width), 980px);
+}
+.browser[data-subject="Reading & Writing"] {
+  --tone: var(--violet);
+}
+.title,
+.toolbar,
+.search,
+.launch,
+.domain,
+.question,
+.topic > div,
+.progress,
+.clear {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.title,
+.launch,
+.domain {
+  justify-content: space-between;
+}
+.title {
+  margin: 16px 0 24px;
+}
+.title h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.title h1 svg {
+  color: var(--tone);
+  width: 1.24em;
+  height: 1.24em;
+  padding: .24em;
+  border-radius: .38em;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  flex: none;
+}
+.browser .title button,
+.browser .toolbar > button,
+.browser [aria-haspopup] {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+}
+.toolbar {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.browser .toolbar [aria-haspopup] {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.browser .toolbar .clear,
+.domain button,
+.name,
+.select,
+.question {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.browser .toolbar .clear,
+.domain button {
+  font-size: 13px;
+  color: var(--muted);
+}
+.browser .toolbar [aria-expanded="true"] {
+  color: var(--dropdown-accent);
+}
+.browser .clear:hover,
+.browser .domain button:hover,
+.name:hover,
+.question:hover {
+  color: var(--tone);
+}
+.search {
+  position: relative;
+  margin-top: 14px;
+}
+.search > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+}
+.browser .search input {
+  padding-left: 40px;
+  flex: 1;
+}
+.launch {
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, var(--border));
+  background: linear-gradient(105deg, color-mix(in srgb, var(--tone) 8%, var(--paper)), var(--paper));
+  border-radius: var(--radius-xl);
+  padding: 20px 22px;
+  margin: 18px 0 32px;
+}
+.browser .launch h2 {
+  font-size: 19px;
+  letter-spacing: -0.028em;
+}
+.browser .launch p {
+  margin-top: 5px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.browser .launch button {
+  flex: none;
+  min-height: 38px;
+  padding: 8px 12px 8px 17px;
+  border-radius: 999px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 21%) 12%;
+  align-items: center;
+  gap: 4%;
+  padding-right: 8px;
+}
+.columns > :last-child {
+  text-align: center;
+}
+.labels {
+  font-size: 14px;
+  color: var(--muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.domain {
+  margin: 23px 0 9px;
+}
+.domain button {
+  min-height: 32px;
+  flex: none;
+}
+.browser .domain h2 {
+  font-size: 20px;
+  letter-spacing: -0.028em;
+}
+.group + .group {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.topic {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.topic > div {
+  gap: 7px;
+}
+.topic .select {
+  height: 38px;
+  width: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: -6px;
+}
+.select span {
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 28%, transparent);
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+.select:hover span {
+  border-color: var(--tone);
+}
+.select[aria-checked="true"] span {
+  background: var(--tone);
+  color: var(--paper);
+  border-color: transparent;
+}
+.name {
+  color: var(--foreground);
+  text-align: left;
+  line-height: 1.43;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 450;
+}
+.topic[data-selected="true"] .name {
+  color: var(--tone);
+}
+.progress {
+  justify-content: space-between;
+}
+.progress span {
+  width: 68%;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  height: 7px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: inherit;
+}
+.question {
+  width: 100%;
+  padding: 14px 4px;
+  text-align: left;
+  font-size: 15px;
+  border-bottom: 1px solid var(--border);
+}
+.question span {
+  flex: 1;
+  font-weight: 550;
+}
+.question small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.question span small {
+  margin-top: 3px;
+}
+.analytics {
+  margin-top: 26px;
+}
+@container study (max-width:680px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .browser .toolbar [aria-haspopup],
+  .browser .toolbar > button {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .title {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .browser .title button {
+    font-size: 12px;
+    flex: none;
+    padding-inline: 9px;
+  }
+  .title h1 svg { display: none; }
+  .title h1 {
+    font-size: 25px;
+  }
+  .launch {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 16px;
+  }
+  .launch button {
+    width: 100%;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 56px 56px;
+    gap: 8px;
+    padding: 0;
+  }
+  .labels {
+    padding-bottom: 8px;
+  }
+  .labels,
+  .topic {
+    font-size: 12px;
+  }
+  .browser .domain h2 {
+    font-size: 18px;
+  }
+  .name {
+    font-size: 14px;
+    padding: 6px 0;
+  }
+  .progress {
+    flex-direction: column-reverse;
+    line-height: 1;
+  }
+  .progress span {
+    height: 4px;
+    width: 90%;
+  }
+  .topic > div {
+    gap: 5px;
+  }
+}

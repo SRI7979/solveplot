@@ -4,9 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { clouds } from "./sky-settings.js";
 
-// The non-WebGL cloud fallback takes 12 seconds per pass at the original 0.65 speed.
-const cloudDriftSeconds = 12 * 0.65;
-
 // A fixed-size canvas keeps the sky in place during live window resizing.
 const vertex = `
   attribute vec2 position;
@@ -234,9 +231,10 @@ export function Sky({ compact = false, tint = undefined }) {
   return (
     <span
       data-sky="clouds"
-      className={speed ? "sky" : "sky paused"}
+      data-compact={compact || undefined}
+      className="sky"
       aria-hidden="true"
-      style={{ "--drift": speed ? `${cloudDriftSeconds / speed}s` : undefined, filter: tint ? `hue-rotate(${tint})` : undefined }}
+      style={{ filter: tint ? `hue-rotate(${tint})` : undefined }}
     >
       <Image
         unoptimized

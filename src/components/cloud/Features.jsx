@@ -167,7 +167,7 @@ export function Learn() {
       <div className="feature-copy">
         <span>Learn</span>
         <h2>SAT Math and Desmos lessons</h2>
-        <div role="group" aria-label="Learning path" className="switch">
+        <div role="group" data-slide-track="" aria-label="Learning path" className="switch">
           {Object.entries(tracks).map(([key, item]) => (
             <button key={key} aria-pressed={key === track} onClick={() => setTrack(key)}>
               {item.label}

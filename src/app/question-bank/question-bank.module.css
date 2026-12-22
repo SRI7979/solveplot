@@ -16,7 +16,6 @@
 .content { max-width: 1180px; margin: 0 auto; }
 .page button, .page input { font: inherit; }
 .page button { cursor: pointer; }
-.page :is(button, a) { --press-travel: 0px !important; translate: none !important; scale: 1 !important; }
 .page button { transform: none !important; }
 .page :is(button, a) :global(.lucide) { translate: none !important; scale: 1 !important; transform: none !important; }
 .page :is(.domainToggle, .topicTitle)[aria-expanded="true"] :global(.lucide-chevron-down) { transform: rotate(180deg) !important; }

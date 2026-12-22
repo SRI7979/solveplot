@@ -20,8 +20,8 @@ export default async function PracticeTestsPage({ searchParams }: {
 }) {
   const { test, section, question } = await searchParams;
   if (test === undefined && section === undefined && question === undefined) {
-    // Local design preview exposes catalog labels only. Every attempt still requires sign-in.
-    const user = process.env.NODE_ENV === "development" ? await getCurrentUser() : await requireUser("/practice-tests");
+    // Guests can browse test descriptions. Attempts and reviews require sign-in below.
+    const user = await getCurrentUser();
     const { modules, sections } = buildPredictionCatalog(DECEMBER_FORMS);
     const parts = modules.filter(module => module.section !== null)
       .map(({ form, part, title, ids }) => ({ form, part, title, ids: user ? ids : [] }));

@@ -125,6 +125,7 @@
 }
 .switchMode a,
 .switchMode .modeButton {
+  display: inline-block;
   color: var(--selection-accent);
   font-weight: 800;
   text-underline-offset: 3px;

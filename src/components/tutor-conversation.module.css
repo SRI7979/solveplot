@@ -18,6 +18,7 @@
 }
 .conversation.conversation button {
   --press-depth: 0px;
+  --flat-press-scale: .972;
   --press-travel: 0px;
   font-family: inherit;
   font-weight: 500;
@@ -32,13 +33,13 @@
 .conversation.conversation button::after { display: none; }
 .conversation.conversation button:disabled { opacity: .4; cursor: default; }
 .conversation.conversation button:focus-visible { outline: 2px solid var(--chat-blue); outline-offset: 3px; }
-.conversation.conversation button:hover:not(:disabled) { color: var(--chat-blue); background: var(--chat-tint); box-shadow: 0 0 12px rgb(139 214 255 / 8%); }
+.conversation.conversation button:hover:not(:disabled) { color: var(--chat-blue); box-shadow: 0 0 12px rgb(139 214 255 / 8%); }
 .conversation.conversation button:active { transform: none; translate: none; }
 .conversation.conversation button > svg { flex: none; transform: none; translate: none; animation: none; }
 .toolbar { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 14px; }
 .conversation .toolbarButton { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--chat-muted); font-size: 14px; }
 .count { display: grid; place-items: center; min-width: 22px; height: 23px; padding: 0 5px; border-radius: 6px; background: var(--chat-surface); font-size: 12px; }
-.history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; position: absolute; left: 20px; right: 20px; top: calc(100% + 8px); max-height: 260px; overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--dropdown-border); border-radius: 22px; background: var(--dropdown-background); box-shadow: var(--dropdown-shadow); -webkit-backdrop-filter: blur(24px) saturate(130%); backdrop-filter: blur(24px) saturate(130%); }
+.history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; position: absolute; left: 20px; right: 20px; top: calc(100% + 8px); max-height: 260px; overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--dropdown-border); border-radius: 22px; background: var(--dropdown-background); box-shadow: var(--dropdown-shadow); -webkit-backdrop-filter: var(--dropdown-backdrop); backdrop-filter: var(--dropdown-backdrop); }
 .conversation .history p { margin: 5px 12px 4px; font-size: 12px; color: var(--dropdown-muted); }
 .conversation .history .historyEmpty { padding: 10px 0; font-size: 14px; }
 .conversation .history button { display: flex; min-width: 0; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid transparent; border-radius: 14px; background: transparent; text-align: left; color: var(--chat-text); font-size: 14px; }

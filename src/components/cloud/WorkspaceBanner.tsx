@@ -10,17 +10,19 @@ export default function WorkspaceBanner({
   title,
   description,
   illustration,
+  backdrop,
   children,
 }: {
   tone: "azure" | "violet" | "mint" | "gold" | "rose" | "iris" | "coral" | "lagoon";
   title: string;
   description: string;
   illustration: ReactNode;
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={`cloud-page ${styles.banner}`} data-tone={tone}>
-      <Sky compact />
+      {backdrop ? <div className={styles.scenery} aria-hidden>{backdrop}</div> : <Sky compact />}
       <div className={styles.intro}>
         <div className={styles.copy}>
           <h1>{title}</h1>

@@ -1,7 +1,3 @@
-@import "@fontsource-variable/dm-sans/index.css";
-@import "@fontsource-variable/inter/index.css";
-@import "./flyouts.css";
-
 /* Let older elastic scroll views reveal the same blue as the top of the sky. */
 html:has(.cloud-page .hero) {
   background: #d5e6ff;
@@ -73,34 +69,17 @@ html:has(.cloud-page .hero) body {
   z-index: -1;
   overflow: clip;
   pointer-events: none;
-  background: #6268e9;
+
   transition: filter 1.3s ease-in-out;
 }
 /* The image is a shader input. Only show the cloud layers while WebGL warms up. */
 .cloud-page .sky img { visibility: hidden; }
-.cloud-page .sky::before {
-  content: "";
-  position: absolute;
-  inset: -12%;
-  background:
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 480 270' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cloud' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .016' numOctaves='4' seed='412'/%3E%3CfeColorMatrix values='0 0 0 0 .84 0 0 0 0 .89 0 0 0 0 1 1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cloud)'/%3E%3C/svg%3E") center / cover no-repeat,
-    radial-gradient(ellipse 43% 52% at 19% 6%, #cff2ff, transparent),
-    radial-gradient(ellipse 42% 30% at 80% 26%, #a1d8ff, transparent),
-    radial-gradient(ellipse 30% 38% at 78% 72%, #c491ff, transparent),
-    radial-gradient(ellipse 37% 42% at 28% 71%, #89bfff, transparent),
-    linear-gradient(152deg, #8685ff, #5245c7 46%, #6240bf 70%, #192455);
-  animation: cloud-sky-drift var(--drift, 13s) ease-in-out infinite alternate;
+/* Use the shader's first frame during startup and when WebGL is unavailable. */
+.cloud-page .sky[data-sky="clouds"] {
+  background: #bddcff url("/images/cloud/hero-still.webp") center / 100% 100% no-repeat;
 }
-.cloud-page .hero .sky {
-  background: linear-gradient(#ccdfff, #5347ba 50%, #101348);
-}
-.cloud-page .hero .sky::before {
-  mask-image: linear-gradient(transparent 8%, #000 31% 60%, transparent 94%);
-}
-.cloud-page .sky.paused::before,
-.cloud-page .sky:has(.ready)::before { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .cloud-page .sky::before { animation: none; }
+.cloud-page .sky[data-sky="clouds"][data-compact] {
+  background-image: url("/images/cloud/compact-still.webp");
 }
 .cloud-page .hero .sky[data-sky="clouds"]::after {
   content: "";
@@ -121,19 +100,6 @@ html:has(.cloud-page .hero) body {
 .cloud-page .sky canvas.ready {
   opacity: 1;
   transition: opacity 180ms;
-}
-@keyframes cloud-sky-drift {
-  0% {
-    transform: scale(1.06) translate(-2%, 1%);
-  }
-  50% {
-    transform: scale(1.18) translate(5%, 5%);
-    filter: hue-rotate(10deg);
-  }
-  100% {
-    transform: scale(1.14) translate(-4%, 4%);
-    filter: hue-rotate(-5deg);
-  }
 }
 .cloud-page .bar,
 .cloud-page .main-nav,
@@ -1133,12 +1099,12 @@ html:has(.cloud-page .hero) body {
   transform-origin: top center;
 }
 .cloud-page .menu-sheet a svg {
-  color: #546080;
+  color: var(--dropdown-muted);
   font-size: 19px;
 }
 .cloud-page .menu-sheet a:is(:hover, :focus-visible) {
-  background: #4b57b210;
-  color: #3745aa;
+  background: var(--dropdown-hover);
+  color: var(--dropdown-accent);
 }
 .cloud-page .menu-sheet a:is(:hover, :focus-visible) svg {
   color: inherit;
@@ -1524,7 +1490,8 @@ html:has(.cloud-page .hero) body {
   color: #007857;
 }
 .cloud-page .switch {
-  display: flex;
+  --slide-fill: white;
+  --slide-line: transparent;
   border-radius: 999px;
   background: #f1f3f6;
   padding: 4px;
@@ -1543,9 +1510,7 @@ html:has(.cloud-page .hero) body {
     scale 0.2s;
 }
 .cloud-page .switch button[aria-pressed="true"] {
-  background: white;
   color: #12121a;
-  box-shadow: 0 1px 4px #08092819;
 }
 .cloud-page .learn p {
   animation: cloud-appear 0.35s ease both;

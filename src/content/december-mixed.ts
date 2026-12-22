@@ -6,7 +6,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-01", title: "A reservoir at noon", skill: "linear-functions", level: "E", topic: "Linear models", source: testAdvantage,
     mathSolution: "The pump runs for 15 minutes, removing 18 × 15 = 270 liters. Subtract from the starting amount: 780 − 270 = 510 liters.",
-    prompt: "A reservoir held 780 liters at noon. A pump removes 18 liters per minute at a constant rate. How many liters remain at 12:15 p.m.?",
+    prompt: "At noon, a reservoir contained 780 liters of water. A pump then began removing water from the reservoir at a constant rate of 18 liters per minute. If no water was added, how many liters of water were in the reservoir 15 minutes after noon?",
     choices: ["270", "510", "762", "1,050"], answer: "510",
     hint: "Fifteen minutes of pumping removes a fixed amount from the starting volume.",
     idea: "Start from the noon volume and subtract the water removed in the elapsed minutes.",
@@ -17,7 +17,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-02", title: "A two-week change", skill: "nonlinear-functions", level: "E", topic: "Exponential change", source: strategic,
     mathSolution: "The multiplier 0.85 means 85% remains each week. The weekly loss is 100% − 85% = 15%.",
-    prompt: "The mass of a sample after $w$ weeks is $M(w)=640(0.85)^w$. What percentage of its mass does the sample lose each week?",
+    prompt: "The function $M(w)=640(0.85)^w$ models the mass, in grams, of a sample $w$ weeks after an experiment began. According to the model, the mass of the sample decreases by what percent each week?",
     choices: ["0.85%", "85%", "1.5%", "15%"], answer: "15%",
     hint: "The base is the fraction of the mass that remains after one week.",
     idea: "The base 0.85 is the fraction that remains, so the fraction lost is what is left of 1.",
@@ -28,7 +28,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-03", title: "Moving a minimum", skill: "nonlinear-functions", level: "E", topic: "Function shifts", source: strategic,
     mathSolution: "The square has minimum zero, so the original minimum height is 8. Moving left changes its location, and moving up 2 raises the minimum to 10.",
-    prompt: "The graph of $y=(x-3)^2+8$ moves 4 units left and 2 units up. What is the new minimum value of $y$?",
+    prompt: "In the $xy$-plane, the graph of $y=(x-3)^2+8$ is translated 4 units to the left and 2 units up. What is the minimum $y$-coordinate of the resulting graph?",
     choices: ["6", "8", "10", "12"], answer: "10",
     hint: "Let Desmos move the graph for you and read the lowest point.",
     idea: "Name the original function, then let Desmos apply the shift and show the new lowest point.",
@@ -42,7 +42,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-04", title: "The printing invoice", skill: "linear-one", level: "E", topic: "Linear equations", source: testAdvantage,
     mathSolution: "The labels cost 300 × 0.07 = 21 dollars. The rest of the 34-dollar bill is the setup fee: 34 − 21 = 13 dollars.",
-    prompt: "A printer charges a fixed setup fee plus 7 cents per label. An order of 300 labels costs 34 dollars. What is the setup fee in dollars?",
+    prompt: "A printing company charges a one-time setup fee and an additional 7 cents for each label printed. If the total charge for printing 300 labels is 34 dollars, what is the setup fee, in dollars?",
     answer: "13",
     hint: "Use dollars throughout, and remove the per-label charges from the total.",
     idea: "The total is the setup fee plus the label charges, so take the label charges away from the total.",
@@ -53,7 +53,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-05", title: "Speed on the conveyor", skill: "ratios-units", level: "M", topic: "Unit conversions", source: strategic,
     mathSolution: "The speed is 42/0.8 = 52.5 cm per second. In one minute the conveyor travels 52.5 × 60 = 3,150 cm, or 31.5 m.",
-    prompt: "A conveyor moves 42 centimeters in 0.8 seconds. At this rate, how many meters does it move in one minute?",
+    prompt: "A conveyor belt moves at a constant speed of 42 centimeters every 0.8 seconds. What is this speed, in meters per minute? (1 meter = 100 centimeters)",
     choices: ["0.315", "3.15", "31.5", "315"], answer: "31.5",
     hint: "Find the rate per second, scale it to 60 seconds, and then change centimeters to meters.",
     idea: "Chain the conversions in one line: centimeters per second, then seconds per minute, then centimeters to meters.",
@@ -64,7 +64,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-06", title: "Workshop seats", skill: "linear-systems", level: "M", topic: "Systems", source: strategic,
     mathSolution: "If every ticket cost 7 dollars the total would be 266 dollars. Each adult ticket adds 5 dollars. The extra 80 dollars therefore represents 16 adult tickets.",
-    prompt: "A workshop sells 38 tickets. Adult tickets cost 12 dollars and student tickets cost 7 dollars. Ticket sales total 346 dollars. How many adult tickets were sold?",
+    prompt: "A total of 38 tickets were sold for a workshop. Each ticket was either an adult ticket, which cost 12 dollars, or a student ticket, which cost 7 dollars. The total revenue from ticket sales was 346 dollars. How many adult tickets were sold?",
     answer: "16",
     hint: "Write one equation for the ticket count and one for the money collected.",
     idea: "Graph the ticket count and the money total together. Their intersection satisfies both conditions.",
@@ -78,7 +78,7 @@ export const MIXED: PredictionQuestion[] = [
   pq({
     id: "dec-07", title: "From roots to midpoint", skill: "nonlinear-functions", level: "M", topic: "Quadratic vertices", source: strategic,
     mathSolution: "The turning point lies halfway between the two zeros by symmetry. Its input is (−5 + 11)/2 = 3.",
-    prompt: "A quadratic function has zeros at $-5$ and $11$. At what input does the function reach its turning point?",
+    prompt: "The graph of a quadratic function in the $xy$-plane has $x$-intercepts at $(-5,0)$ and $(11,0)$. If the vertex of the graph is $(h,k)$, what is the value of $h$?",
     choices: ["-8", "3", "6", "8"], answer: "3",
     hint: "Any quadratic with these zeros turns at the same input. Graph one of them.",
     idea: "Build one quadratic from the zeros, graph it, and read where it turns. A stretch changes the height but never the turning input.",

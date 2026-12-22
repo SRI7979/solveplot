@@ -1,4 +1,4 @@
-.page { width:var(--study-width); margin:clamp(24px, 3.5cqw, 40px) auto 56px; }
+.page { width:var(--study-width); margin:var(--study-gap) auto 56px; }
 .toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-bottom:24px; }
 .paths { --path-index:0; position:relative; isolation:isolate; display:inline-grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding:4px; border:1px solid var(--border); border-radius:999px; background:var(--raised); }
 .paths:has(> button:nth-child(2)[aria-selected="true"]) { --path-index:1; }
@@ -103,6 +103,7 @@
   background:var(--paper);
 }
 .report summary {
+  border-radius:inherit;
   list-style:none;
   display:flex;
   gap:22px;
@@ -113,6 +114,7 @@
   cursor:pointer;
 }
 .report summary::-webkit-details-marker { display:none; }
+.report[open] summary { border-bottom-left-radius:0; border-bottom-right-radius:0; }
 .report summary:focus-visible { outline-offset:-4px; }
 .report summary:hover { background:var(--hover); }
 .reportToggle { display:flex; align-items:center; gap:6px; color:var(--muted); }
@@ -120,9 +122,10 @@
 .reportTrack { flex:1; display:flex; gap:4px; }
 .reportTrack i { flex:1; height:8px; background:var(--border); border-radius:4px; }
 .reportTrack [data-complete=true] { background:var(--learn-accent); }
-.report .stats { padding:0 14px 14px; }
+.report .stats { padding:14px; }
 .report .levelProgress { margin:0; padding:15px 20px 20px; }
 .catalog .continueCard {
+  margin-bottom:24px;
   background:linear-gradient(105deg,color-mix(in srgb,var(--learn-accent) 14%,var(--paper)),var(--paper) 78%);
   box-shadow:0 3px 0 color-mix(in srgb,var(--learn-accent) 22%,var(--border));
 }
@@ -176,11 +179,19 @@
 }
 @keyframes paperFloat { 50% { translate:0 -4px; rotate:-1deg; } }
 @container study (max-width:650px) {
-  .catalog .continueCard { margin-bottom:13px; }
+  .catalog .continueCard { margin-bottom:19px; }
   .catalog .continueCopy p { font-size:12px; }
   .report summary { flex-wrap:wrap; gap:13px; justify-content:space-between; font-size:12px; padding:15px; }
   .reportTrack { order:3; flex:1 0 100%; gap:2px; }
-  .report .stats { padding:0 9px 12px; }
+  .report .stats { padding:12px 9px; }
   .overview { margin-bottom:26px; }
   .page .lessonArt { padding-inline:6px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .report[open] .stats > div { animation: reportIn 210ms ease-out backwards; }
+  .report[open] .stats > div:nth-child(2) { animation-delay:35ms; }
+  .report[open] .stats > div:nth-child(3) { animation-delay:70ms; }
+  .reportToggle svg { transition:rotate 190ms ease; }
+}
+@keyframes reportIn { from { opacity:.45; translate:0 5px; } }

@@ -1,6 +1,6 @@
 .page {
   width: var(--study-width);
-  margin: clamp(24px, 3.5cqw, 40px) auto 60px;
+  margin: var(--study-gap) auto 60px;
 }
 .card {
   margin-bottom: var(--space-3);

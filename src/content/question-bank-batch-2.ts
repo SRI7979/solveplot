@@ -11,7 +11,7 @@ const provenance = (reference: string, samplePage?: number): QuestionBankQuestio
 export const BANK_BATCH_2: QuestionBankQuestion[] = [
   {
     id: "qb-021", title: "Compare workshop plans", skillId: "linear-one", difficulty: "Medium",
-    prompt: "A workshop offers two payment plans. Plan A charges 39 dollars plus 6 dollars per visit. Plan B charges 17 dollars plus 8 dollars per visit. For how many visits do the two plans have the same total cost?", answer: "11",
+    prompt: "A workshop offers two plans for using its equipment. Plan A costs 39 dollars plus 6 dollars per visit. Plan B costs 17 dollars plus 8 dollars per visit. For what number of visits is the total cost the same for both plans?", answer: "11",
     hint: "Write each plan's total using the same visit count, then make the totals equal.",
     provenance: provenance("College Board Math skills: linear equations in one variable"),
     solution: {
@@ -27,7 +27,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
   },
   {
     id: "qb-022", title: "Measure a steady drain", skillId: "linear-functions", difficulty: "Easy",
-    prompt: "Water drains from a tank at a constant rate. The tank holds 116 liters at 2 minutes and 80 liters at 8 minutes. By how many liters does the amount of water decrease each minute?",
+    prompt: "Water drains from a tank at a constant rate. Two minutes after the drain is opened, 116 liters of water remain in the tank. Eight minutes after the drain is opened, 80 liters remain. At what rate, in liters per minute, is water draining from the tank?",
     choices: ["6", "18", "36", "80"], answer: "6",
     hint: "Divide the decrease in water by the elapsed time between the two readings.",
     provenance: provenance("Digital SAT sample Math 3: interpreting a linear rate", 11),
@@ -41,7 +41,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
   },
   {
     id: "qb-023", title: "Find where a line meets the axis", skillId: "linear-two", difficulty: "Easy",
-    prompt: "The line $9x+4y=72$ intersects the y-axis at $(0,b)$. What is the value of $b$?", answer: "18",
+    prompt: "In the $xy$-plane, the $y$-intercept of the graph of $9x+4y=72$ is $(0,b)$. What is the value of $b$?", answer: "18",
     hint: "Graph the equation as written and select its intersection with the vertical axis.",
     provenance: provenance("Digital SAT sample Math 2: an equation's y-intercept", 11),
     solution: {
@@ -55,7 +55,7 @@ export const BANK_BATCH_2: QuestionBankQuestion[] = [
   },
   {
     id: "qb-024", title: "Make two lines miss", skillId: "linear-systems", difficulty: "Hard",
-    prompt: "For what value of $k$ does the system $3x+5y=17$ and $9x+ky=8$ have no solution?",
+    prompt: "In the system of equations $3x+5y=17$ and $9x+ky=8$, $k$ is a constant. If the system has no solution, what is the value of $k$?",
     choices: ["5", "8", "15", "51"], answer: "15",
     hint: "No solution requires parallel, distinct lines. Match the multiplier on the x and y coefficients, then compare the constants.",
     provenance: provenance("College Board Math skills: systems with no solution"),

@@ -1,5 +1,6 @@
 "use client";
 
+import NavigatorLegend from "@/app/question-bank/navigator-legend";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronDown, ChevronUp, Clock3, LockKeyhole, MapPin, Pause, Play, Timer, X } from "lucide-react";
 import { SolutionIcon, CalculatorIcon, HintIcon, SolvePlotTutorIcon } from "./bank-icons";
@@ -305,7 +306,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
           </label>
           <div className={styles.numericEntry} data-textbox>
             <span className={styles.answerBadge} data-visible={Boolean(currentCheck)} aria-hidden="true">{currentCheck?.correct ? <Check size={19} /> : <X size={19} />}</span>
-            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !currentCheck && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Enter a number or fraction" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
+            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !currentCheck && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Answer…" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
             {answerAction}
           </div>
           <div id={`${answerInputId}-hint`} className={styles.preview} data-checked={Boolean(currentCheck)} aria-hidden={Boolean(currentCheck)}>{preview !== null ? <><small>Answer preview</small><MathExpression latex={preview} /></> : <small>Fractions such as 3/2 are accepted</small>}</div>
@@ -340,9 +341,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
       {navOpen && items && onJump && <div ref={navPanel} id={navId} role="dialog" aria-label="Question navigator" className={styles.navigator}
         onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeNavigator(true); } }}>
         <header><strong>Questions in this set</strong><button className={styles.iconButton} onClick={() => closeNavigator(true)} aria-label="Close question navigator"><X size={18} /></button></header>
-        <div className={styles.navLegend} aria-hidden="true">
-          <span><MapPin size={14} /> Current</span><span><i data-status="new" /> Unanswered</span><span><i data-status="answered" /> Answered</span><span><i data-status="correct" /> Correct</span><span><i data-status="incorrect" /> Incorrect</span><span><Bookmark size={13} fill="currentColor" /> For review</span>
-        </div>
+        <NavigatorLegend />
         <ol className={styles.navGrid}>{items.map((item, index) => {
           const itemAttempt = item.attemptId ? progress.attempts[item.attemptId] : item.id === question.id ? attempt : undefined;
           const status = bankPracticeStatus(itemAttempt, item.id === question.id && answerEdited);

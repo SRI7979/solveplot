@@ -23,3 +23,10 @@
 }
 @media (max-width: 480px) { .body { padding: 42px 22px 22px; } }
 @media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open]::backdrop { animation: dim 170ms ease-out; }
+  .close svg { transition: rotate 180ms ease-out; }
+  .close:hover svg { rotate: 12deg; }
+}
+@keyframes dim { from { opacity:0; } }

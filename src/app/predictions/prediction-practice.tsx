@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronUp } from "lucide-react";
 import MathText from "@/components/math-text";
 import { useTutor } from "@/components/tutor-panel";
@@ -16,6 +16,16 @@ import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, Que
 import { predictionArt } from "./prediction-art";
 import styles from "./prediction-exam.module.css";
 
+type PracticeEntry = { answer: string; correct?: boolean };
+const subscribeMount = () => () => {};
+function readPractice(key: string): PracticeEntry | undefined {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (typeof value?.answer === "string" && value.answer.length <= 200 &&
+        (value.correct === undefined || typeof value.correct === "boolean")) return value;
+  } catch { /* Storage is optional. */ }
+}
+
 const href = (id: string) => "/practice-tests?question=" + id;
 
 /**
@@ -28,8 +38,19 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
   const inputId = useId();
   const navId = useId();
   const navTrigger = useRef<HTMLButtonElement>(null);
-  const [answer, updateAnswer] = useState("");
-  const [checked, setChecked] = useState<{ answer: string; correct: boolean } | null>(null);
+  // Untimed work is separate from scored attempts and belongs to this account and tab.
+  const prefix = "solveplot:practice:v1:" + scope + ":";
+  const mounted = useSyncExternalStore(subscribeMount, () => true, () => false);
+  const saved = useMemo(() => new Map(ids.map(id => [id, mounted ? readPractice(prefix + id) : undefined])), [ids, mounted, prefix]);
+  const [draft, setDraft] = useState<PracticeEntry>();
+  const entry = draft ?? saved.get(question.id);
+  const answer = entry?.answer ?? "";
+  const checked = entry?.correct === undefined ? null : entry;
+  function saveEntry(next: PracticeEntry) {
+    setDraft(next);
+    try { sessionStorage.setItem(prefix + question.id, JSON.stringify(next)); }
+    catch { /* The current question still works without storage. */ }
+  }
   const [revealed, setRevealed] = useState(false);
   const [crossOut, setCrossOut] = useState(false);
   const [eliminated, setEliminated] = useState<string[]>([]);
@@ -59,10 +80,9 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
   const stateOf = (choice: string): ChoiceState => showWork && choice === question.answer ? "correct"
     : current && answer === choice ? (current.correct ? "correct" : "incorrect") : undefined;
   function setAnswer(value: string) {
-    updateAnswer(value);
-    setChecked(null);
+    saveEntry({ answer: value });
   }
-  function check() { if (answer.trim()) setChecked({ answer, correct: gradeBankAnswer(question, answer) }); }
+  function check() { if (answer.trim()) saveEntry({ answer, correct: gradeBankAnswer(question, answer) }); }
   function closeNavigator(returnFocus: boolean) { setNavOpen(false); if (returnFocus) navTrigger.current?.focus(); }
 
   const art = predictionArt(question.skillId);
@@ -100,12 +120,18 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
         <Link className={bank.nextButton} href={nextId ? href(nextId) : "/practice-tests"} prefetch={false}>{nextId ? "Next" : "Finish"}<ArrowRight size={17} /></Link>
       </div>
       {navOpen && <QuestionNavigator id={navId} title={`Questions in ${moduleTitle}`} triggerRef={navTrigger} onClose={closeNavigator}
-        items={ids.map((id, index) => ({ id, label: `Question ${index + 1}${id === question.id ? ", current" : ""}`, current: id === question.id }))}
+        items={ids.map((id, index) => {
+          const active = id === question.id;
+          const response = active ? entry : saved.get(id);
+          const status = response?.correct !== undefined ? (response.correct ? "correct" : "incorrect")
+            : response?.answer.trim() ? "answered" : "new";
+          return { id, status, label: ["Question " + (index + 1), active && "current", status === "new" ? "unanswered" : status].filter(Boolean).join(", "), current: active };
+        })}
         onPick={index => { closeNavigator(false); if (ids[index] !== question.id) router.push(href(ids[index])); }} />}
     </>}>{prompt =>
     <article className={bank.question} data-flash={solved || undefined}>
       <div className={bank.questionTop}>
-        <span className={`${bank.questionNumber} ${styles.number}`}>{position}</span>
+        <span className={bank.questionNumber}>{position}</span>
         <span className={styles.topic} data-tone={art.tone}><i aria-hidden="true" />{question.topic}</span>
         <span className={`${bank.difficulty} ${styles.difficulty}`}><DifficultyMeter difficulty={question.difficulty} /></span>
         {question.choices && <CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} />}

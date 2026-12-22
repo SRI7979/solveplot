@@ -24,9 +24,8 @@
       .iconControl,
       .choiceControl
     ):hover:not(:disabled):not([aria-disabled="true"]) {
-    --press-face: var(--raised);
     --press-outline: var(--selection-border);
-    color: var(--selection-accent);
+    color: color-mix(in srgb, var(--selection-accent) 72%, var(--foreground));
   }
   :is(
     .primaryButton,
@@ -41,7 +40,8 @@
     cursor: not-allowed;
   }
   .iconControl {
-    --press-depth: 1px;
+    --press-depth: 0px;
+    --flat-press-scale: .972;
     --press-padding: 4px;
     --press-face: transparent;
     --press-base: transparent;
@@ -114,6 +114,7 @@
   }
   .segmentedControl > :is(.iconControl, .choiceControl) {
     --press-depth: 0px;
+    --flat-press-scale: .972;
     --press-face: transparent;
     --press-base: transparent;
     --press-outline: transparent;
@@ -205,6 +206,18 @@
   }
   .segmentedControl:not(.themeControlGroup) > .choiceControl:is([aria-pressed="true"], [aria-selected="true"]) > svg {
     animation: option-icon-select 200ms ease-out;
+  }
+  .segmentedControl.solverInputModes {
+    background: var(--surface);
+    border-color: var(--border);
+    border-radius: 999px;
+  }
+  .segmentedControl.solverInputModes::before {
+    background: var(--paper);
+    border-radius: 999px;
+  }
+  .segmentedControl.solverInputModes > .choiceControl {
+    border-radius: 999px;
   }
   .segmentedControl.workspacePanelSwitch {
     width: 100%;
@@ -510,7 +523,7 @@
 
 /* The glow lives on the moving face; the tactile base and hit area stay fixed. */
 .solveplot-shell[data-palette] {
-  --ui-control-glow: var(--selection-accent);
+  --ui-control-glow: var(--halo-color);
   :is(
     .primaryButton,
     .secondaryButton,
@@ -726,6 +739,16 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
 }
 
 
+/* Keep disclosure backgrounds flush with their container while pressing. */
+:where(.solveplot-shell, .cloud-page) details > summary {
+  --press-scale: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.solveplot-shell, .cloud-page) details > summary:active > :is(span, svg) {
+    scale: .97;
+  }
+}
+
 /* Press once. Raised faces set --press-scale to none and handle travel locally. */
 :root {
   --correct-ink: light-dark(#007054, #6af5c4);
@@ -737,15 +760,15 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
 .solveplot-shell[data-palette="candy"], .solveplot-shell[data-palette="candy"] :where(.cloud-page, [data-textbox]) {
   --halo-color: #93d6ff;
 }
-:where(.solveplot-shell,.cloud-page) :is(button, [role="button"], a[class]):not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *):is(:active, [data-pressing]) {
-  scale: var(--press-scale, .972);
+:where(body) :is(button, [role="button"], summary, a[href]):not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *):is(:active, [data-pressing]) {
+  scale: var(--press-scale, .96);
 }
-:where(.solveplot-shell, .cloud-page) :where(button, [role="button"], a[class]):where(:not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *)) {
+:where(body) :where(button, [role="button"], summary, a[href]):where(:not(:disabled, [aria-disabled="true"], .dcg-calculator-api-container *)) {
   touch-action: manipulation;
   transition: scale 110ms ease-out;
 }
 @media (hover:hover) {
-  :where(.solveplot-shell,.cloud-page) :is(button, [role="button"], a[class]):hover:not(:disabled, [aria-disabled="true"], [role="menuitem"], .dcg-calculator-api-container *) {
+  :where(.solveplot-shell,.cloud-page) :is(button, [role="button"], summary, a[href]):hover:not(:disabled, [aria-disabled="true"], [role="menuitem"], .dcg-calculator-api-container *) {
     filter: drop-shadow(0 0 4px color-mix(in srgb, var(--halo-color) 11%, transparent));
   }
 }
@@ -757,7 +780,7 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
               0 0 10px color-mix(in srgb, var(--halo-color) 14%, transparent);
 }
 @media (prefers-reduced-motion:reduce) {
-  :where(.solveplot-shell,.cloud-page) :is(button,[role="button"],a[class]):is(:active,[data-pressing]) { scale: none !important; }
+  :where(body) :is(button,[role="button"],summary,a[href]):is(:active,[data-pressing]) { scale: none !important; }
 }
 
 /* A single moving face shared by the help and method selectors. */
@@ -785,3 +808,43 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
 @media(prefers-reduced-motion:no-preference) {
   .studySwitch::before { transition:transform 245ms cubic-bezier(.2,.75,.25,1); }
 }
+
+/* One moving surface, shared by two- and three-option segmented controls. */
+[data-slide-track] {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  padding: 4px;
+  --segments: 2;
+  --index: 0;
+}
+[data-slide-track]:has(> button:nth-child(3)) { --segments: 3; }
+[data-slide-track]:has(> button:nth-child(2)[aria-pressed=true]) { --index: 1; }
+[data-slide-track]:has(> button:nth-child(3)[aria-pressed=true]) { --index: 2; }
+[data-slide-track]::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / var(--segments));
+  border-radius: inherit;
+  box-sizing: border-box;
+  background: var(--slide-fill);
+  border: 1px solid var(--slide-line);
+  box-shadow: 0 1px 4px #08092819;
+  transform: translateX(calc(var(--index) * 100%));
+  pointer-events: none;
+  z-index: -1;
+}
+[data-slide-track] > button { min-width: 0; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-slide-track]::before { transition: transform 255ms cubic-bezier(.22,.82,.28,1); }
+  [data-slide-track] > button { transition: color 170ms, scale 110ms; }
+  [data-slide-track] > button[aria-pressed=true] > svg { animation: sp-confirm 270ms ease-out; }
+  .solveplot-shell :is([role=menu],[role=listbox]):not([hidden]) { animation: sp-reveal 160ms ease-out; }
+  .solveplot-shell button[aria-pressed=true] > svg:is(.lucide-bookmark,.lucide-check,.lucide-flag) { animation: sp-confirm 260ms ease-out; }
+}
+@keyframes sp-confirm { 0% { scale:.84; } 65% { scale:1.12; } }
+@keyframes sp-reveal { from { opacity:.35; translate:0 -3px; } }

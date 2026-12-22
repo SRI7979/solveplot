@@ -54,8 +54,8 @@
   border-radius: 22px;
   background: var(--dropdown-background);
   box-shadow: var(--dropdown-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
-  backdrop-filter: blur(24px) saturate(130%);
+  -webkit-backdrop-filter: var(--dropdown-backdrop);
+  backdrop-filter: var(--dropdown-backdrop);
 }
 .options > p {
   margin: 5px 12px 4px;

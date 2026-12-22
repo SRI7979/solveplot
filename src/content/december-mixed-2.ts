@@ -6,7 +6,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-45", title: "Saving for a laptop", skill: "linear-one", level: "E", topic: "Linear equations", source: testAdvantage,
     mathSolution: "The student needs 175 − 40 = 135 additional dollars. At 15 dollars per week, that takes 135/15 = 9 weeks.",
-    prompt: "A student has 40 dollars and saves 15 dollars each week. After how many weeks will she have 175 dollars?",
+    prompt: "A student has 40 dollars in a savings account and deposits 15 dollars into the account at the end of each week. If there are no other transactions and the account earns no interest, after how many weeks will the balance be 175 dollars?",
     answer: "9",
     hint: "Graph her savings after x weeks and find where the total reaches 175.",
     idea: "Graph the savings total as a line and find where it meets 175 dollars.",
@@ -20,7 +20,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-46", title: "A taxi fare", skill: "linear-functions", level: "E", topic: "Linear models", source: testAdvantage,
     mathSolution: "Mileage costs 14 × 2.50 = 35 dollars. Add the 4-dollar fee to get 39 dollars.",
-    prompt: "A taxi charges a flat fee of 4 dollars plus 2.50 dollars per mile. How much does a 14-mile ride cost, in dollars?",
+    prompt: "The fare for a taxi ride consists of an initial charge of 4 dollars plus 2.50 dollars for each mile traveled. What is the fare, in dollars, for a 14-mile ride?",
     choices: ["35", "39", "42", "58"], answer: "39",
     hint: "Add the flat fee to the per-mile charge for 14 miles.",
     idea: "Add the flat fee to the mileage charge in a single line.",
@@ -31,7 +31,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-47", title: "A ball's height", skill: "nonlinear-functions", level: "E", topic: "Function evaluation", source: strategic,
     mathSolution: "Substitute t = 3: the height is −16(9) + 64(3) = −144 + 192 = 48 feet.",
-    prompt: "The height of a ball, in feet, $t$ seconds after it is thrown is $h(t)=-16t^2+64t$. What is its height after 3 seconds?",
+    prompt: "The function $h(t)=-16t^2+64t$ gives the height, in feet, of a ball above the ground $t$ seconds after the ball is thrown. What is the height, in feet, of the ball 3 seconds after it is thrown?",
     choices: ["16", "32", "48", "64"], answer: "48",
     hint: "Define the function in Desmos and evaluate it at 3.",
     idea: "Define the function once, then evaluate it at the given time.",
@@ -45,7 +45,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-48", title: "A sale price", skill: "percentages", level: "E", topic: "Percent change", source: prepGenix,
     mathSolution: "The discount is 0.15 × 80 = 12 dollars. Subtract it from 80 to get 68 dollars.",
-    prompt: "A backpack regularly costs 80 dollars and is on sale for 15% off. What is the sale price, in dollars?",
+    prompt: "A store sells a backpack at a discount of 15% off its regular price of 80 dollars. What is the sale price of the backpack, in dollars, before tax?",
     choices: ["12", "65", "68", "92"], answer: "68",
     hint: "Fifteen percent off leaves 85 percent of the price.",
     idea: "A 15% discount leaves 85% of the price, so multiply the regular price by 1 minus 0.15.",
@@ -56,7 +56,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-49", title: "A cylinder's volume", skill: "area-volume", level: "E", topic: "Volume", source: prepGenix,
     mathSolution: "Multiply base area by height: π × 3² × 10 = 90π ≈ 283 cm³.",
-    prompt: "A cylinder has radius 3 centimeters and height 10 centimeters. What is its volume, to the nearest cubic centimeter?",
+    prompt: "A right circular cylinder has a base with a radius of 3 centimeters and a height of 10 centimeters. What is the volume of the cylinder, in cubic centimeters, rounded to the nearest whole number?",
     choices: ["94", "188", "283", "848"], answer: "283",
     hint: "Volume is the area of the circular base times the height.",
     idea: "Type the cylinder volume formula with the given radius and height.",
@@ -83,7 +83,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-51", title: "Chairs and tables", skill: "linear-systems", level: "M", topic: "Systems", source: testAdvantage,
     mathSolution: "Double the first cost equation and multiply the second by 5. Subtract 10c + 6t = 690 from 10c + 20t = 1,600 to obtain 14t = 910. One table costs 65 dollars.",
-    prompt: "Five chairs and three tables cost 345 dollars. Two chairs and four tables cost 320 dollars. What is the cost, in dollars, of one table?",
+    prompt: "At a furniture store, 5 chairs and 3 tables cost a total of 345 dollars, and 2 chairs and 4 tables cost a total of 320 dollars. Each chair has the same price, and each table has the same price. What is the price, in dollars, of one table?",
     answer: "65",
     hint: "Let x be the price of a chair and y the price of a table, and write one equation for each purchase.",
     idea: "Graph the two purchases together. Their intersection gives the price of a chair and of a table.",
@@ -97,7 +97,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-52", title: "A long print job", skill: "ratios-units", level: "M", topic: "Unit conversions", source: strategic,
     mathSolution: "Divide pages by pages per minute: 12,150/45 = 270 minutes. Divide by 60 to get 4.5 hours.",
-    prompt: "A printer prints 45 pages per minute. How many hours does it need to print 12,150 pages?",
+    prompt: "A printer operates at a constant rate of 45 pages per minute. At this rate, how many hours will it take the printer to print 12,150 pages?",
     choices: ["3.6", "4.5", "16.2", "270"], answer: "4.5",
     hint: "Divide pages by the rate to get minutes, then change minutes to hours.",
     idea: "Divide the pages by the pages per hour in one line.",
@@ -133,7 +133,7 @@ export const MIXED_2: PredictionQuestion[] = [
   pq({
     id: "dec-55", title: "A tenth measurement", skill: "one-variable-data", level: "M", topic: "Data analysis", source: prepGenix,
     mathSolution: "The original total was 9 × 20 = 180. The new total is 10 × 22 = 220, so the added value is 40.",
-    prompt: "Nine measurements have a mean of 20. When a tenth measurement is added, the mean becomes 22. What is the tenth measurement?",
+    prompt: "The mean of a data set consisting of 9 measurements is 20. When one measurement is added to the data set, the mean of the resulting 10 measurements is 22. What is the value of the added measurement?",
     answer: "40",
     hint: "Compare the total of ten measurements with the total of the first nine.",
     idea: "Turn each mean back into a total, then subtract the totals.",

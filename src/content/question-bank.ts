@@ -13,7 +13,7 @@ const provenance = { kind: "original", author: "SolvePlot", batch: "batch-1", re
 export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   {
     id: "qb-001", title: "Find the missing input", skillId: "linear-one", difficulty: "Easy",
-    prompt: "What value of $x$ satisfies $5x+8=43$?", answer: "7",
+    prompt: "If $5x+8=43$, what is the value of $x$?", answer: "7",
     hint: "Desmos can graph an equation with only x. Look for the vertical line's x-coordinate.", provenance,
     solution: {
       mathSolution: "Subtract 8 from both sides to get 5x = 35. Divide by 5 to find x = 7.",
@@ -26,7 +26,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   {
     id: "qb-002", title: "Read a linear model", skillId: "linear-functions", difficulty: "Easy",
-    prompt: "A sensor's battery percentage after $t$ hours is modeled by $B(t)=90-6t$, for $0\\leq t\\leq 15$. According to the model, what percentage remains after 4 hours?",
+    prompt: "The function $B(t)=90-6t$, where $0\\leq t\\leq15$, models the percentage of a sensor’s battery charge remaining $t$ hours after the sensor is turned on. According to the model, what percentage of the charge remains 4 hours after the sensor is turned on?",
     choices: ["24%", "66%", "84%", "96%"], answer: "66%",
     hint: "Define the given function, then ask Desmos for its value when the input is 4.", provenance,
     solution: {
@@ -56,7 +56,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   {
     id: "qb-004", title: "Two types of tickets", skillId: "linear-systems", difficulty: "Medium",
-    prompt: "A small museum sold 16 tickets during its first hour. Adult tickets cost 3 dollars each, student tickets cost 2 dollars each, and the total collected was 41 dollars. How many adult tickets were sold?",
+    prompt: "During the first hour a museum was open, it sold a total of 16 tickets and collected 41 dollars in ticket sales. Each ticket was either an adult ticket costing 3 dollars or a student ticket costing 2 dollars. How many of the tickets sold during this hour were adult tickets?",
     choices: ["7", "8", "9", "11"], answer: "9",
     hint: "Use one equation for the number of tickets and another for their total cost.", provenance,
     solution: {
@@ -73,7 +73,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   {
     id: "qb-005", title: "Check two production limits", skillId: "linear-inequalities", difficulty: "Hard",
-    prompt: "A print studio makes $x$ small prints and $y$ large prints. A feasible order must satisfy both $4x+7y\\leq112$ and $3x+5y\\geq75$. Which order is feasible?",
+    prompt: "A print studio receives an order for $x$ small prints and $y$ large prints. To meet the studio’s production requirements, the order must satisfy both $4x+7y\\leq112$ and $3x+5y\\geq75$. Which of the following orders meets both requirements?",
     choices: ["(14, 9)", "(7, 9)", "(6, 14)", "(10, 10)"], answer: "(10, 10)",
     hint: "Test the coordinates in both expressions. A choice must pass both limits, not just one.", provenance,
     solution: {
@@ -92,7 +92,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   {
     id: "qb-006", title: "Fit equivalent forms", skillId: "equivalent-expressions", difficulty: "Hard",
-    prompt: "The identity $(x+3)(2x-5)=ax^2+bx+c$ is true for every real number $x$. What is the value of $a+b+c$?", answer: "-12",
+    prompt: "In the equation $(x+3)(2x-5)=ax^2+bx+c$, the numbers $a$, $b$, and $c$ are constants. If the equation is true for all real values of $x$, what is the value of $a+b+c$?", answer: "-12",
     hint: "Both sides are quadratics. A quadratic fit can find their coefficients without expanding the brackets by hand.", provenance,
     solution: {
       mathSolution: "Set x = 1 so the right side becomes a + b + c. The left side is (1 + 3)(2 − 5) = 4(−3) = −12.",
@@ -125,7 +125,7 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   {
     id: "qb-008", title: "Evaluate an exponential model", skillId: "nonlinear-functions", difficulty: "Medium",
-    prompt: "A laboratory models the mass of a sample after $t$ days by $M(t)=480(0.8)^{t/3}$ grams. According to this model, what is the mass after 6 days?",
+    prompt: "The function $M(t)=480(0.8)^{t/3}$ models the mass, in grams, of a sample $t$ days after the start of an experiment. According to the model, what is the mass of the sample, in grams, 6 days after the experiment begins?",
     choices: ["384 grams", "307.2 grams", "96 grams", "122.88 grams"], answer: "307.2 grams",
     hint: "Copy the function as written, including t/3 in the exponent, then evaluate M(6).", provenance,
     solution: {

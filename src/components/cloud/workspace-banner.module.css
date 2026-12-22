@@ -2,81 +2,59 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  width: min(95%, 1260px);
-  margin: clamp(20px, 2.5cqw, 40px) auto 0;
+  width: var(--study-width);
+  margin: var(--study-inset) auto 0;
   border-radius: var(--radius-2xl);
-  background: linear-gradient(115deg, #222767, #655ade 55%, #9ccfff);
-  color: white;
+  color-scheme: inherit;
+  color: var(--foreground);
+  background: linear-gradient(110deg, var(--sky-base, var(--surface)), var(--surface) 90%);
 }
-.banner:global(.cloud-page) :global(.sky) {
-  z-index: -3;
-}
-/* Rotate the sky and contrast wash together, keeping art and controls in their original colors. */
-.banner[data-tone="azure"] { --sky-hue: -32deg; }
-.banner[data-tone="violet"] { --sky-hue: 15deg; }
-.banner[data-tone="mint"] { --sky-hue: -93deg; }
-.banner[data-tone="lagoon"] { --sky-hue: -60deg; }
-.banner[data-tone="rose"] { --sky-hue: 83deg; }
-.banner[data-tone="gold"] { --sky-hue: 163deg; }
-.banner[data-tone="coral"] { --sky-hue: 125deg; }
-.banner[data-tone="iris"] { --sky-hue: 43deg; }
-.banner:global(.cloud-page) :global(.sky),
-.banner::before { filter: hue-rotate(var(--sky-hue)); }
-.banner::before,
 .banner::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
   pointer-events: none;
 }
-.banner::before {
-  z-index: -2;
-  background:
-    radial-gradient(ellipse 60% 175% at 95% 8%, #c2e7ff99, transparent 82%),
-    linear-gradient(100deg, #131c62da, #31277685 47%, transparent 75%);
+/* Blend a complementary tone behind the copy into the animated sky. */
+.banner:global(.cloud-page) :global(.sky) {
+  filter: hue-rotate(var(--sky-hue)) brightness(var(--sky-light, 1.12));
 }
-/* Keep warm clouds luminous without sacrificing contrast behind the heading. */
-.banner[data-tone="gold"] :global(.sky) {
-  filter: hue-rotate(var(--sky-hue)) brightness(1.55) saturate(1.35);
+.scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-.banner[data-tone="gold"]::before {
-  filter:none;
-  background:
-    radial-gradient(ellipse 65% 125% at 95% 5%, #ffed83aa, transparent 77%),
-    linear-gradient(108deg, #542045f2, #8a391ab8 48%, #ff983027 90%);
-}
-.banner[data-tone="coral"] :global(.sky) {
-  filter: hue-rotate(var(--sky-hue)) brightness(1.25);
-}
-.banner[data-tone="coral"]::before {
-  filter:none;
-  background:
-    radial-gradient(ellipse 60% 105% at 90% 0%, #ffb3ce8c, transparent 78%),
-    linear-gradient(103deg, #561643e0, #a1284e99 50%, #fe767136);
-}
-.banner::after {
+.banner:global(.cloud-page) :is(:global(.sky), .scenery) {
   z-index: -1;
-  background-image: linear-gradient(#fff3 1px, transparent 1px), linear-gradient(90deg, #fff3 1px, transparent 1px);
-  background-size: 31px 31px;
-  mask-image: radial-gradient(ellipse 40% 90% at 79% 53%, #0009, transparent);
+  mask-image: linear-gradient(105deg, transparent 3%, #0000000a 28%, #0003 46%, #000d 78%, #000 96%);
 }
+.banner[data-tone="azure"] { --sky-base: light-dark(#daf4fa, #16485f); --sky-hue: -32deg; }
+.banner[data-tone="violet"] { --sky-base: light-dark(#e3ebff, #323e73); --sky-hue: 15deg; }
+.banner[data-tone="mint"] { --sky-base: light-dark(#d7f5ef, #144b50); --sky-hue: -93deg; }
+.banner[data-tone="lagoon"] { --sky-base: light-dark(#d9ebff, #18446a); --sky-hue: -60deg; }
+.banner[data-tone="rose"] { --sky-base: light-dark(#fbe4da, #66374b); --sky-hue: 83deg; }
+.banner[data-tone="gold"] { --sky-base: light-dark(#ffead9, #694126); --sky-hue: 163deg; --sky-light: 1.65; }
+.banner[data-tone="coral"] { --sky-base: light-dark(#ffe2eb, #673651); --sky-hue: 125deg; --sky-light: 1.4; }
+.banner[data-tone="iris"] { --sky-base: light-dark(#e0f1ff, #264b6c); --sky-hue: 43deg; }
 .intro {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 22px;
-  min-height: clamp(244px, 23cqw, 286px);
-  padding: 34px clamp(30px, 4.4cqw, 60px);
+  min-height: clamp(188px, 17.5cqw, 212px);
+  padding: 24px clamp(24px, 3cqw, 38px);
 }
 .banner .copy h1 {
   margin: 0;
-  font: 590 clamp(38px, 4.3cqw, 50px)/1.08 var(--display);
-  letter-spacing: -.052em;
+  font: 610 clamp(30px, 3.5cqw, 39px)/1.08 var(--display);
+  letter-spacing: -.043em;
 }
 .banner .copy p {
-  max-width: 31em;
-  margin: 12px 0 0;
-  color: #f3f5ff;
+  max-width: 39em;
+  margin: 9px 0 0;
+  color: color-mix(in srgb, var(--foreground) 79%, var(--paper));
   font-size: 15px;
   line-height: 1.55;
   text-wrap: balance;
@@ -85,20 +63,20 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 23px;
+  gap: 12px;
+  margin-top: 18px;
 }
 .banner .actions > :is(a, button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 17px;
-  border: 1px solid #ffffff38;
+  border: 1px solid var(--control-edge);
   border-radius: calc(2 * var(--radius-lg));
-  background: #18205459;
-  color: white;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  color: inherit;
   font-size: 13.5px;
   font-weight: 550;
   line-height: 1.25;
@@ -109,60 +87,62 @@
   transition: background .18s, box-shadow .18s, scale .12s;
 }
 .banner .actions > :is(a, button):first-child {
-  background: white;
-  color: #16192e;
+  background: var(--foreground);
+  border-color: transparent;
+  color: var(--paper);
 }
 .banner .actions > :is(a, button):not(:disabled):hover {
-  box-shadow: 0 0 12px #dbf3ff35;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 9%, transparent);
 }
 .banner .actions > :is(a, button):not(:first-child):not(:disabled):hover {
-  background: #171b5099;
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-text) 15%, transparent);
 }
 .banner .actions > button:disabled { opacity: .62; cursor: not-allowed; }
 .art {
   position: relative;
-  width: clamp(230px, 27cqw, 326px);
-  margin-right: 2.5%;
+  width: clamp(186px, 21cqw, 252px);
+  margin-right: 3.5%;
   flex: none;
   pointer-events: none;
 }
 @container study (max-width: 820px) {
-  .intro { gap: 16px; min-height: 225px; }
+  .intro { gap: 16px; }
   .banner .copy p { font-size: 14px; }
-  .art { margin-right: 0; width: 30cqw; }
+  .art { margin-right: 0; width: 26cqw; }
 }
-@container study (max-width: 600px) {
-  .banner:global(.cloud-page) { margin-top: 0; width: calc(100% - 24px); border-radius: var(--radius-xl); }
-  .banner::before {
-    background:
-      linear-gradient(0deg, #1919538f, transparent 100%),
-      linear-gradient(100deg, #131c62da, #31277680 56%, transparent);
+@container study (max-width: 650px) {
+  .banner:global(.cloud-page) { border-radius: var(--radius-xl); }
+  .banner:global(.cloud-page) :is(:global(.sky), .scenery) {
+    mask-image: radial-gradient(ellipse 55% 74% at 100% 0%, #000 4%, #0009 48%, transparent);
   }
-  .banner:is([data-tone="gold"],[data-tone="coral"])::before {
-    background:
-      linear-gradient(0deg, #391327a8, transparent 91%),
-      linear-gradient(104deg, #521939e6, #93253780 53%, transparent 90%);
-  }
-  .intro { position: relative; padding: 18px 22px 24px; min-height: auto; }
-  .art { position: absolute; top: 18px; right: 22px; width: min(26cqw, 108px); margin: 0; }
+  .intro { position: relative; padding: 18px 20px 20px; min-height: auto; }
+  .art { position: absolute; top: 18px; right: 16px; width: min(25cqw, 115px); }
+  .copy { width: 100%; }
   .banner .copy h1 {
     display: flex;
     align-items: center;
     min-height: min(16cqw, 65px);
-    max-width: calc(100% - min(26cqw, 108px) - 6px);
-    font-size: clamp(27px, 7.8cqw, 38px);
+    max-width: calc(100% - min(25cqw, 115px) - 6px);
+    font-size: clamp(24px, 7.2cqw, 32px);
     text-wrap: balance;
   }
-  .banner .copy p { max-width: 100%; margin-top: 16px; text-wrap: balance; }
-  .copy { width: 100%; }
-  .actions { margin-top: 19px; gap: 7px; }
+  .banner .copy p { margin-top: 12px; }
+  .actions { margin-top: 16px; gap: 7px; }
   .banner .actions > :is(a, button) { font-size: 13px; padding-inline: 13px; }
 }
 @container study (max-width: 416px) {
   .banner .actions > :is(a, button):not(:only-child) svg { display: none; }
 }
 @container study (max-width: 380px) {
-  .intro { padding-inline: 18px; }
-  .art { right: 18px; }
+  .intro { padding-inline: 16px; }
   .banner .actions > :is(a, button) { font-size: 12px; padding-inline: 10px; gap: 5px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .actions > :is(a,button) > svg { transition: translate 180ms ease-out; }
+  .actions > :is(a,button):hover > svg:last-child { translate: 2px 0; }
+  .art { transition: translate 380ms ease-out, rotate 380ms ease-out; }
+  .banner:has(.actions :is(a,button):hover) .art { translate: 0 -3px; rotate: 1deg; }
 }

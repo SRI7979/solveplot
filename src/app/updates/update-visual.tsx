@@ -3,6 +3,7 @@ import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import styles from "./updates.module.css";
 
 const screenshots = {
+  navigator: { file: "navigator-20261222", width: 460, height: 349, alt: "Question navigator with a color key and numbered tiles", caption: "Use the color key to spot questions to revisit. This example shows sample progress." },
   "practice-tests": {
     file: "practice-tests-20261209", width: 1152, height: 540,
     alt: "Two SAT Math practice test cards with graph illustrations and a locked Coming soon panel below",

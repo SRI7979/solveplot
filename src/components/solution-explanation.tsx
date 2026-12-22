@@ -174,7 +174,6 @@ export default function SolutionExplanation({
     check.status === "contradicted" ? check.readAnswer : solution.readAnswer;
   const formattedAnswer = splitAnswerLabel(answer);
   const [summary, ...reasoning] = (solution.why ?? "").split(/(?<=[.!?])\s+(?=[A-Z])/);
-  const compact = tutorSource?.kind === "bank";
   // A sentence answer (an interpretation choice) reads as text, not a headline value.
   const proseAnswer = formattedAnswer.text.replace(/\$[^$]*\$/g, "").split(/\s+/)
     .filter(word => /[a-z]{2,}/i.test(word)).length >= 5;
@@ -297,16 +296,20 @@ export default function SolutionExplanation({
             </h3>
           </div>
           <p><MathText>{summary}</MathText></p>
-          {(reasoning.length > 0 || (compact && solution.handMath)) && (
+          {reasoning.length > 0 && (
             <details className={styles.whyDetail}>
               <summary className="disclosureControl">
                 Why this works <ChevronDown size={14} />
               </summary>
-              {reasoning.length > 0 && <p><MathText>{reasoning.join(" ")}</MathText></p>}
-              {compact && solution.handMath && <MathRequirements text={solution.handMath} />}
+              <p><MathText>{reasoning.join(" ")}</MathText></p>
             </details>
           )}
-          {!compact && solution.handMath && <MathRequirements text={solution.handMath} />}
+          {solution.handMath && (
+            <details className={styles.whyDetail}>
+              <summary className="disclosureControl">Math required <ChevronDown size={14} /></summary>
+              <MathRequirements text={solution.handMath} />
+            </details>
+          )}
         </section>
       ) : renderedSaveControl ? (
         <div className={`${styles.ideaHeading} ${styles.saveRow}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useGuestAuth } from "@/components/guest-auth-provider";
 import Link from "next/link";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
 import StudyIllustration from "@/components/cloud/StudyIllustration";
@@ -77,16 +78,22 @@ function SectionTestCard({ section, modules, snapshots }: { section: PredictionS
 export default function PracticeTestCatalog({ scope, modules, sections }: {
   scope: string | undefined; modules: CatalogModule[]; sections: PredictionSectionCard[];
 }) {
+  const { requestSignIn } = useGuestAuth();
   const snapshots = useSnapshots(scope, modules);
   return <div className={styles.page}>
-    <WorkspaceBanner tone="coral" title="Practice tests" description="Complete two timed SAT Math modules to get an estimated score out of 800"
+    <WorkspaceBanner tone="coral" title="Practice tests" description="Each test has two timed Math modules with a fixed difficulty sequence. Finish both to see your estimated score out of 800."
       illustration={<StudyIllustration subject="tests" />}>
-      {!scope && <Link href="/login?next=%2Fpractice-tests">Sign in to start <ArrowRight size={16} /></Link>}
+      {!scope && <button type="button" onClick={() => requestSignIn("test", "/practice-tests")}>Sign in to start <ArrowRight size={16} /></button>}
       <Link href="/question-bank">Question bank <ArrowRight size={16} /></Link>
     </WorkspaceBanner>
-    <div className={styles.cards}>
+    <div className={styles.cards} onClickCapture={event => {
+      if (scope || !(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href^="/practice-tests?"]');
+      if (!link) return;
+      event.preventDefault();
+      requestSignIn("test", link.pathname + link.search);
+    }}>
       {sections.map(section => <SectionTestCard key={section.id} section={section} modules={modules} snapshots={snapshots} />)}
     </div>
-    <p className={styles.comingSoon}>More practice tests coming soon</p>
   </div>;
 }

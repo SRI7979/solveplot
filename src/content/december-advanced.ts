@@ -31,7 +31,7 @@ export const ADVANCED: PredictionQuestion[] = [
   pq({
     id: "dec-25", title: "Reading a growth interval", skill: "nonlinear-functions", level: "M", topic: "Exponential change", source: testAdvantage,
     mathSolution: "Two hours multiply the population by 1.21. The one-hour multiplier is √1.21 = 1.1, an increase of 10%.",
-    prompt: "A culture's size is modeled by $P(t)=150(1.21)^{t/2}$, where $t$ is measured in hours. What is the percent increase per hour?",
+    prompt: "The function $P(t)=150(1.21)^{t/2}$ models the number of bacteria in a culture $t$ hours after an observation began. According to this model, the number of bacteria increases by $p$ percent each hour. What is the value of $p$?",
     choices: ["10%", "10.5%", "21%", "42%"], answer: "10%",
     hint: "One hour uses half of the two-hour exponent, so take a square root of the base.",
     idea: "The exponent t/2 means the base 1.21 is the two-hour multiplier. The hourly multiplier is its square root.",
@@ -71,7 +71,7 @@ export const ADVANCED: PredictionQuestion[] = [
   pq({
     id: "dec-28", title: "The common mean", skill: "one-variable-data", level: "M", topic: "Data analysis", source: prepGenix,
     mathSolution: "The combined mass is 9 × 14 + 6 × 19 = 240 grams. Divide by 15 samples to get 16 grams per sample.",
-    prompt: "Nine samples have a mean mass of 14 grams. A different group of six samples has a mean mass of 19 grams. What is the mean mass, in grams, of all 15 samples?",
+    prompt: "A researcher divided 15 samples into two groups. The 9 samples in group A had a mean mass of 14 grams, and the 6 samples in group B had a mean mass of 19 grams. What was the mean mass, in grams, of the 15 samples?",
     choices: ["15", "16", "16.5", "17.5"], answer: "16",
     hint: "Recover each group's total mass before combining the groups.",
     idea: "Turn each mean back into a total, add the totals, and divide by the number of samples.",
@@ -82,7 +82,7 @@ export const ADVANCED: PredictionQuestion[] = [
   pq({
     id: "dec-29", title: "Painting a floor plan", skill: "ratios-units", level: "M", topic: "Scale drawings", source: strategic,
     mathSolution: "Each square centimeter represents a square 2.5 m on each side. Multiply 18 by 2.5² to get 112.5 m².",
-    prompt: "On a scale drawing, 1 centimeter represents 2.5 meters. A region on the drawing has area 18 square centimeters. What real area, in square meters, does it represent?",
+    prompt: "On a scale drawing of a park, a length of 1 centimeter represents an actual length of 2.5 meters. A garden in the park is represented by a region with an area of 18 square centimeters. What is the actual area of the garden, in square meters?",
     choices: ["45", "72", "112.5", "281.25"], answer: "112.5",
     hint: "The scale applies to length in both directions, so area scales by the square of the factor.",
     idea: "Square the length scale to get the area scale, then multiply by the drawing's area.",
@@ -93,7 +93,7 @@ export const ADVANCED: PredictionQuestion[] = [
   pq({
     id: "dec-30", title: "Depth at two times", skill: "nonlinear-functions", level: "H", topic: "Quadratic vertices", source: regressify("OWNER-20261128-DIVE-QUADRATIC-DEPTH-01"),
     mathSolution: "Equal depths at 2 and 8 put the axis at t = 5. Write d = 15 + a(t − 5)². At t = 2, 6 = 15 + 9a, so a = −1. At t = 4 the depth is 14 m.",
-    prompt: "A diver's depth is modeled by a quadratic function of time. She is 6 meters deep at seconds 2 and 8 and reaches a maximum depth of 15 meters. What is her depth at second 4, in meters?",
+    prompt: "A quadratic function models a diver’s depth below the surface of the water, in meters, as a function of time, in seconds. The diver is at a depth of 6 meters at both 2 seconds and 8 seconds. If the maximum depth is 15 meters, what is the depth, in meters, at 4 seconds?",
     choices: ["9", "12", "14", "15"], answer: "14",
     hint: "The maximum happens halfway between two times with equal depth.",
     idea: "Fit a quadratic through three known points, then evaluate the fitted model at second 4.",
@@ -109,7 +109,7 @@ export const ADVANCED: PredictionQuestion[] = [
   pq({
     id: "dec-31", title: "The missing constant", skill: "linear-systems", level: "H", topic: "Systems", source: regressify("OWNER-20261123-INFINITE-SYSTEM-RATIO-01"),
     mathSolution: "Matching the y coefficients requires multiplying the first equation by −1.5. Then a + 2 = −12 and b = −30, so a + b = −14 − 30 = −44.",
-    prompt: "For every real $x$, the equations $8x-12y=20$ and $(a+2)x+18y=b$ describe the same line. What is $a+b$?",
+    prompt: "In the $xy$-plane, the graphs of $8x-12y=20$ and $(a+2)x+18y=b$ coincide, where $a$ and $b$ are constants. What is the value of $a+b$?",
     answer: "-44",
     hint: "The same line means every coefficient is multiplied by the same number.",
     idea: "Find the multiplier that turns the first equation's y-coefficient into the second's, then apply it to the other numbers.",

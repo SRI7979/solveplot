@@ -1,10 +1,10 @@
-.page { color: var(--foreground); }
+.page { color: var(--foreground); padding-bottom: var(--study-gap); }
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(18px, 2.3cqw, 28px);
   width: var(--study-width);
-  margin: clamp(24px, 3.5cqw, 40px) auto 0;
+  margin: var(--study-gap) auto 0;
 }
 .testCard {
   display: flex;
@@ -52,7 +52,7 @@
   color: #f1f5ff;
   font-size: clamp(12px, 3cqw, 15px);
 }
-.parts { margin: 10px 4cqw; }
+.parts { display: grid; gap: 8px; margin: 10px 4cqw; }
 .parts a {
   display: flex;
   gap: 12px;
@@ -107,7 +107,7 @@
 }
 .cta:hover { background: color-mix(in srgb, var(--foreground) 85%, var(--paper)); }
 .live { color: var(--muted); font-size: 12px; }
-.comingSoon { color: var(--muted); font-size: 13px; text-align: center; margin: 34px auto 60px; }
+
 @container study (max-width: 780px) {
   .cards { grid-template-columns: 100%; }
 }

@@ -20,7 +20,6 @@ import {
   ImageIcon,
   List,
   ScanLine,
-  ChartSpline,
 } from "lucide-react";
 import { Sky } from "@/components/cloud/Sky";
 import "@/components/cloud/cloud.css";
@@ -1427,7 +1426,6 @@ export default function SolverWorkspace({
                     )}
                     {!hasInput && (
                       <section className={styles.sampleSection}>
-                        <span className={styles.sampleIcon} aria-hidden="true"><ChartSpline size={25} /></span>
                         <div>
                           <h3>Try a sample question</h3>
                           <p>{userId ? "Find where a parabola and a line meet" : "Find the roots of a quadratic in Desmos"}</p>

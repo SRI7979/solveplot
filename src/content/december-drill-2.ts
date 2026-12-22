@@ -18,7 +18,7 @@ export const DRILL_2: PredictionQuestion[] = [
   pq({
     id: "dec-112", title: "A plumber's hourly rate", skill: "linear-functions", level: "M", topic: "Linear models", source: testAdvantage,
     mathSolution: "The two extra hours add 355 − 235 = 120 dollars. The trip fee cancels in this difference, giving an hourly rate of 120/2 = 60 dollars.",
-    prompt: "A plumber charges a trip fee plus an hourly rate. A 3-hour job costs 235 dollars and a 5-hour job costs 355 dollars. What is the plumber's hourly rate, in dollars?",
+    prompt: "A plumber charges a fixed fee for each service call plus a constant hourly rate for labor. The total charge for 3 hours of labor was 235 dollars, and the total charge for 5 hours of labor was 355 dollars. What is the hourly rate, in dollars, for labor?",
     answer: "60",
     hint: "Fit a line through the two jobs. The slope is the hourly rate.",
     idea: "Enter the two jobs as data, fit a line, and read its slope.",

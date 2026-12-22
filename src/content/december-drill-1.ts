@@ -20,7 +20,7 @@ export const DRILL_1: PredictionQuestion[] = [
   pq({
     id: "dec-90", title: "A burning candle", skill: "linear-functions", level: "E", topic: "Linear models", source: testAdvantage,
     mathSolution: "In eight hours the candle loses 1.5 × 8 = 12 inches. Its remaining height is 20 − 12 = 8 inches.",
-    prompt: "A candle is 20 inches tall and burns down 1.5 inches each hour. How tall is the candle after 8 hours?",
+    prompt: "A candle was 20 inches tall when it was first lit. As the candle burns, its height decreases at a constant rate of 1.5 inches per hour. What is the height of the candle, in inches, 8 hours after it was first lit?",
     choices: ["8", "12", "14", "18.5"], answer: "8",
     hint: "Subtract the height burned in 8 hours from the starting height.",
     idea: "Subtract the height burned in 8 hours from the starting height in a single line.",

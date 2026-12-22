@@ -48,7 +48,7 @@ export const ADVANCED_2: PredictionQuestion[] = [
   pq({
     id: "dec-70", title: "Predict from a table", skill: "two-variable-data", level: "M", topic: "Regression models", source: prepGenix,
     mathSolution: "Subtract x² from each listed y-value and the remainder is always 3. The quadratic is y = x² + 3, giving 81 + 3 = 84 at x = 9.",
-    prompt: "A table gives the pairs $(x,y)$: $(1,4)$, $(2,7)$, $(3,12)$, $(4,19)$, and $(5,28)$. A quadratic model $y=ax^2+bx+c$ fits them exactly. What does the model predict for $y$ when $x=9$?",
+    prompt: "The graph of the quadratic function $f$ passes through the points $(1,4)$, $(2,7)$, $(3,12)$, $(4,19)$, and $(5,28)$. If $f(x)=ax^2+bx+c$, where $a$, $b$, and $c$ are constants, what is the value of $f(9)$?",
     answer: "84",
     hint: "Enter the table and let Desmos fit the quadratic.",
     idea: "Enter the table as two lists, fit a quadratic, and evaluate the fitted model at 9.",
@@ -64,7 +64,7 @@ export const ADVANCED_2: PredictionQuestion[] = [
   pq({
     id: "dec-71", title: "A poll's margin of error", skill: "inference", level: "M", topic: "Margin of error", source: prepGenix,
     mathSolution: "Adding and subtracting 3.5 percentage points gives the plausible range 50.5% through 57.5%. The choice 56% lies in this range.",
-    prompt: "A poll of a random sample of residents found that 54% support a new library. The margin of error is 3.5 percentage points. Which of the following could be the percent of all residents who support the library?",
+    prompt: "Based on a random sample of residents of a town, a polling agency estimates that 54% of all residents of the town support building a new library. The margin of error for this estimate is 3.5 percentage points. Which of the following is a plausible value for the percentage of all residents who support building the library?",
     choices: ["46%", "50%", "56%", "61%"], answer: "56%",
     hint: "The population percent is plausibly within the margin of error of the sample percent, on both sides.",
     idea: "Compute the interval from the estimate minus and plus the margin of error, then pick the choice inside it.",
@@ -75,7 +75,7 @@ export const ADVANCED_2: PredictionQuestion[] = [
   pq({
     id: "dec-72", title: "Cylinder minus cone", skill: "area-volume", level: "M", topic: "Volume", source: prepGenix,
     mathSolution: "The cylinder has volume 25π × 12 = 300π. The cone is one third of that, so the difference is 200π and k = 200.",
-    prompt: "A cone and a cylinder each have a radius of 5 centimeters and a height of 12 centimeters. The volume of the cylinder minus the volume of the cone is $k\\pi$ cubic centimeters. What is $k$?",
+    prompt: "A right circular cone and a right circular cylinder each have a base radius of 5 centimeters and a height of 12 centimeters. The volume of the cylinder is $k\\pi$ cubic centimeters greater than the volume of the cone. What is the value of $k$?",
     answer: "200",
     hint: "Write both volumes with pi factored out, then subtract.",
     idea: "Type both volumes without the pi, since the answer is measured in pi, and subtract.",
@@ -101,7 +101,7 @@ export const ADVANCED_2: PredictionQuestion[] = [
   pq({
     id: "dec-74", title: "A doubling population", skill: "nonlinear-functions", level: "M", topic: "Exponential change", source: testAdvantage,
     mathSolution: "Set 2^(t/5) = 5,000/400 = 12.5. Taking logarithms gives t = 5 log(12.5)/log(2) ≈ 18.2 years, or 18 years.",
-    prompt: "A population is modeled by $P(t)=400(2)^{t/5}$, where $t$ is the number of years. According to the model, after how many years, to the nearest year, will the population reach 5,000?",
+    prompt: "The function $P(t)=400(2)^{t/5}$ models the population of a colony of insects $t$ years after the colony was established. According to the model, approximately how many years after the colony was established will its population reach 5,000? (Round to the nearest whole number.)",
     answer: "18",
     hint: "Graph the model and the target and find where they meet.",
     idea: "Graph the population model and the line at 5,000, then read where they meet.",

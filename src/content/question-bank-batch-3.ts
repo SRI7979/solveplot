@@ -5,7 +5,7 @@ const provenance = { kind: "original", author: "SolvePlot", batch: "batch-3", re
 export const BANK_BATCH_3: QuestionBankQuestion[] = [
   {
     id: "qb-041", title: "Trail markers", skillId: "linear-functions", difficulty: "Easy", provenance,
-    prompt: "A hiker starts at mile marker 3.5 and walks toward higher markers at 2.4 miles per hour. Which marker does she reach after 2.5 hours?",
+    prompt: "A hiker starts at mile marker 3.5 on a trail and walks at a constant speed of 2.4 miles per hour in the direction of increasing mile markers. What is the mile marker at the hiker’s position after 2.5 hours?",
     answer: "9.5",
     hint: "Add the distance traveled to the starting marker.",
     solution: {
@@ -20,7 +20,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
   },
   {
     id: "qb-042", title: "The last payment", skillId: "linear-one", difficulty: "Medium", provenance,
-    prompt: "A club pays a 36-dollar deposit toward a total of 246 dollars. After five equal payments it still owes 60 dollars. How many dollars was each payment?",
+    prompt: "A club paid a deposit of 36 dollars toward a total cost of 246 dollars. After the club made 5 additional payments of equal amounts, the unpaid balance was 60 dollars. What was the amount, in dollars, of each of the 5 payments?",
     answer: "30",
     hint: "Remove the deposit and unpaid balance before dividing.",
     solution: {
@@ -35,7 +35,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
   },
   {
     id: "qb-043", title: "Two-stage sampling", skillId: "probability", difficulty: "Medium", provenance,
-    prompt: "A tray contains 5 red, 3 blue, and 2 yellow beads. Two beads are drawn at random without replacement. What is the probability that both are blue?",
+    prompt: "A tray contains 5 red beads, 3 blue beads, and 2 yellow beads. One bead is selected at random and set aside. A second bead is then selected at random from the remaining beads. What is the probability that both beads selected are blue?",
     choices: ["1/15","1/10","3/20","1/3"], answer: "1/15",
     hint: "Multiply the chance of blue on the first draw by the chance of blue after that draw.",
     solution: {
@@ -66,7 +66,7 @@ export const BANK_BATCH_3: QuestionBankQuestion[] = [
   },
   {
     id: "qb-045", title: "A blend with two concentrations", skillId: "linear-systems", difficulty: "Hard", provenance,
-    prompt: "A lab mixes a 12% salt solution with a 32% salt solution to make 750 grams of a 20% solution. How many grams of the stronger solution are needed?",
+    prompt: "A technician combines two salt solutions, one containing 12% salt by mass and the other containing 32% salt by mass. The resulting solution has a mass of 750 grams and contains 20% salt by mass. How many grams of the 32% solution did the technician use?",
     answer: "300",
     hint: "Imagine first filling all 750 grams with the weaker mixture, then replacing some with stronger mixture.",
     solution: {

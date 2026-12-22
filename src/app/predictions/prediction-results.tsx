@@ -238,7 +238,7 @@ export default function PredictionResults({ title, parts, onRetake, retakeLabel 
     <section aria-labelledby="review-heading" className={styles.review}>
       <div className={styles.reviewHead}>
         <h2 id="review-heading">Review your answers</h2>
-        <div className={styles.filters} role="group" aria-label="Filter the review">{(["all", "missed", "marked"] as const).map(name =>
+        <div className={styles.filters} role="group" data-slide-track="" aria-label="Filter the review">{(["all", "missed", "marked"] as const).map(name =>
           <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name === "all" ? "All" : name === "missed" ? "Missed" : "Flagged"}<span>{counts[name]}</span></button>)}
         </div>
       </div>
