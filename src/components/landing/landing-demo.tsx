@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Script from 'next/script'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import { ArrowUpRight, Bookmark, Check, Copy, CornerDownRight, Expand, History, Monitor, Moon, Plus, RotateCcw, ScanLine, SlidersHorizontal, Sun } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Copy, CornerDownRight, Expand, History, Monitor, Moon, Plus, RotateCcw, ScanLine, Sun } from 'lucide-react'
 import { DEFAULT_APPEARANCE, PALETTES } from '@/lib/appearance'
 import { BRAND } from '@/lib/brand'
 import { MATH_OPTIONS, type DesmosCalculatorInstance } from '@/lib/desmos-engine'
@@ -191,29 +191,5 @@ export function LandingDemo() {
       </div>
     </div></div>
     <div className="showcase-under"><span>Compare the two methods above</span><Link href="/solve">Solve your own question <ArrowUpRight size={15}/></Link></div>
-  </section>
-}
-
-export function ProductPersonalization() {
-  const [palette, setPalette] = useState(DEFAULT_APPEARANCE.palette)
-  const current = PALETTES[palette]
-  const [background, , , , soft, brand] = current.light
-  return <section className="personalization-story" id="experience">
-    <div className="personalization-copy">
-      <h2>Set up your workspace</h2>
-      <p>Choose a palette, typeface, and light or dark mode in Settings. Your choices apply to the solver, History, and Saved tricks.</p>
-      <div className="palette-switches" aria-label="Preview workspace palette">{PALETTES.map((item, index) => <button key={item.name} type="button" aria-pressed={index === palette} onClick={() => setPalette(index)}><span style={{ background: item.light[5] }}/>{item.name}</button>)}</div>
-      <Link href="/settings">Customize your workspace <ArrowUpRight size={15}/></Link>
-    </div>
-    <div className="personalization-scene" style={{ background, color: brand }}>
-      <div className="appearance-mini">
-        <header><SlidersHorizontal size={16}/><span>Customize appearance</span></header>
-        <small>{current.name} · Modern · Raised · Round</small>
-        <div className="appearance-swatches">{[brand, soft, background].map((color) => <span key={color} style={{ background: color }}/>)}</div>
-        <div className="appearance-type">Your workspace<br/>in {current.name}</div>
-        <div className="appearance-bottom"><span>{current.note}</span><span style={{ background: brand, color: background }}><Check size={13}/>{current.name}</span></div>
-      </div>
-      <span className="scene-caption">Available in light and dark mode</span>
-    </div>
   </section>
 }

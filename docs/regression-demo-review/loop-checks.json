@@ -1,0 +1,10 @@
+[
+  {
+    "variant": "desktop",
+    "firstLastMeanChannelDifference": 0
+  },
+  {
+    "variant": "phone",
+    "firstLastMeanChannelDifference": 0.019929453262786598
+  }
+]

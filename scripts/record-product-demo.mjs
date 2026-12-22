@@ -1,49 +1,60 @@
-// Run with PLAYWRIGHT_MODULE set to an installed Playwright package, FFMPEG set
-// to its ffmpeg binary, and the dev server at DEMO_ORIGIN (localhost:3001).
-// This records deterministic sample states and the real Desmos graph, without
-// any solve/tutor calls. Output is a silent, 18-second VP8/WebM per composition.
+// One continuous scene, sampled at 24fps. No repeated screenshot slides.
+// Run the temporary demo-recording route first (coastal-review-routes.mjs).
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { once } from "node:events";
+import assert from "node:assert/strict";
 import sharp from "sharp";
+
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+if (!process.env.FFMPEG) throw Error("Set FFMPEG to an encoder with libvpx support");
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", headless: true });
 const origin = process.env.DEMO_ORIGIN || "http://localhost:3001";
+const fps = 24, duration = 12;
+const evidence = [];
 await mkdir("public/demo", { recursive: true });
+await mkdir("docs/regression-demo-review", { recursive: true });
 try {
-  for (const [name, width, height] of [["desktop", 960, 600], ["phone", 390, 510]]) {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light" });
-    const page = await context.newPage();
-    await page.route("**/api/solve**", route => route.abort());
-    await page.route("**/api/tutor**", route => route.abort());
+  for (const [name, width, height] of [["desktop", 1040, 650], ["phone", 420, 720]]) {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light" });
+    const errors = [];
+    let paid = 0;
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/api/solve**", route => { paid++; return route.abort(); });
+    await page.route("**/api/tutor**", route => { paid++; return route.abort(); });
     await page.goto(origin + "/demo-recording");
-    await page.waitForSelector('.recording-scene[data-ready="true"]');
+    await page.waitForFunction(() => window.seekDesmoDemo);
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(1800);
     await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-    const errors = await page.locator(".dcg-expression-error").count();
-    if (errors) throw Error("Desmos errors in the recording");
-    await sharp(await page.screenshot()).webp({ quality: 90 }).toFile(`public/demo/intersection-${name}.webp`);
-    const output = `public/demo/intersection-${name}.webm`;
-    const encoder = spawn(process.env.FFMPEG, ["-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", "12", "-i", "pipe:0", "-c:v", "libvpx", "-b:v", "650k", "-crf", "12", "-pix_fmt", "yuv420p", output], { stdio: ["pipe", "ignore", "pipe"] });
+    const output = `public/demo/regression-${name}.webm`;
+    const encoder = spawn(process.env.FFMPEG, ["-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(fps), "-i", "pipe:0", "-c:v", "libvpx", "-b:v", "1100k", "-crf", "12", "-pix_fmt", "yuv420p", output], { stdio: ["pipe", "ignore", "pipe"] });
     let log = "";
     encoder.stderr.on("data", chunk => { log += chunk; });
     encoder.stdin.on("error", () => console.error(log));
     const finished = once(encoder, "close");
-    for (let stage = 0; stage < 6; stage++) {
-      await page.keyboard.press(String(stage));
-      await page.waitForTimeout(150);
-      const frame = await page.screenshot({ type: "jpeg", quality: 95 });
-      for (let i = 0; i < 36; i++) {
-        if (!encoder.stdin.write(frame)) await once(encoder.stdin, "drain");
+    for (let index = 0; index < fps * duration; index++) {
+      const time = index === fps * duration - 1 ? duration : index / fps;
+      await page.evaluate(seconds => window.seekDesmoDemo(seconds), time);
+      const image = await page.screenshot({ type: "jpeg", quality: 93, caret: "initial" });
+      if (!encoder.stdin.write(image)) await once(encoder.stdin, "drain");
+      if ([0, 36, 108, 156, 230, 287].includes(index)) await sharp(image).png().toFile(`docs/regression-demo-review/${name}-${index}.png`);
+      if (index === 230) {
+        const result = await page.evaluate(() => window.desmoDemoResult());
+        for (const [key, expected] of Object.entries({ a: 1, b: 4, c: 3, answer: 143 })) assert.ok(Math.abs(result[key] - expected) < 1e-8, `${name}: invalid ${key}`);
+        assert.deepEqual(result.errors, []);
+        evidence.push({ name, width, height, duration, fps, result, paidRequests: paid });
+        await sharp(image).webp({ quality: 92 }).toFile(`public/demo/regression-${name}.webp`);
       }
     }
     encoder.stdin.end();
     const [code] = await finished;
     if (code !== 0) throw Error(log);
-    console.log(`Recorded ${output}: 18 seconds, ${width}×${height}`);
-    await context.close();
+    assert.equal(paid, 0);
+    assert.deepEqual(errors, []);
+    console.log(`Recorded ${name}: ${duration}s, ${fps}fps, validated by real Desmos`);
+    await page.close();
   }
+  await writeFile("docs/regression-demo-review/recording-checks.json", JSON.stringify(evidence, null, 2));
 } finally { await browser.close(); }

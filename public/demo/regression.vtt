@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00.000 --> 00:02.100
+Drag the question image into Desmo
+
+00:02.100 --> 00:03.500
+Select Solve to get the recommended method
+
+00:03.500 --> 00:05.350
+Enter (1, 8), (2, 15), (4, 35) in a Desmos table
+
+00:05.350 --> 00:07.850
+Fit y₁ ~ ax₁² + bx₁ + c: a = 1, b = 4, c = 3
+
+00:07.850 --> 00:10.800
+Evaluate a(10)² + b(10) + c to find f(10) = 143

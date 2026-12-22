@@ -5,6 +5,7 @@ import { ProductExample } from "./product-example";
 import { QuestionList } from "./question-list";
 import { LANDING_QUESTIONS } from "./questions";
 import { ExampleTutor } from "./example-tutor";
+import { ProductMemory } from "./product-memory";
 
 export function ProductStory() {
   return <>
@@ -18,7 +19,7 @@ export function ProductStory() {
     </section>
     <section className="coastal-section keep-section" aria-labelledby="keep-title">
       <div><h2 id="keep-title">Keep a useful technique<br />for the next question</h2><p>History keeps the complete solution. Saved tricks keeps the method and its calculator entries, so you can recognize when to use it again.</p></div>
-      <div className="saved-example"><span>Example saved trick</span><h3>Find where two graphs meet</h3><p><strong>When to use it</strong><br />Two equations share the same variables, and you need a coordinate that satisfies both.</p><ol><li>Graph both equations as written</li><li>Click their intersection</li><li>Read the coordinate the question asks for</li></ol><p className="example-caution">Check the question: an x-coordinate and a y-coordinate are different answers.</p></div>
+      <ProductMemory />
     </section>
     <section className="landing-faq refined-faq" id="questions" aria-labelledby="faq-title"><div className="faq-intro"><h2 id="faq-title">Before you start</h2><p>Questions about using {BRAND.name}</p><Link href="/faq" className="faq-page-link">All questions <ArrowRight size={16} /></Link></div><QuestionList questions={LANDING_QUESTIONS} /></section>
     <section className="coastal-final"><h2>Bring the question<br />you’re working on</h2><p>Create an account to upload a screenshot and open your workspace</p><Link className="coastal-primary" href="/login?mode=signup&next=%2Fsolve">Create an account <ArrowRight size={17} /></Link></section>

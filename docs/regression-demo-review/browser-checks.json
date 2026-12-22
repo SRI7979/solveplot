@@ -1,0 +1,50 @@
+{
+  "checks": [
+    {
+      "width": 390,
+      "media": {
+        "duration": 12,
+        "loop": true,
+        "muted": true,
+        "src": "http://localhost:3001/demo/regression-phone.webm"
+      },
+      "paidRequests": 0,
+      "calculatorRequests": 0,
+      "errors": [],
+      "features": "History / Saved tricks / Ask AI sample passed",
+      "loop": "pass"
+    },
+    {
+      "width": 768,
+      "media": {
+        "duration": 12,
+        "loop": true,
+        "muted": true,
+        "src": "http://localhost:3001/demo/regression-desktop.webm"
+      },
+      "paidRequests": 0,
+      "calculatorRequests": 0,
+      "errors": [],
+      "features": "History / Saved tricks / Ask AI sample passed",
+      "loop": "pass"
+    },
+    {
+      "width": 1363,
+      "media": {
+        "duration": 12,
+        "loop": true,
+        "muted": true,
+        "src": "http://localhost:3001/demo/regression-desktop.webm"
+      },
+      "paidRequests": 0,
+      "calculatorRequests": 0,
+      "errors": [],
+      "features": "History / Saved tricks / Ask AI sample passed",
+      "loop": "pass"
+    }
+  ],
+  "reducedMotion": "pass",
+  "staticFallback": "pass",
+  "failedMediaFallback": "pass",
+  "liveModelCalls": 0
+}

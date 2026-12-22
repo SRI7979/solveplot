@@ -1,55 +1,116 @@
-html:has(.recording-scene), body:has(.recording-scene) { margin: 0; padding: 0; background: #fff; color-scheme: light; }
-.recording-scene { width: 100vw; height: 100dvh; background: white; color: #192e35; font-family: var(--font-geist), sans-serif; font-size: 22px; overflow: hidden; }
-.recording-caption { display: flex; align-items: center; min-height: 68px; padding: 12px 28px; background: #edf4f5; font-size: 21px; font-weight: 500; border-bottom: 1px solid #cfdee2; }
-.recording-body { height: calc(100% - 68px); display: grid; grid-template-columns: 46% 54%; }
-.recording-steps { padding: 24px; border-right: 1px solid #d9e3e5; }
-.recording-question > span, .recording-method > span { display: block; color: #526a74; font-size: 16px; margin-bottom: 8px; }
-.recording-question p { font-size: 21px; line-height: 1.45; margin: 0 0 14px; }
-.recording-question > span:has(.katex) { color: #192e35; font-size: 23px; margin-top: 8px; }
-.recording-method { margin-top: 22px; border-top: 1px solid #d9e3e5; padding-top: 20px; }
-.recording-method h2 { font-size: 22px; font-weight: 500; margin: 0 0 14px; }
-.recording-row { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; }
-.recording-row b { color: #6a7f87; font-size: 14px; font-weight: 400; }
-.recording-read p { font-size: 19px; line-height: 1.5; margin: 18px 0 10px; }
-.recording-read strong { display: flex; align-items: baseline; gap: 18px; font-size: 17px; color: #216878; font-weight: 500; }
-.recording-read strong span { font: 400 38px Georgia, serif; }
-.recording-read mark { background: transparent; color: inherit; }
-.recording-read mark[data-highlight=true] { background: #d5e9ed; }
-.recording-ask { display: inline-block; background: #216878; color: white; padding: 10px 16px; border-radius: 8px; font-size: 17px; }
-.recording-graph { min-width: 0; min-height: 0; position: relative; }
-.recording-graph > div:first-child { width: 100%; height: 100%; }
-.recording-method[data-visible=false], .recording-read[data-visible=false] { visibility: hidden; }
-.recording-scene[data-stage="0"] .recording-graph > div:first-child { opacity: .12; }
-.recording-intro { position: absolute; top: 36%; left: 30px; right: 30px; font-size: 25px; line-height: 1.5; color: #526a74; }
-.recording-tutor { position: absolute; inset: 70px 24px auto; background: #fff; border: 1px solid #c6dce1; border-radius: 14px; padding: 28px; box-shadow: 0 12px 40px #192e3520; }
-.recording-tutor > span { display: block; color: #526a74; font-size: 16px; }
-.recording-tutor h2 { margin: 18px 0; font-size: 27px; font-weight: 500; letter-spacing: -.03em; }
-.recording-tutor p { margin: 18px 0; font-size: 21px; line-height: 1.65; }
-.recording-tutor small { color: #6a7f87; font-size: 14px; }
+html:has(.regression-recording), body:has(.regression-recording) { margin: 0; background: #edf3f4; color-scheme: light; }
+.regression-recording { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #edf3f4; color: #172d35; font: 400 22px/1.45 var(--font-geist), sans-serif; }
+.demo-app { position: absolute; left: 172px; top: 24px; width: 844px; height: 602px; overflow: hidden; background: #fff; border: 1px solid #cadde1; border-radius: 14px; box-shadow: 0 8px 30px #172d350a; }
+.demo-app > header { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; border-bottom: 1px solid #d9e3e5; background: #f9fbfb; }
+.demo-app > header a { font-size: 20px; pointer-events: none; }
+.demo-app > header a > span:first-child { width: 28px; height: 28px; }
+.demo-app > header > span { font-size: 16px; color: #526c74; }
+.demo-problem { position: absolute; left: 16px; top: 90px; width: 224px; padding: 18px; border: 1px solid #c5d5da; border-radius: 9px; background: white; box-shadow: 0 3px 8px #172d350c; z-index: 8; transform-origin: center; }
+.demo-problem[data-lifted=true] { box-shadow: 0 12px 28px #172d3526; }
+.demo-problem > span { display: block; margin-bottom: 12px; color: #526c74; font-size: 12px; }
+.regression-question { font-size: 16px; line-height: 1.5; color: #172d35; }
+.regression-question p { margin: 0; }
+.regression-question p:last-child { margin-top: 15px; }
+.regression-question table { width: 100%; margin-top: 15px; border-collapse: collapse; font: 400 18px Georgia, serif; }
+.regression-question th, .regression-question td { padding: 4px; font-weight: 400; text-align: center; }
+.regression-question tr:first-child { border-bottom: 1px solid #d9e3e5; }
+.demo-upload-view { position: absolute; inset: 56px 0 0; padding: 55px 116px; opacity: var(--upload-opacity, 1); }
+.demo-drop-zone { height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; border: 1.5px dashed #bed4db; border-radius: 14px; color: #526c74; background: white; transition: background 120ms, border-color 120ms; }
+.demo-drop-zone strong { font-size: 25px; font-weight: 500; color: #172d35; }
+.demo-drop-zone > span:not(.demo-uploaded) { font-size: 18px; }
+.regression-recording[data-drop=active] .demo-drop-zone { border-color: #216978; background: #e8f2f4; }
+.demo-uploaded { position: absolute; inset: 80px 150px auto; opacity: 0; }
+.regression-recording[data-phase=uploaded] .demo-drop-zone > :not(.demo-uploaded), .regression-recording[data-phase=processing] .demo-drop-zone > :not(.demo-uploaded) { opacity: 0; }
+.regression-recording[data-phase=uploaded] .demo-uploaded, .regression-recording[data-phase=processing] .demo-uploaded { opacity: 1; }
+.demo-uploaded .regression-question { font-size: 20px; }
+.demo-solve { height: 50px; font-size: 20px !important; border-radius: 10px !important; margin-top: 20px !important; }
+.demo-processing { display: none; align-items: center; justify-content: center; gap: 15px; font-size: 18px; color: #526c74; margin-top: 24px; }
+.regression-recording[data-phase=processing] .demo-processing { display: flex; }
+.demo-progress { width: 12px; height: 12px; border: 2px solid #d3e5e9; border-top-color: #216978; border-radius: 50%; }
+.demo-solution-view { position: absolute; inset: 56px 0 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); opacity: var(--solution-opacity, 0); }
+.demo-instructions { padding: 24px 20px; border-right: 1px solid #d9e3e5; min-width: 0; }
+.demo-recommendation { color: #216978; font-size: 13px; }
+.demo-instructions > h2 { margin-bottom: 32px; }
+.demo-instructions h2 { margin: 5px 0 12px; font-size: 26px; font-weight: 500; letter-spacing: -.03em; }
+.demo-instructions > p { font-size: 16px; line-height: 1.5; color: #526c74; margin: 0 0 25px; }
+.demo-instruction { display: flex; align-items: start; gap: 12px; margin-bottom: 22px; }
+.demo-instruction > b { color: #77929a; font-size: 13px; font-weight: 400; padding-top: 2px; }
+.demo-instruction > div { min-width: 0; }
+.demo-instruction h3 { font-size: 20px; font-weight: 500; margin: 0 0 8px; }
+.demo-instruction span { color: #526c74; font-size: 18px; }
+.demo-instruction [class*=equation] { padding: 8px 0; border: 0; border-radius: 0; background: transparent; color: #172d35; font-size: 22px; }
+.demo-coefficients { display: block; opacity: 0; }
+.regression-recording[data-fit=visible] .demo-coefficients { opacity: 1; }
+.demo-fitted { display: block; margin-top: 10px; opacity: 0; }
+.regression-recording[data-fit=visible] .demo-fitted { opacity: 1; }
+.demo-answer { display: flex; align-items: center; gap: 16px; padding: 10px 14px !important; border-radius: 9px !important; opacity: 0; background: #e6f1f3 !important; }
+.demo-answer > span { font-size: 17px; color: #526c74; }
+.demo-answer strong { font-size: 30px; font-weight: 500; letter-spacing: -.03em; }
+.demo-answer svg { margin-left: auto; color: #216978; }
+.regression-recording[data-answer=visible] .demo-answer { opacity: 1; }
+.demo-save { display: flex; align-items: center; gap: 8px; margin-top: 13px; border: 0; background: none; font-size: 13px; color: #526c74; }
+.demo-calculator { min-width: 0; min-height: 0; }
+.demo-workbench { display: flex; min-width: 0; min-height: 0; }
+.demo-workbench > .demo-calculator { flex: 1; }
+.demo-mobile-entries { display: none; }
+/* Camera framing: keep the actual table, fit parameters and evaluation;
+   leave ancillary statistics and the empty insertion row out of this lesson. */
+.regression-recording .dcg-statistics, .regression-recording .dcg-residuals { display: none !important; }
+.regression-recording .dcg-tabledata tr:last-child { display: none !important; }
+.regression-recording .dcg-tabledata .dcg-mq-root-block { font-size: 20px; }
+.regression-recording .dcg-parameters .dcg-mq-root-block { font-size: 18px; }
+.regression-recording .dcg-table-container { padding-bottom: 0 !important; }
+.demo-cursor { position: absolute; left: 0; top: 0; width: 28px; height: 34px; pointer-events: none; z-index: 12; }
+.demo-cursor svg { filter: drop-shadow(0 1px 2px #172d3520); }
+.demo-cursor > span { position: absolute; width: 24px; height: 24px; border: 1px solid #21697855; border-radius: 50%; top: -8px; left: -8px; opacity: 0; }
+.regression-recording[data-pressing=true] .demo-cursor > span { opacity: 1; }
+.demo-scene-label { position: absolute; left: 180px; bottom: 7px; font-size: 11px; color: #526c74; }
 @media (max-width: 700px) {
-  .recording-scene { font-size: 18px; }
-  .recording-caption { min-height: 48px; height: 48px; padding: 8px 16px; font-size: 15px; }
-  .recording-body { height: calc(100% - 48px); display: flex; flex-direction: column; }
-  .recording-steps { border-right: 0; padding: 16px; }
-  .recording-question > span:first-child { display: none; }
-  .recording-question p { font-size: 16px; line-height: 1.5; margin-bottom: 10px; }
-  .recording-question > span:has(.katex) { font-size: 19px; margin: 8px 0; }
-  .recording-method { margin-top: 0; padding-top: 0; border-top: 0; }
-  .recording-method > span { font-size: 12px; margin-bottom: 6px; }
-  .recording-method h2 { font-size: 18px; margin-bottom: 14px; }
-  .recording-row { font-size: 19px; margin-bottom: 10px; }
-  .recording-read { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .recording-read p { font-size: 14px; margin: 8px 0 0; }
-  .recording-read strong { font-size: 13px; gap: 8px; }
-  .recording-read strong span { font-size: 28px; }
-  .recording-graph { flex: 1; min-height: 0; border-top: 1px solid #d9e3e5; }
-  .recording-scene:not([data-stage="0"]) .recording-question { display: none; }
-  .recording-scene[data-stage="0"] .recording-method, .recording-scene[data-stage="0"] .recording-read { display: none; }
-  .recording-intro { top: 34%; left: 24px; font-size: 20px; }
-  .recording-ask { font-size: 13px; padding: 8px 12px; }
-  .recording-tutor { inset: 14px 14px auto; padding: 18px; }
-  .recording-tutor > span { font-size: 12px; }
-  .recording-tutor h2 { font-size: 21px; margin: 12px 0; }
-  .recording-tutor p { font-size: 16px; line-height: 1.55; margin: 12px 0; }
-  .recording-tutor small { font-size: 11px; }
+  .regression-recording { font-size: 18px; }
+  .demo-app { left: 12px; top: 192px; width: 396px; height: 510px; border-radius: 12px; }
+  .demo-app > header { height: 44px; padding: 0 14px; }
+  .demo-app > header a { font-size: 17px; }
+  .demo-app > header > span { font-size: 12px; }
+  .demo-problem { left: 38px; top: 16px; width: 344px; padding: 14px 18px; }
+  .demo-problem > span { display: none; }
+  .regression-question { font-size: 15px; }
+  .regression-question table { font-size: 18px; margin-top: 8px; }
+  .regression-question p:last-child { margin-top: 8px; }
+  .demo-upload-view { top: 44px; padding: 40px 22px; }
+  .demo-drop-zone { height: 280px; gap: 14px; }
+  .demo-drop-zone strong { font-size: 22px; }
+  .demo-drop-zone > span:not(.demo-uploaded) { font-size: 16px; }
+  .demo-uploaded { inset: 75px 40px auto; }
+  .demo-uploaded .regression-question { font-size: 16px; }
+  .demo-solution-view { inset: 44px 0 0; display: flex; flex-direction: column; }
+  .demo-instructions { flex: 0 0 auto; padding: 13px 16px 10px; border: 0; border-bottom: 1px solid #d9e3e5; }
+  .demo-recommendation { font-size: 11px; }
+  .demo-instructions h2 { font-size: 20px; margin: 3px 0; }
+  .demo-instructions > h2 { margin-bottom: 3px; }
+  .demo-instructions > p { display: none; }
+  .demo-instruction { display: none; }
+  .demo-calculator { flex: 1; min-height: 0; }
+  .demo-workbench { flex: 1; flex-direction: column; }
+  .demo-workbench > .demo-calculator { flex: 1; min-height: 170px; border-bottom: 1px solid #d9e3e5; }
+  .demo-mobile-entries { display: block; flex: 0 0 325px; position: relative; padding: 8px 20px 12px; }
+  .demo-table-action { position: absolute; top: 9px; right: 15px; border: 0; background: transparent; color: #526c74; font: inherit; font-size: 14px; }
+  .demo-mobile-table { width: 170px; margin: 0 auto 8px; border-collapse: collapse; font-size: 20px; opacity: 0; }
+  .demo-mobile-table td, .demo-mobile-table th { width: 50%; height: 33px; padding: 2px 15px; text-align: center; font-weight: 400; }
+  .demo-mobile-table th { border-bottom: 1px solid #b6cbd2; }
+  .demo-mobile-table td:first-child, .demo-mobile-table th:first-child { border-right: 1px solid #b6cbd2; }
+  .demo-mobile-table tr + tr { border-bottom: 1px solid #e1eaec; }
+  .regression-recording[data-table=visible] .demo-mobile-table { opacity: 1; }
+  .demo-mobile-table [data-cell] { opacity: 0; }
+  .regression-recording[data-cells="1"] [data-cell="1"], .regression-recording[data-cells="2"] [data-cell="1"], .regression-recording[data-cells="2"] [data-cell="2"], .regression-recording[data-cells="3"] [data-cell="1"], .regression-recording[data-cells="3"] [data-cell="2"], .regression-recording[data-cells="3"] [data-cell="3"], .regression-recording[data-cells="4"] [data-cell="1"], .regression-recording[data-cells="4"] [data-cell="2"], .regression-recording[data-cells="4"] [data-cell="3"], .regression-recording[data-cells="4"] [data-cell="4"], .regression-recording[data-cells="5"] [data-cell]:not([data-cell="6"]), .regression-recording[data-cells="6"] [data-cell] { opacity: 1; }
+  .demo-mobile-regression { padding: 9px 0; border-top: 1px solid #e1eaec; font-size: 23px; opacity: 0; }
+  .demo-mobile-regression small { display: block; margin-top: 5px; color: #526c74; font: 400 15px var(--font-geist), sans-serif; }
+  .regression-recording[data-fit=visible] .demo-mobile-regression { opacity: 1; }
+  .demo-mobile-evaluation { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 0; border-top: 1px solid #e1eaec; font-size: 22px; opacity: 0; }
+  .demo-mobile-evaluation strong { font-size: 25px; font-weight: 500; color: #216978; }
+  .regression-recording[data-evaluation=visible] .demo-mobile-evaluation { opacity: 1; }
+  .demo-answer { position: absolute; top: 14px; right: 15px; padding: 5px 10px !important; gap: 8px; }
+  .demo-answer strong { font-size: 25px; }
+  .demo-answer > span { font-size: 13px; }
+  .demo-answer svg, .demo-save { display: none; }
+  .demo-scene-label { left: 20px; font-size: 10px; bottom: 3px; }
 }

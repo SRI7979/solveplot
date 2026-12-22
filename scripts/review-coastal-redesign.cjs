@@ -26,14 +26,14 @@ const checks = [];
       await page.goto(origin);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
-      await page.evaluate(() => { const v = document.querySelector('video'); v.pause(); v.currentTime = 16; });
+      await page.evaluate(() => { const v = document.querySelector('video'); v.pause(); v.currentTime = 9.6; });
       await page.waitForTimeout(200);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'landing overflow ' + width);
       assert.match(await page.getByRole('link', { name: 'Create an account', exact: true }).first().getAttribute('href'), /mode=signup/);
       assert.equal(paid, 0); assert.equal(calculators, 0, 'no live calculator loaded by the hero');
       const media = await page.locator('video').evaluate(v => ({ source: v.currentSrc, duration: v.duration }));
       assert.ok(media.source.includes(width <= 700 ? 'phone' : 'desktop'));
-      assert.ok(Math.abs(media.duration - 18) < .2);
+      assert.ok(Math.abs(media.duration - 12) < .2);
       if ([390, 768, 1363].includes(width)) {
         await page.screenshot({caret:'initial', path: path.join(out, 'landing-' + width + '.png'), fullPage: true });
         await page.screenshot({caret:'initial', path: path.join(out, 'hero-' + width + '.png') });

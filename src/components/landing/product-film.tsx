@@ -28,8 +28,8 @@ export function ProductFilm() {
     const update = () => {
       reduced.current = motion.matches;
       player.pause();
-      player.poster = mobile.matches ? "/demo/intersection-phone.webp" : "/demo/intersection-desktop.webp";
-      player.src = mobile.matches ? "/demo/intersection-phone.webm" : "/demo/intersection-desktop.webm";
+      player.poster = mobile.matches ? "/demo/regression-phone.webp" : "/demo/regression-desktop.webp";
+      player.src = mobile.matches ? "/demo/regression-phone.webm" : "/demo/regression-desktop.webm";
       player.load();
     };
     update();
@@ -50,17 +50,16 @@ export function ProductFilm() {
     if (video.current.paused) { userPaused.current = false; void video.current.play().catch(() => setFailed(true)); }
     else { userPaused.current = true; video.current.pause(); }
   }
-  return <figure className="product-film" ref={host} aria-label="An 18-second recorded example of graphing two equations and explaining their intersection">
-    <div className="film-top"><span>Inside {BRAND.name}</span><span>Recorded example · 18 seconds</span></div>
+  return <figure className="product-film" ref={host} aria-label={`A 12-second guided example: drag a question into ${BRAND.name}, enter a table, fit a quadratic, and find f(10) = 143`}>
     <div className="film-media">
-      <picture className="film-poster"><source media="(max-width: 700px)" srcSet="/demo/intersection-phone.webp" /><Image src="/demo/intersection-desktop.webp" alt="Example: graph both equations and read the intersection (7, 22); the requested x-coordinate is 7" width={960} height={600} unoptimized priority /></picture>
-      <video ref={video} muted playsInline preload="none" width={960} height={600} style={failed ? { opacity: 0 } : undefined} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setFailed(true)} aria-describedby="film-description">
-        <track kind="captions" src="/demo/intersection.vtt" srcLang="en" label="English" />
+      <picture className="film-poster"><source media="(max-width: 700px)" srcSet="/demo/regression-phone.webp" /><Image src="/demo/regression-desktop.webp" alt="Quadratic regression of (1, 8), (2, 15), (4, 35): a = 1, b = 4, c = 3; a(10)² + b(10) + c = 143" width={1040} height={650} unoptimized priority /></picture>
+      <video ref={video} muted loop playsInline preload="none" width={1040} height={650} style={failed ? { opacity: 0 } : undefined} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setFailed(true)} aria-describedby="film-description">
+        <track kind="captions" src="/demo/regression.vtt" srcLang="en" label="English" />
       </video>
       <noscript><style>{".film-controls button{display:none}"}</style><p>See the worked example below for the complete steps</p></noscript>
     </div>
     <figcaption className="film-controls">
-      <span id="film-description">{failed ? "Playback unavailable · explore the example below" : "Graph → read the point → understand why"}</span>
+      <span id="film-description">{failed ? "Playback unavailable · explore the example below" : "Guided example · 12 seconds"}</span>
       <div><button type="button" aria-label="Show demonstration captions" aria-pressed={captions} onClick={() => { setCaptionVisibility(video.current, !captions); setCaptions(!captions); }}>CC</button><button type="button" aria-label={playing ? "Pause demonstration" : "Play demonstration"} onClick={toggle}>{playing ? <Pause size={16} /> : <Play size={16} />}</button><button type="button" aria-label="Replay demonstration" onClick={() => { if (video.current) { video.current.currentTime = 0; userPaused.current = false; void video.current.play().catch(() => setFailed(true)); } }}><RotateCcw size={16} /></button></div>
     </figcaption>
   </figure>;

@@ -22,7 +22,7 @@
 .coastal-primary:hover { background: #1a5866; }
 .coastal-secondary { padding: 12px 0; font-size: 14px; text-decoration: underline !important; text-underline-offset: 5px; }
 .hero-caption { position: absolute; bottom: 25px; width: 100%; text-align: center; color: #284451; font-size: 13px; }
-.product-film { margin: 0; min-width: 0; border: 1px solid #cddde3; border-radius: 14px; background: #fff; box-shadow: 0 24px 70px #06122755; overflow: hidden; color: var(--ink); }
+.product-film { margin: 0; min-width: 0; border: 1px solid #cddde3; border-radius: 14px; background: #edf3f4; box-shadow: 0 14px 40px #06122730; overflow: hidden; color: var(--ink); }
 .film-top { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f6f9f9; font-size: 12px; }
 .film-top span:first-child { font-weight: 550; }
 .film-top span:last-child { color: var(--quiet); }
@@ -72,6 +72,18 @@
 .saved-example p { margin-bottom: 20px; font-size: 14px; }
 .saved-example strong { font-weight: 500; color: var(--ink); }
 .saved-example .example-caution { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid #d0dfe2; font-size: 13px; }
+.memory-example { border: 1px solid var(--line); border-radius: 12px; padding: 0 28px 26px; background: #fff; min-height: 365px; }
+.memory-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.memory-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; font: inherit; font-size: 14px; color: var(--quiet); cursor: pointer; }
+.memory-tabs button[aria-pressed=true] { color: var(--teal); border-bottom-color: var(--teal); }
+.memory-caption { display: block; margin-bottom: 18px; font-size: 12px; color: var(--quiet); }
+.memory-example h3 { font-size: 20px; font-weight: 500; letter-spacing: -.025em; }
+.memory-example p { font-size: 14px; margin: 12px 0; }
+.memory-answer { display: flex; align-items: center; gap: 24px; margin: 20px 0; color: var(--quiet); font-size: 13px; }
+.memory-answer strong { color: var(--ink); font-size: 30px; font-weight: 500; }
+.memory-example a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--teal); font-size: 14px; }
+.memory-example ol { padding-left: 20px; list-style: decimal; margin: 18px 0 8px; font-size: 15px; line-height: 1.65; }
+.memory-example li + li { margin-top: 10px; }
 .coastal-final { padding: 70px 0 80px; text-align: center; border-top: 1px solid var(--line); }
 .coastal-final h2 { font-family: var(--font-stix), Georgia, serif; font-size: clamp(36px, 4vw, 52px); font-weight: 400; }
 .coastal-final p { margin: 20px 0 24px; font-size: 15px; color: var(--quiet); }
@@ -105,7 +117,7 @@
   .coastal-secondary { font-size: 13px; }
   .mobile-coast { display: block; height: 130px; margin: 12px -20px -5px; background: url("/images/desmo-starlit-coast.webp") center 70% / cover; mask-image: linear-gradient(transparent, black 24%); }
   .product-film { border-radius: 12px; position: relative; box-shadow: 0 12px 35px #03132c66; }
-  .film-media { aspect-ratio: 390 / 510; }
+  .film-media { aspect-ratio: 420 / 720; }
   .film-media video { object-fit: cover; }
   .film-top { padding: 12px; font-size: 11px; }
   .film-controls { padding-left: 12px; font-size: 11px; }
