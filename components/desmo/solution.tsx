@@ -81,14 +81,13 @@ export function Solution({ method, setMethod, active, setActive, saved, onSave, 
               onClick={() => setMethod(s.id)}
               className={cn('relative flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition-all', method === s.id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground')}
             >
-              {s.id === 'shortcut' && <Sparkles className={cn('size-3.5', method === s.id && 'text-brand')} />}
               <span className="truncate font-semibold">{s.name}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex gap-3 rounded-2xl border border-brand/15 bg-brand-soft p-4">
+      <div className="flex gap-3 border-l-2 border-brand/40 py-1 pl-4">
         <Lightbulb className="mt-0.5 size-4 shrink-0 text-brand" />
         <div className="flex flex-col gap-1">
           <h3 className="text-sm font-medium">The idea</h3>
@@ -122,9 +121,9 @@ export function Solution({ method, setMethod, active, setActive, saved, onSave, 
                   aria-label={`Explain ${step.expression}`}
                   className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left transition-all', active === i ? 'border-brand/40 bg-brand-soft' : 'bg-muted/40 hover:bg-muted')}
                 >
-                  <span className={cn('math truncate text-xl', active === i && 'text-brand')}>{step.expression}</span>
+                  <span className={cn('math min-w-0 overflow-x-auto whitespace-nowrap text-lg', active === i && 'text-brand')}>{step.expression}</span>
                   <span className={cn('flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs transition-opacity', active === i ? 'text-brand opacity-100' : 'text-muted-foreground opacity-0 group-hover:opacity-100')}>
-                    <Lightbulb className="size-3.5" />Explain
+                    <Lightbulb className="size-3.5" /><span className="sr-only">Explain</span>
                   </span>
                 </button>
                 <p className="text-[13px] leading-relaxed text-muted-foreground">{step.text}</p>

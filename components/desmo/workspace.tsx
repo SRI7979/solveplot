@@ -80,8 +80,8 @@ export function Workspace() {
     <div className="flex min-h-dvh bg-background">
       <Sidebar view={view} setView={setView} onNew={newProblem} />
 
-      <div className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
-        <div className="flex min-h-0 flex-1 flex-col lg:rounded-2xl lg:bg-card/40 lg:shadow-card">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:static lg:rounded-t-2xl lg:bg-transparent lg:px-5">
             <Logo className="lg:hidden" />
             <div className="hidden items-center gap-2 text-sm lg:flex">
@@ -129,14 +129,14 @@ export function Workspace() {
             <HistoryView tricks={view === 'tricks'} saved={saved} trickSaved={trickSaved} onOpen={() => { setView('solver'); setPhase('solved') }} onTrick={() => { setView('solver'); setPhase('solved'); setMethod('shortcut'); setTutor(1) }} />
           ) : (
             <>
-              <div className="flex gap-1 border-b p-2 lg:hidden" role="tablist" aria-label="Workspace panels">
+              <div className="flex gap-1 border-b p-2 min-[820px]:hidden" role="tablist" aria-label="Workspace panels">
                 {(['solution', 'graph'] as const).map(t => (
-                  <button key={t} role="tab" aria-selected={mobileTab === t} onClick={() => setMobileTab(t)} className={cn('h-9 flex-1 rounded-xl text-sm font-medium capitalize transition-all', mobileTab === t ? 'bg-card shadow-card' : 'text-muted-foreground')}>{t}</button>
+                  <button key={t} role="tab" aria-selected={mobileTab === t} onClick={() => setMobileTab(t)} className={cn('h-9 flex-1 rounded-xl text-sm font-medium capitalize transition-all', mobileTab === t ? 'bg-card shadow-card' : 'text-muted-foreground')}>{t === 'solution' ? 'Explanation' : 'Calculator'}</button>
                 ))}
               </div>
 
-              <main className="flex min-h-0 flex-1 flex-col gap-2 p-2 lg:grid lg:grid-cols-[minmax(360px,420px)_1fr] lg:p-3 xl:grid-cols-[440px_1fr]">
-                <section aria-label="Problem and solution" className={cn('flex min-h-0 flex-col overflow-y-auto rounded-2xl bg-card shadow-card lg:h-[calc(100dvh-5.5rem)]', mobileTab !== 'solution' && 'hidden lg:flex')}>
+              <main className="flex min-h-0 flex-1 flex-col gap-4 p-3 min-[820px]:grid min-[820px]:grid-cols-[minmax(300px,38%)_minmax(0,1fr)] min-[820px]:p-4 xl:gap-5 xl:p-5">
+                <section aria-label="Problem and solution" className={cn('flex min-h-0 flex-col overflow-y-auto rounded-2xl bg-card shadow-card min-[820px]:h-[calc(100dvh-6rem)]', mobileTab !== 'solution' && 'hidden min-[820px]:flex')}>
                   <div className="flex flex-col gap-6 p-4 sm:p-5">
                     {phase === 'initial' ? (
                       <div
@@ -212,7 +212,7 @@ export function Workspace() {
                   </div>
                 </section>
 
-                <section aria-label="Desmos calculator" className={cn('flex h-[calc(100dvh-8.5rem)] min-h-[480px] flex-col lg:h-[calc(100dvh-5.5rem)]', mobileTab !== 'graph' && 'hidden lg:flex')}>
+                <section aria-label="Desmos calculator" className={cn('flex h-[calc(100dvh-8.5rem)] min-h-[480px] flex-col min-[820px]:h-[calc(100dvh-6rem)]', mobileTab !== 'graph' && 'hidden min-[820px]:flex')}>
                   <DesmosGraph method={method} active={active} setActive={setActive} solved={phase === 'solved'} stepLabels={content[method].steps.map(s => s.title)} />
                 </section>
               </main>

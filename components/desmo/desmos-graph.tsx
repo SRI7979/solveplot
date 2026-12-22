@@ -113,10 +113,18 @@ export function DesmosGraph({ method, active, setActive, stepLabels, solved }: {
     if (!c || status !== 'ready') return
     c.setBlank()
     c.setMathBounds(BOUNDS)
-    // invertedColors flips every hue, so pre-invert our palette to keep blue curves blue in dark mode.
+    if (solved) scenes[method].expressions.forEach(e => c.setExpression(e))
+  }, [method, solved, status])
+
+  useEffect(() => {
+    const c = calc.current
+    if (!c || status !== 'ready' || !solved) return
+    // Update only colors so theme changes preserve edited expressions and viewport bounds.
     const palette: Record<string, string> = dark ? { [BRAND]: '#946400', [ACCENT]: '#00a3a3', [MUTED]: '#6e6e66' } : {}
-    if (solved) scenes[method].expressions.forEach(e => c.setExpression(typeof e.color === 'string' && palette[e.color] ? { ...e, color: palette[e.color] } : e))
-  }, [method, solved, status, dark])
+    scenes[method].expressions.forEach(e => {
+      if (typeof e.color === 'string') c.setExpression({ id: e.id, color: palette[e.color] || e.color })
+    })
+  }, [dark, method, solved, status])
 
   useEffect(() => {
     const c = calc.current
@@ -143,7 +151,6 @@ export function DesmosGraph({ method, active, setActive, stepLabels, solved }: {
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium">
             <span className="relative flex size-2">
               <span className={cn('absolute inline-flex size-full rounded-full', status === 'ready' ? 'bg-success' : status === 'error' ? 'bg-destructive' : 'bg-subtle')} />
-              {status === 'ready' && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />}
             </span>
             Desmos
           </div>
@@ -153,11 +160,9 @@ export function DesmosGraph({ method, active, setActive, stepLabels, solved }: {
               {stepLabels.map((label, i) => (
                 <button
                   key={label}
-                  role="listitem"
-                  onMouseEnter={() => setActive(i)}
-                  onMouseLeave={() => setActive(null)}
+                  aria-pressed={active === i}
+                  onClick={() => setActive(active === i ? null : i)}
                   onFocus={() => setActive(i)}
-                  onBlur={() => setActive(null)}
                   className={cn('flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors', active === i ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
                 >
                   <span className="font-mono text-[10px] opacity-70">{String(i + 1).padStart(2, '0')}</span>
