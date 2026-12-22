@@ -1,6 +1,7 @@
-import { applyAnswerState, type RowEvaluation } from "./answer-consistency";
+import { applyAnswerState, numbersMatch, type RowEvaluation } from "./answer-consistency";
 import { normalizeDesmosExpressions } from "./desmos-latex";
-import type { AnswerState } from "./solver-schema";
+import type { AnswerState, SolutionResult } from "./solver-schema";
+import { isNumericResult } from "./result-contract";
 
 /**
  * Pre-flight: before any row reaches the student, the exact batch the visible
@@ -14,7 +15,7 @@ import type { AnswerState } from "./solver-schema";
  * promotion rule. desmos-engine.ts runs it against a real calculator.
  */
 
-export const ROW_ID_PREFIX = "desmo_";
+export const ROW_ID_PREFIX = "solveplot_";
 const EXPRESSION_COLORS = ["#169ed5", "#8a5ce6", "#e78a29", "#229b6b"];
 
 type SliderBounds = { min: number; max: number; step: number };
@@ -105,7 +106,25 @@ export type Checkable = {
   id: string;
   rows: ReadonlyArray<{ latex: string; slider: SliderBounds | null }>;
   answerState: AnswerState | null;
+  result?: SolutionResult | null;
 };
+
+/** Syntax acceptance is not readout agreement. Missing/graphical evaluations stay unverified.
+ * This compares only the declared readout, not the original problem's proof or constraints.
+ * Do not store it in the expression-only engine cache: identical rows can have different claims.
+ */
+export function checkMethodReadout(result: SolutionResult | null | undefined, verdict: PreflightVerdict): PreflightVerdict {
+  if (verdict.status !== "clean" || !result || !isNumericResult(result) || result.row === null || result.value === null || result.answerFrom === "reasoning") return verdict;
+  const evaluation = verdict.evaluations[result.row];
+  if (!evaluation) return verdict;
+  const observed = evaluation.type === "Number" && result.listIndex === null ? evaluation.value
+    : evaluation.type === "ListOfNumber" && result.listIndex !== null ? evaluation.value[result.listIndex - 1] : undefined;
+  if (observed !== undefined && Number.isFinite(observed) && numbersMatch(observed, result.value)) return verdict;
+  return {
+    status: "error", rows: verdict.rows,
+    errors: [{ row: result.row, message: `The calculator readout ${observed === undefined ? "has a different shape or missing list entry" : `is ${observed}`} instead of the claimed ${result.value}. This method needs correction.` }],
+  };
+}
 
 export type PreflightRun<M> = {
   verdicts: Map<string, PreflightVerdict>;
@@ -138,11 +157,12 @@ export async function preflightInRankOrder<M extends Checkable>(
   for (const method of methods) {
     if (options.isCancelled?.()) break;
     const trusted = method.rows.length === 0 || Boolean(options.trusted?.(method));
-    const verdict = method.rows.length === 0
+    const engineVerdict = method.rows.length === 0
       ? emptyVerdict()
       : trusted
         ? ({ status: "clean", rows: method.rows.length, evaluations: {} } as const)
         : await check(calculatorPayload(method.rows, method.answerState));
+    const verdict = checkMethodReadout(method.result, engineVerdict);
     if (options.isCancelled?.()) break;
     verdicts.set(method.id, verdict);
     options.onVerdict?.(method, verdict, !trusted);
