@@ -12,6 +12,7 @@ export default function StudyMenu({
   displayLabel = label,
   icon,
   value,
+  selectedValues,
   options,
   onSelect,
 }: {
@@ -19,6 +20,7 @@ export default function StudyMenu({
   displayLabel?: string;
   icon?: ReactNode;
   value: string;
+  selectedValues?: readonly string[];
   options: Option[];
   onSelect: (value: string) => void;
 }) {
@@ -119,7 +121,7 @@ export default function StudyMenu({
 
   function choose(option: Option) {
     onSelect(option.value);
-    close(true);
+    if (!selectedValues) close(true);
   }
 
   return (
@@ -158,13 +160,14 @@ export default function StudyMenu({
         >
           {options.map((option, index) => {
             const Icon = option.icon;
+            const selected = selectedValues ? selectedValues.includes(option.value) : option.value === value;
             const content = (
               <>
                 <span className={styles.optionIcon}>
                   <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <span className={styles.optionLabel}>{option.label ?? option.value}</span>
-                {value === option.value && <Check size={17} aria-hidden="true" />}
+                {selected && <Check size={17} aria-hidden="true" />}
               </>
             );
             const common = { className: styles.option, tabIndex: -1, onClick: () => choose(option) };
@@ -172,8 +175,8 @@ export default function StudyMenu({
               <button
                 key={option.value}
                 type="button"
-                role="menuitemradio"
-                aria-checked={value === option.value}
+                role={selectedValues ? "menuitemcheckbox" : "menuitemradio"}
+                aria-checked={selected}
                 ref={(node) => {
                   items.current[index] = node;
                 }}

@@ -21,7 +21,7 @@
 
 .collection {
   width: var(--study-width);
-  margin: clamp(24px, 3.5cqw, 40px) auto 56px;
+  margin: var(--study-gap) auto 56px;
 }
 .signIn { font: inherit; }
 .emptyState + .examples { margin-top: 32px; }

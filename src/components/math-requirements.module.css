@@ -1,17 +1,10 @@
 .card {
   container-type: inline-size;
-  margin-top: 20px;
+  margin-top: 10px;
   padding: 16px 20px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--raised);
-}
-.heading {
-  margin: 0 0 8px;
-  color: var(--foreground);
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.4;
 }
 .items {
   display: grid;

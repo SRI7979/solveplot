@@ -178,7 +178,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
     </>}>{prompt =>
     <article className={bank.question}>
       <div className={bank.questionTop}>
-        <span className={`${bank.questionNumber} ${exam.number}`}>{attempt.index + 1}</span>
+        <span className={bank.questionNumber}>{attempt.index + 1}</span>
         <button type="button" className={bank.reviewButton} aria-pressed={marked} onClick={() => update(settled => toggleMarked(settled, q.id))}>
           <Bookmark size={17} fill={marked ? "currentColor" : "none"} />{marked ? "Flagged for review" : "Flag for review"}</button>
         {q.choices && <span className={bank.difficulty}><CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} /></span>}

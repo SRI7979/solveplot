@@ -1,7 +1,7 @@
-import { Bookmark, CalendarDays, ChartNoAxesCombined, Check, GraduationCap, ListChecks, LockKeyhole, Sigma, Timer, UserRound } from "lucide-react";
+import { Bookmark, CalendarDays, ChartNoAxesCombined, Check, GraduationCap, ListChecks, PenLine, LockKeyhole, Sigma, Timer, UserRound } from "lucide-react";
 import styles from "./study-illustration.module.css";
 
-type Subject = "bank" | "learn" | "tests" | "tricks" | "progress" | "profile";
+type Subject = "english" | "bank" | "learn" | "tests" | "tricks" | "planner" | "progress" | "profile";
 
 function AnswerSheet({ timed }: { timed: boolean }) {
   return (
@@ -38,7 +38,7 @@ function AnswerSheet({ timed }: { timed: boolean }) {
   );
 }
 
-function Book() {
+function Book({reading=false}:{reading?:boolean}) {
   return (
     <svg viewBox="0 0 214 144" fill="none" strokeLinejoin="round">
       <path d="M4 18Q54 3 107 24Q158 4 210 18V137Q158 125 107 142Q54 125 4 137Z" fill="#91b7ff" stroke="#6681e3" strokeWidth="5" />
@@ -47,9 +47,14 @@ function Book() {
       <path d="M107 16V134" stroke="#d1d9f3" strokeWidth="2" />
       <path d="M26 29Q50 23 82 31" stroke="#7570dc" strokeLinecap="round" strokeWidth="7" />
       <path d="M26 47Q53 42 90 51M26 61Q53 56 90 65M26 75Q53 70 74 76M122 98Q155 88 182 94M122 111Q142 104 165 105" stroke="#c8d1e8" strokeLinecap="round" strokeWidth="4" />
+      {reading ? <>
+        <text x="130" y="59" fontFamily="Georgia, serif" fontSize="40" fill="#5647aa">Aa</text>
+        <path d="M122 75Q150 66 182 70" stroke="#b6a7f2" strokeLinecap="round" strokeWidth="5"/>
+      </>:<>
       <path d="M119 55H191M153 19V83" stroke="#9daaca" strokeWidth="2" />
       <path d="M123 24Q153 126 183 24" stroke="#2785ed" strokeLinecap="round" strokeWidth="4" />
       <circle cx="153" cy="75" r="4" fill="#ff9273" />
+      </>}
       <path d="M71 118L85 120V143L78 136L71 141Z" fill="#ff8562" />
     </svg>
   );
@@ -57,9 +62,11 @@ function Book() {
 
 const themes = {
   bank: { icon: ListChecks, label: "x = 4" },
+  english: { icon: PenLine, label: "Evidence" },
   learn: { icon: GraduationCap, label: "y = x² − 1" },
   tests: { icon: Timer, label: "35 min" },
   tricks: { icon: Bookmark, label: "Saved" },
+  planner: { icon: CalendarDays, label: "Test day" },
   progress: { icon: ChartNoAxesCombined, label: "This week" },
   profile: { icon: LockKeyhole, label: "Account" },
 };
@@ -68,10 +75,24 @@ export default function StudyIllustration({ subject }: { subject: Subject }) {
   const { icon: Icon, label } = themes[subject];
   return (
     <div className={styles.scene} data-subject={subject} aria-hidden>
-      {subject !== "learn" && <div className={styles.back} />}
+      {subject !== "learn" && subject !== "english" && <div className={styles.back} />}
       <div className={styles.paper}>
-        {subject === "learn" && <Book />}
+        {(subject === "learn" || subject === "english") && <Book reading={subject === "english"}/>}
         {(subject === "bank" || subject === "tests") && <AnswerSheet timed={subject === "tests"} />}
+        {subject === "planner" && (
+          <svg viewBox="0 0 200 140" fill="none">
+            <path d="M0 18Q0 0 18 0H182Q200 0 200 18V34H0Z" fill="#349dd5" />
+            {[37, 162].map((x) => (
+              <path key={x} d={`M${x} -7v24`} stroke="#184b85" strokeWidth="9" strokeLinecap="round" />
+            ))}
+            {Array.from({ length: 21 }, (_, i) => (
+              <rect key={i} x={13 + (i % 7) * 26} y={45 + Math.floor(i / 7) * 29} width="17" height="16"
+                rx="4" fill={[2, 4, 8, 11, 14, 16].includes(i) ? "#93ccff" : "#d8e1f6"} />
+            ))}
+            <circle cx="151.5" cy="82" r="15" fill="#ff8762" />
+            <path d="m144 82 5 5 10-11" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
         {subject === "tricks" && (
           <>
             <div className={styles.noteTitle}><Sigma /> Difference of squares</div>

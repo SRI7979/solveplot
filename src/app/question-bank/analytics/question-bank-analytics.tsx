@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
-import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react";
+import s from "@/components/study/study.module.css";
+import { ChevronLeft, ChartNoAxesCombined, ArrowRight, Bookmark } from "lucide-react";
 import { useQuestionBankProgress, getBankMetrics } from "@/components/use-question-bank-progress";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import type { BankQuestionSummary } from "@/lib/question-bank-types";
@@ -20,14 +19,13 @@ export default function Analytics({ catalog, scope }: { catalog: BankQuestionSum
   const warning = syncStatus === "session-only" ? "This browser cannot save progress to device storage. Keep this tab open to retain this session."
     : syncStatus === "sign-in-required" ? "Sign in again to sync your activity to your account." : null;
 
-  return <div>
-    <WorkspaceBanner tone="rose" title="Your progress"
-      description={isGuest ? "Sign in to sync your practice history across devices" : "See how often you practice and which questions you got right"}
-      illustration={<StudyIllustration subject="progress" />}>
-      <Link href="/question-bank"><ArrowLeft size={16} />Question bank</Link>
-      {isGuest && <button onClick={() => requireSignIn("bank", "/question-bank/analytics")}>Sign in <ArrowRight size={16} /></button>}
-    </WorkspaceBanner>
+  return <div className={s.page}>
+    <Link className={s.mutedLink} href="/question-bank"><ChevronLeft size={16}/>Back to Question Bank</Link>
     <div className={styles.analyticsPage}>
+      <header className={s.intro}>
+        <h1 className={s.heading}><ChartNoAxesCombined aria-hidden/>Math analytics</h1>
+        {isGuest && <button className={s.pill} onClick={() => requireSignIn("bank", "/question-bank/analytics")}>Sign in <ArrowRight size={16} /></button>}
+      </header>
       <BankStats metrics={metrics} />
       {isGuest && !warning && <p className={styles.notice}>Your preview activity is saved on this device</p>}
       {warning && <p role="status" className={styles.notice}>{warning}</p>}

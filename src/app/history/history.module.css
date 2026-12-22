@@ -98,7 +98,7 @@
 .content {
   width: var(--study-width);
   margin-inline: auto;
-  padding: 36px 0 72px;
+  padding: var(--study-gap) 0 72px;
 }
 .toolbar,
 .search,

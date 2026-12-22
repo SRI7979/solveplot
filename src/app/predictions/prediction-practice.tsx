@@ -105,7 +105,7 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
     </>}>{prompt =>
     <article className={bank.question} data-flash={solved || undefined}>
       <div className={bank.questionTop}>
-        <span className={`${bank.questionNumber} ${styles.number}`}>{position}</span>
+        <span className={bank.questionNumber}>{position}</span>
         <span className={styles.topic} data-tone={art.tone}><i aria-hidden="true" />{question.topic}</span>
         <span className={`${bank.difficulty} ${styles.difficulty}`}><DifficultyMeter difficulty={question.difficulty} /></span>
         {question.choices && <CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} />}

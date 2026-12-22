@@ -142,6 +142,13 @@ export function mergeBankProgress(left: QuestionBankProgress, right: QuestionBan
 export function questionAttempt(progress: QuestionBankProgress, questionId: string): BankAttempt | null {
   return Object.values(progress.attempts).filter(item => item.questionId === questionId).reduce<BankAttempt | null>((latest, item) => latest ? newest(latest, item, value => value.startedAt) : item, null);
 }
+export function studyStreak(days: Set<string>, now = new Date()) {
+  let streak = 0;
+  const cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  if (!days.has(cursor.toISOString().slice(0, 10))) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  while (days.has(cursor.toISOString().slice(0, 10))) { streak++; cursor.setUTCDate(cursor.getUTCDate() - 1); }
+  return streak;
+}
 export function getBankMetrics(progress: QuestionBankProgress, now = new Date()) {
   const firstChecks = new Map<string, BankCheck>(); const reveals = new Map<string, string>(); const days = new Set<string>();
   let attempts = 0, timeMs = 0;
@@ -153,10 +160,8 @@ export function getBankMetrics(progress: QuestionBankProgress, now = new Date())
     for (const day of checkedDays(attempt)) days.add(day);
   }
   const correct = [...firstChecks].filter(([questionId, checked]) => checked.correct && (!reveals.has(questionId) || Date.parse(reveals.get(questionId)!) > Date.parse(checked.at))).length;
-  const activityDays = [...days].sort(); let streak = 0;
-  const cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  if (!days.has(cursor.toISOString().slice(0, 10))) cursor.setUTCDate(cursor.getUTCDate() - 1);
-  while (days.has(cursor.toISOString().slice(0, 10))) { streak++; cursor.setUTCDate(cursor.getUTCDate() - 1); }
+  const activityDays = [...days].sort();
+  const streak = studyStreak(days, now);
   return { attempted: firstChecks.size, correct, accuracy: firstChecks.size ? correct / firstChecks.size * 100 : null,
     reviewCount: Object.values(progress.annotations).filter(item => item.review).length, revealed: reveals.size, attempts, timeMs, streak, activityDays };
 }

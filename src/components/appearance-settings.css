@@ -8,7 +8,7 @@
   .appearancePageInner {
     width: var(--study-width);
     margin-inline: auto;
-    padding: 36px 0 70px;
+    padding: var(--study-gap) 0 70px;
   }
   .appearanceAccountLink[aria-busy="true"] { cursor: progress; }
   .appearanceAccountSpinner { animation: appearance-spin 850ms linear infinite; }

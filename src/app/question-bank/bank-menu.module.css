@@ -1,13 +1,13 @@
 .wrapper { position:relative; min-width:0; }
-.trigger { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:44px; padding:10px 19px; border:1px solid var(--border); border-radius:999px; color:var(--foreground); background:var(--surface); font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 2px 0 var(--border); transition:background 140ms,border-color 140ms,box-shadow 140ms; }
+.trigger { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:44px; padding:10px 19px; border:1px solid var(--border); border-radius:999px; color:var(--foreground); background:var(--surface); font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:none; transition:background 140ms,border-color 140ms,box-shadow 140ms; }
 .trigger>svg:first-child { color:var(--muted); width:18px; flex:none; }
 .trigger span { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .trigger[data-quiet=true] { background:transparent; color:var(--muted); }
 /* Match the raised catalog actions, including their shallow press. */
-.trigger:is(:hover,:focus-visible,[aria-expanded=true]) { color:var(--foreground); background:var(--weighted-hover-face); border-color:var(--weighted-hover-border); box-shadow:0 2px 0 var(--weighted-hover-border),var(--weighted-hover-glow); }
+.trigger:is(:hover,:focus-visible,[aria-expanded=true]) { color:var(--dropdown-accent); border-color:var(--weighted-hover-border); box-shadow:var(--weighted-hover-glow); }
 .trigger:is(:hover,:focus-visible,[aria-expanded=true])>svg { color:inherit; }
-.wrapper .trigger { --press-scale:none; transition:background 140ms,border-color 140ms,box-shadow 140ms,translate 120ms ease-out; touch-action:manipulation; }
-.wrapper .trigger:active:not(:disabled) { translate:0 2px!important; box-shadow:var(--weighted-hover-glow); transition-duration:65ms; }
+.wrapper .trigger { transition:background 140ms,border-color 140ms,box-shadow 140ms,translate 120ms ease-out; touch-action:manipulation; }
+
 .chevron { transition:rotate 160ms; flex:none; color:var(--muted); }
 .trigger[aria-expanded=true] .chevron { rotate:180deg; }
 .menu { display:flex; flex-direction:column; gap:6px; position:absolute; top:calc(100% + 8px); z-index:12; width:max(100%,240px); max-width:calc(100vw - 32px); overflow-y:auto; overscroll-behavior:contain; padding:12px; border:1px solid var(--dropdown-border); border-radius:22px; background:var(--dropdown-background); color:var(--foreground); box-shadow:var(--dropdown-shadow); -webkit-backdrop-filter:var(--dropdown-backdrop); backdrop-filter:var(--dropdown-backdrop); animation:appear 120ms ease-out; }

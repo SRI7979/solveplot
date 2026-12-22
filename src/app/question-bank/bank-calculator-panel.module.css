@@ -333,7 +333,7 @@
 
 .header { position:relative; z-index:2; }
 .layoutControl { position:relative; }
-.layoutMenu { display:flex; flex-direction:column; gap:6px; position:absolute; right:0; top:46px; width:220px; padding:12px; border:1px solid var(--dropdown-border); border-radius:22px; background:var(--dropdown-background); color:var(--foreground); box-shadow:var(--dropdown-shadow); -webkit-backdrop-filter:blur(24px) saturate(130%); backdrop-filter:blur(24px) saturate(130%); }
+.layoutMenu { display:flex; flex-direction:column; gap:6px; position:absolute; right:0; top:46px; width:220px; padding:12px; border:1px solid var(--dropdown-border); border-radius:22px; background:var(--dropdown-background); color:var(--foreground); box-shadow:var(--dropdown-shadow); -webkit-backdrop-filter:var(--dropdown-backdrop); backdrop-filter:var(--dropdown-backdrop); }
 .panel .layoutMenu button { display:flex; align-items:center; gap:12px; flex:none; width:100%; min-height:44px; padding:8px 10px; border:1px solid transparent; border-radius:14px; background:transparent; color:var(--foreground); text-align:left; font:inherit; font-size:13px; cursor:pointer; transition:background 140ms,border-color 140ms; }
 .panel .layoutMenu button>span:nth-child(2) { flex:1; }
 .panel .layoutMenu button[aria-pressed=true] { background:var(--dropdown-hover); color:var(--dropdown-accent); }

@@ -305,7 +305,7 @@ export default function BankExercise({ question, skillTitle, scope, attemptId, p
           </label>
           <div className={styles.numericEntry} data-textbox>
             <span className={styles.answerBadge} data-visible={Boolean(currentCheck)} aria-hidden="true">{currentCheck?.correct ? <Check size={19} /> : <X size={19} />}</span>
-            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !currentCheck && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Enter a number or fraction" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
+            <input id={answerInputId} value={answer} onChange={e => setAnswer(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !currentCheck && answer.trim()) check(); }} aria-invalid={currentCheck?.correct === false || undefined} inputMode="text" placeholder="Answer…" autoComplete="off" aria-describedby={`${answerInputId}-hint`} />
             {answerAction}
           </div>
           <div id={`${answerInputId}-hint`} className={styles.preview} data-checked={Boolean(currentCheck)} aria-hidden={Boolean(currentCheck)}>{preview !== null ? <><small>Answer preview</small><MathExpression latex={preview} /></> : <small>Fractions such as 3/2 are accepted</small>}</div>

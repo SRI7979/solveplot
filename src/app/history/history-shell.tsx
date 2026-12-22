@@ -18,7 +18,7 @@ export default function HistoryShell({
   email?: string;
   avatarUrl?: string;
   name?: string;
-  active?: "practice-tests" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
+  active?: "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "learn" | "history" | "tricks" | "settings" | "profile";
   authenticated?: boolean;
   fullWidth?: boolean;
   children: ReactNode;

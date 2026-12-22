@@ -27,7 +27,7 @@
   animation-delay: -1.3s;
 }
 .paper > svg { display: block; width: 100%; }
-.scene[data-subject="learn"] .paper {
+.scene:is([data-subject="learn"],[data-subject="english"]) .paper {
   background: none;
   box-shadow: none;
   filter: drop-shadow(0 5cqw 5cqw #21147542);
@@ -50,7 +50,7 @@
 }
 .badge svg { width: 58%; height: auto; }
 .scene[data-subject="tests"] .badge { color: #df6710; background: #ffefd5; }
-.scene[data-subject="learn"] .badge { color: #5b43cc; background: #e4e1ff; }
+.scene:is([data-subject="learn"],[data-subject="english"]) .badge { color: #5b43cc; background: #e4e1ff; }
 .scene[data-subject="progress"] .badge { color: #0b9478; background: #d5fff1; }
 .scene[data-subject="tricks"] .badge { color: #db4378; background: #ffe0ec; }
 .caption {

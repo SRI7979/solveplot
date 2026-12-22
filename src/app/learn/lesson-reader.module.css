@@ -48,7 +48,7 @@
 .calculator > [data-testid="desmos-calculator"] > :has(> [aria-label="Interactive Desmos graphing calculator"]) { min-height:0; border-inline:0; }
 .calculator > [data-testid="desmos-calculator"] > :has(> [data-testid="desmos-status"]) { min-height:43px; padding:7px 16px; font-size:12px; font-weight:500; line-height:1.5; color:var(--muted); }
 .calculator :global(.choiceControl) { font-size:12px; }
-.shell .exercise .calculator :global(button.choiceControl) { --press-depth:0px; --press-padding:8px; --press-base:transparent; --press-face:var(--paper); --press-outline:var(--control-border); --press-ring:none; border-radius:999px; padding-inline:15px; min-height:38px; }
+.shell .exercise .calculator :global(button.choiceControl) { --press-depth:0px; --flat-press-scale:.972; --press-padding:8px; --press-base:transparent; --press-face:var(--paper); --press-outline:var(--control-border); --press-ring:none; border-radius:999px; padding-inline:15px; min-height:38px; }
 .shell .exercise .calculator :global(button.choiceControl)[aria-pressed="true"] { --press-face:var(--learn-accent-soft); --press-outline:var(--learn-accent-border); --press-ring:0 0 12px var(--learn-glow); color:var(--learn-accent); background:transparent; border-color:transparent; box-shadow:none; }
 .calculator > [data-testid="desmos-calculator"]:has([aria-label="Exit full screen"]) { border-radius:0; }
 .prerequisite { display:flex; align-items:flex-start; gap:9px; margin:0 0 20px; color:var(--muted); font-size:13px; line-height:1.65; }

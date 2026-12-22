@@ -4,7 +4,6 @@
   --bank-muted: var(--muted);
   --bank-border: var(--border);
   --bank-soft: var(--surface);
-  --bank-faint: color-mix(in srgb, var(--foreground) 7%, var(--surface-raised));
   color: var(--bank-ink);
   font-family: inherit;
 }
@@ -16,7 +15,7 @@
 .stat > strong { position: relative; z-index: 1; display: block; margin-top: 12px; font-size: clamp(28px, 3.4cqw, 37px); font-weight: 580; font-family: var(--display); line-height: 1.18; letter-spacing: -.035em; }
 .stat em { font-style: normal; font-size: 17px; letter-spacing: -.01em; color: var(--bank-muted); }
 .stat > small { position: relative; z-index: 1; display: block; margin-top: 12px; font-size: 11px; line-height: 1.4; color: var(--bank-muted); }
-.statIcon { position: absolute; z-index: 0; width: 83px; height: 83px; right: -6px; bottom: -15px; color: var(--bank-faint); stroke-width: 1.8; }
+.stat .statIcon { position: absolute; z-index: 0; width: min(35%, 84px); right: 6px; bottom: -5px; --art-paper: var(--bank-surface); }
 .time { display: flex; align-items: center; gap: 7px; margin: 15px 0 0; font-size: 13px; color: var(--bank-muted); }
 .time strong { color: var(--bank-ink); font-weight: 500; }
 .activitySection { padding: 30px 32px 24px; background: var(--bank-surface); border: 1px solid var(--bank-border); border-radius: 20px; }
@@ -43,7 +42,7 @@
 .day { position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: var(--bank-muted); }
 .chartEmpty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--bank-surface); padding: 8px 12px; font-size: 13px; color: var(--bank-muted); text-align: center; }
 .chartNote { margin: 16px 0 0; max-width: 780px; font-size: 11px; line-height: 1.7; color: var(--bank-muted); }
-.analyticsPage { width: var(--study-width); margin: clamp(24px, 3.5cqw, 40px) auto 60px; }
+.analyticsPage { margin: 18px auto 60px; --bank-surface:var(--paper); }
 .link { display: inline-flex; gap: 8px; align-items: center; color: var(--bank-muted); text-decoration: none; font-size: 14px; font-weight: 500; }
 .link:hover { color: var(--bank-ink); }
 .notice { color: var(--bank-muted); font-size: 13px; line-height: 1.7; margin: 16px 0; }
@@ -63,7 +62,6 @@
   .stat > span { font-size: 12px; }
   .stat > strong { font-size: 30px; }
   .stat > small { font-size: 10px; }
-  .statIcon { width: 65px; height: 65px; }
   .activitySection { padding: 23px 18px 19px; border-radius: 15px; }
   .activityHeader h2 { font-size: 21px; }
   .activityHeader p { font-size: 12px; }
@@ -77,4 +75,24 @@
   .chartEmpty { font-size: 12px; width: max-content; max-width: 95%; }
   .chartNote { font-size: 10px; }
   .recent li { gap: 12px; align-items: flex-start; }
+}
+
+.dashboard { margin: clamp(28px,3.2cqw,40px) 0 28px; scroll-margin-top: var(--study-gap); }
+.dashboard .summary,.dashboard .activitySection { --bank-surface:var(--paper);border-radius:16px }
+.dashboard .stats {border-radius:16px}
+.dashboard .stat {min-height:118px; padding:20px}
+.dashboard .stat small {display:none}
+.dashboard .stat strong {font-size:32px}
+.dashboard .summary {margin-bottom:18px}
+.dashboard .activitySection {padding:22px}
+.dashboard .activityHeader h2 {font-size:21px}
+.dashboard .activityHeader p {font-size:13px;margin-top:4px}
+@container study (max-width:780px){
+.dashboard .stats{grid-template-columns:1fr 1fr}
+.dashboard .stat{padding:16px 13px;min-height:96px}
+.dashboard .stat:nth-child(3){border-left:0}
+.dashboard .stat:nth-child(n+3){border-top:1px solid var(--border)}
+.dashboard .stat span {font-size:12px}
+.dashboard .stat strong{font-size:26px}
+.dashboard .activitySection{padding:16px}
 }

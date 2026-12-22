@@ -45,7 +45,7 @@ export function ExamModal({ title, onClose, children }: { title: string; onClose
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} aria-labelledby={titleId} className={`${bank.modal} ${styles.modal}`} onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <dialog ref={ref} aria-labelledby={titleId} className={bank.modal} onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <header><h2 id={titleId}>{title}</h2><button type="button" className={bank.iconButton} onClick={onClose} aria-label="Close"><X size={21} /></button></header>
     {children}
   </dialog>;
@@ -153,7 +153,7 @@ export function ExamFrame({ heading, headingRef, title, exit, directions, center
             : <a className={bank.quietButton} href={FALLBACK_CALCULATOR} target="_blank" rel="noreferrer" aria-label="Calculator, opens in a new tab"><CalculatorIcon size={18} /><span>Calculator</span></a>} />
       </header>
       <div className={bank.practiceWorkspace}><div className={bank.practiceBody} inert={mobilePanel}>{children(
-        <HighlightablePrompt className={`${bank.prompt} ${styles.prompt}`} prompt={question.prompt} marks={annotation.marks} highlighting={highlightMode}
+        <HighlightablePrompt className={bank.prompt} prompt={question.prompt} marks={annotation.marks} highlighting={highlightMode}
           onChange={marks => save({ marks })} />
       )}</div></div>
       <footer className={`${bank.questionFoot} ${styles.footer}`} inert={mobilePanel} data-bank-practice-footer>{footer}</footer>
@@ -209,9 +209,9 @@ export function AnswerChoices({ question, name, value, onChange, stateOf, crossO
       const out = eliminated.includes(choice);
       return <div className={bank.choiceRow} key={choice}>
         <div className={bank.choiceCard} data-state={state}>
-          <label className={`${bank.choice} ${styles.choice}`} data-selected={value === choice} data-state={state} data-eliminated={out}>
+          <label className={bank.choice} data-selected={value === choice} data-state={state} data-eliminated={out}>
             <input type="radio" name={name} value={choice} disabled={out} checked={!out && value === choice} onChange={() => onChange(choice)} />
-            <span className={`${bank.choiceLetter} ${styles.letter}`}>{state ? <><span className={bank.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span>
+            <span className={bank.choiceLetter}>{state ? <><span className={bank.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span>
             <span className={bank.choiceText}><MathText>{choice}</MathText></span>
             {state && <span className={bank.srOnly}>{state === "correct" ? "Correct answer" : "Incorrect"}</span>}
           </label>
@@ -234,9 +234,9 @@ export function NumericAnswer({ id, value, onChange, onSubmit, result }: {
     <label htmlFor={id} className={bank.answerLabel}>Your answer
       <span className={bank.resultLabel} role="status">{result ? (result === "correct" ? "Correct" : "Incorrect") : ""}</span>
     </label>
-    <div className={`${bank.numericEntry} ${styles.entry}`} data-textbox>
+    <div className={bank.numericEntry} data-textbox>
       <span className={bank.answerBadge} data-visible={Boolean(result)} aria-hidden="true">{result === "correct" ? <Check size={19} /> : <X size={19} />}</span>
-      <input id={id} value={value} maxLength={200} inputMode="text" autoComplete="off" placeholder="Enter a number or fraction" aria-describedby={`${id}-hint`} aria-invalid={result === "incorrect" || undefined}
+      <input id={id} value={value} maxLength={200} inputMode="text" autoComplete="off" placeholder="Answer…" aria-describedby={`${id}-hint`} aria-invalid={result === "incorrect" || undefined}
         onChange={event => onChange(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && value.trim()) onSubmit?.(); }} />
     </div>
     <div id={`${id}-hint`} className={bank.preview} data-checked={Boolean(result)} aria-hidden={Boolean(result)}>

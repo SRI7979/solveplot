@@ -1,0 +1,20 @@
+.drawing {
+  --art-accent: light-dark(#146ab5, #86d2ff);
+  --art-tint: color-mix(in srgb, var(--art-accent) 19%, transparent);
+  --art-paper: var(--paper);
+  color: color-mix(in srgb, var(--foreground) 23%, var(--art-paper));
+  pointer-events: none;
+}
+.drawing:is([data-motif="book"], [data-motif="attempts"]) {
+  --art-accent: light-dark(#0c896b, #64e3b6);
+}
+.drawing[data-motif="cards"] {
+  --art-accent: light-dark(#7853be, #c5a6ff);
+}
+.drawing:is([data-motif="match"], [data-motif="review"]) {
+  --art-accent: light-dark(#b97011, #ffcb73);
+}
+.drawing[data-motif="streak"] {
+  --art-accent: light-dark(#ce5025, #ff936d);
+}
+.accent { stroke: var(--art-accent); }
