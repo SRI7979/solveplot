@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
-import HistoryShell from "@/app/history/history-shell";
+import { StudyFrame } from "@/components/cloud/StudyFrame";
 import { AppearanceStudio } from "@/components/appearance-studio";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -9,14 +9,8 @@ export const metadata = {
 export default async function SettingsPage() {
   const user = await getCurrentUser();
   return (
-    <HistoryShell
-      email={user?.email}
-      avatarUrl={user?.avatarUrl}
-      name={user?.name}
-      authenticated={Boolean(user)}
-      active="settings"
-    >
+    <StudyFrame page="settings" authenticated={Boolean(user)}>
       <AppearanceStudio settings />
-    </HistoryShell>
+    </StudyFrame>
   );
 }

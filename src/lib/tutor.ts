@@ -25,9 +25,13 @@ import { cleanSelection, findGrounding, MAX_SELECTION_CHARS, type GroundingField
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const tutorSourceSchema = z.discriminatedUnion("kind", [
+export const problemSourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("solve"), cacheKey: z.string().min(1).max(240), methodId: z.string().min(1).max(80) }).strict(),
   z.object({ kind: z.literal("history"), problemId: z.string().regex(uuid) }).strict(),
+]);
+export const tutorSourceSchema = z.union([
+  problemSourceSchema,
+  z.object({ kind: z.literal("bank"), questionId: z.string().regex(/^qb-\d{3}$/) }).strict(),
 ]);
 export type TutorSource = z.infer<typeof tutorSourceSchema>;
 
@@ -296,6 +300,8 @@ export type TutorCallDeps = {
   client: OpenAI;
   tier: ServiceTierState;
   diagnosticId: string;
+  /** Verified signed-in account for AI Observability attribution. */
+  userId?: string;
   meter?: Meter;
   signal?: AbortSignal;
   /** Epoch ms by which the call must have finished (the route's limit minus a margin). */
@@ -324,11 +330,18 @@ export async function callTutorModel(deps: TutorCallDeps, body: Record<string, u
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const signal = deps.signal ? AbortSignal.any([deps.signal, controller.signal]) : controller.signal;
-  const send = (serviceTier: typeof tier) =>
-    deps.client.responses.create(
-      { ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming), ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}) },
-      { signal },
-    );
+  const send = (serviceTier: typeof tier) => {
+    const request = {
+      ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming),
+      ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}),
+      ...(deps.userId ? {
+        posthogProperties: { $ai_session_id: `desmo-process-${process.pid}` },
+        posthogTraceId: deps.diagnosticId,
+        posthogDistinctId: deps.userId,
+      } : {}),
+    };
+    return deps.client.responses.create(request as OpenAI.Responses.ResponseCreateParamsNonStreaming, { signal });
+  };
   let response: OpenAI.Responses.Response;
   try {
     try {

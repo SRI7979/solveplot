@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import posthog from "posthog-js";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleHelp, Copy, Lightbulb, RotateCcw, X } from "lucide-react";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
@@ -24,6 +25,22 @@ import LessonHelpModal from "./lesson-help-modal";
 import styles from "./lesson-reader.module.css";
 
 const subscribe = () => () => {};
+const posthogConfigured = Boolean(
+  process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
+    process.env.NEXT_PUBLIC_POSTHOG_HOST,
+);
+
+function captureLearningSessionCompleted(
+  properties: Record<string, string | number>,
+) {
+  if (!posthogConfigured) return;
+  try {
+    posthog.capture("learning_session_completed", properties);
+  } catch {
+    // Analytics must not interrupt learning.
+  }
+}
+
 type Run = { step: number; attempts: Record<string, LessonAttempt> };
 
 export default function LessonReader({ lesson, journey, progressScope }: {
@@ -128,6 +145,15 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
   function go(nextStep: number) {
     if (nextStep < 0 || nextStep > journey.slides.length || nextStep === step || (nextStep > step && check && !resolved)) return;
     if (nextStep === journey.slides.length && !stats.complete) return;
+    if (nextStep === journey.slides.length) {
+      captureLearningSessionCompleted({
+        session_kind: checkpoint ? "checkpoint" : "lesson",
+        learning_path: path,
+        total_exercises: stats.total,
+        first_try_correct: stats.firstTryCorrect,
+        hints_used: stats.hintsUsed,
+      });
+    }
     moved.current = true;
     direction.current = nextStep > step ? 1 : -1;
     setHelp(null);
@@ -183,7 +209,7 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             <div className={styles.teaching}>{slide.body.map(paragraph => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
             {showExplorer ? <FunctionExplorer /> : slide.visual && <TeachingVisual visual={slide.visual} />}
             {slide.entries && <div className={styles.entries}>{slide.entries.map(entry => <Entry key={entry.latex} {...entry} />)}</div>}
-            {showCalculator && <div className={styles.calculator} data-testid="lesson-calculator"><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} stateKey={calculatorKey} initialExpressionsOpen showStepTrace={false} /></CalculatorVerificationProvider></div>}
+            {showCalculator && <div className={styles.calculator} data-testid="lesson-calculator"><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} stateKey={calculatorKey} initialExpressionsOpen showStepTrace={false} variant="lesson" caption={slide.calculator.caption} /></CalculatorVerificationProvider></div>}
             {slide.note && <p className={styles.note}><Lightbulb size={16} /><MathText>{slide.note}</MathText></p>}
             {check?.kind === "choice" && <fieldset className={styles.answers} disabled={resolved} data-count={check.choices.length}>
               <legend className={styles.srOnly}>{slide.title}</legend>

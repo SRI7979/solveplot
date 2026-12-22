@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { List, RotateCcw } from "lucide-react";
+import { List, Maximize, Minimize, RotateCcw } from "lucide-react";
 import type { RowEvaluation } from "@/lib/answer-consistency";
 import {
   MATH_OPTIONS,
@@ -49,6 +49,9 @@ type Props = {
    * hiding is retained for rerenders and restoring the same loaded entries. */
   openExpressionsOnLoad?: boolean;
   showStepTrace?: boolean;
+  /** Light, minimal chrome for the embedded lesson calculator. */
+  variant?: "workspace" | "lesson";
+  caption?: string;
 };
 
 const graphDrafts = new Map<string, unknown>();
@@ -112,7 +115,10 @@ export default function DesmosCalculator({
   initialExpressionsOpen = false,
   openExpressionsOnLoad = false,
   showStepTrace = true,
+  variant = "workspace",
+  caption,
 }: Props) {
+  const isLesson = variant === "lesson";
   const graphKey = useRef(stateKey);
   useEffect(() => {
     graphKey.current = stateKey;
@@ -492,13 +498,14 @@ export default function DesmosCalculator({
         />
       )}
       <div
-        className={`${styles.shell} ${expanded ? styles.expanded : ""}`}
+        className={`${styles.shell} ${isLesson ? styles.lesson : ""} ${expanded ? styles.expanded : ""}`}
         data-testid="desmos-calculator"
+        data-variant={variant}
       >
         <div className={styles.graphHeader}>
-          <h2>Calculator</h2>
+          <h2>{isLesson ? "Graphing calculator" : "Calculator"}</h2>
           <div className={styles.graphControls}>
-            <button
+            {!isLesson && <button
               type="button"
               className={`${styles.expressionToggle} choiceControl`}
               aria-pressed={expressionsOpen}
@@ -508,10 +515,10 @@ export default function DesmosCalculator({
             >
               <List size={17} />
               <span>Expressions</span>
-            </button>
+            </button>}
             <button
               type="button"
-              className={`${styles.graphIconButton} iconControl`}
+              className={`${styles.graphIconButton} ${isLesson ? "" : "iconControl"}`}
               title="Reset graph view"
               aria-label="Reset graph view"
               data-motion="reset"
@@ -539,14 +546,14 @@ export default function DesmosCalculator({
             <button
               ref={expandButtonRef}
               type="button"
-              className={`${styles.graphIconButton} iconControl`}
+              className={`${styles.graphIconButton} ${isLesson ? "" : "iconControl"}`}
               title={expanded ? "Exit full screen" : "Full screen"}
               aria-label={expanded ? "Exit full screen" : "Full screen"}
               data-motion="fullscreen"
               aria-pressed={expanded}
               onClick={() => setExpanded((value) => !value)}
             >
-              {expanded ? (
+              {isLesson ? (expanded ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />) : expanded ? (
                 <svg
                   width="17"
                   height="17"
@@ -637,12 +644,12 @@ export default function DesmosCalculator({
             </div>
           )}
         </div>
-        {(lineCount > 0 ||
+        {((isLesson && !withheld) || (!isLesson && (lineCount > 0 ||
           expressions.length > 0 ||
           entriesEdited ||
           unavailableMessage ||
           withheld ||
-          expressionError) && (
+          expressionError))) && (
           <div className={styles.toolbar}>
             <span
               className={styles.status}
@@ -650,11 +657,15 @@ export default function DesmosCalculator({
               aria-live="polite"
               data-testid="desmos-status"
             >
-              {status}
+              {isLesson && scriptReady && !unavailableMessage
+                ? expressionError
+                  ? "Check the marked expression in Desmos."
+                  : caption || "Enter an expression in a blank row."
+                : status}
             </span>
-            <button
+            {(!isLesson || (entriesEdited && payload.items.length > 0)) && <button
               type="button"
-              className={`${styles.replay} textControl`}
+              className={`${styles.replay} ${isLesson ? "" : "textControl"}`}
               title="Restore the original loaded equations"
               data-motion="restore"
               disabled={!scriptReady || !!unavailableMessage || !insertable}
@@ -664,7 +675,7 @@ export default function DesmosCalculator({
               }}
             >
               <RotateCcw size={15} aria-hidden="true" /> Restore entries
-            </button>
+            </button>}
           </div>
         )}
         {withheld && !unavailableMessage && scriptReady && (
@@ -690,7 +701,7 @@ export default function DesmosCalculator({
             )}
           </div>
         )}
-        {expressionError && !withheld && !unavailableMessage && (
+        {!isLesson && expressionError && !withheld && !unavailableMessage && (
           <p className={styles.expressionWarning} role="status">
             Check the flagged line in Desmos, or restore the entries.
           </p>

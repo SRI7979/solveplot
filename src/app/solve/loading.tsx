@@ -1,4 +1,4 @@
-import WorkspaceLoading from "@/components/workspace-loading";
+import { StudyLoading } from "@/components/cloud/StudyFrame";
 export default function Loading() {
-  return <WorkspaceLoading active="solve" title="Solver" />;
+  return <StudyLoading name="solver" />;
 }

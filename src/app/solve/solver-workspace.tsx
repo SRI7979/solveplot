@@ -1,5 +1,6 @@
 "use client";
 
+import { StudyBanner, StudyNav } from "@/components/cloud/StudyFrame";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -9,7 +10,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import {
   ArrowRight,
@@ -157,12 +157,10 @@ const drafts = createWorkspaceDraftStore<WorkspaceDraft>((url) =>
 );
 
 export default function SolverWorkspace({
-  accountNav,
   fontClassName = "",
   userId,
   startFresh = false,
 }: {
-  accountNav: ReactNode;
   fontClassName?: string;
   userId?: string;
   startFresh?: boolean;
@@ -954,7 +952,7 @@ export default function SolverWorkspace({
     if (fileInput.current) fileInput.current.value = "";
   }, [resetResult]);
 
-  // "New problem" in the sidebar, or N: cancel any solve and clear the workspace in place.
+  // The N shortcut cancels a solve and clears the workspace in place.
   useEffect(() => {
     const startOver = () => {
       request.current?.abort();
@@ -998,9 +996,21 @@ export default function SolverWorkspace({
       ?.querySelectorAll("button")
       [next]?.focus();
   }
+  const entering = !solution && !loading;
   return (
-    <WorkspaceAppearance className={`${styles.shell} ${fontClassName}`}>
-      <header className={styles.header}>{accountNav}</header>
+    <>
+    <StudyNav
+      page="solve"
+      authenticated={Boolean(userId)}
+      compact={!entering}
+      saveDraft={hasInput && !userId ? preserveInputForSignIn : undefined}
+      onDraftError={() => requestSignIn("solve", "/solve", preserveInputForSignIn)}
+    />
+    <WorkspaceAppearance className={`${styles.shell} ${styles.solver} ${entering ? styles.entering : ""} ${fontClassName}`}>
+      {entering && <StudyBanner page="solve" title="SAT Math solver" description="Upload a screenshot or type a question to see the steps and the graph">
+        {hasInput ? <button type="button" onClick={clearImage} disabled={busy}>New question</button> : <button type="button" onClick={loadSample} disabled={busy}>{sampleLoading ? "Loading…" : "Try a sample"} <ArrowRight size={16} /></button>}
+        <Link href="/history">History</Link>
+      </StudyBanner>}
       <div
         className={styles.mobilePanels}
         data-workspace-panels
@@ -1040,7 +1050,7 @@ export default function SolverWorkspace({
         </div>
       </div>
       <main className={styles.main}>
-        <h1 className={styles.srOnly}>SAT Math solver</h1>
+        {!entering && <h1 className={styles.srOnly}>SAT Math solver</h1>}
         <CalculatorVerificationProvider>
           <SolverOutcomeAnalytics solution={solution} explanationReady={!loading && explanationStatus === "ready"} measurement={measurement.current} />
           <div
@@ -1049,7 +1059,7 @@ export default function SolverWorkspace({
               containerRef.current = node;
             }}
             data-mobile-panel={mobilePanel}
-            data-empty={(!solution && !loading) || undefined}
+            data-empty={entering || undefined}
             data-dragging={isDragging}
             style={{ "--solution-width": `${split}%` } as CSSProperties}
           >
@@ -1168,10 +1178,7 @@ export default function SolverWorkspace({
                   </>
                 ) : (
                   <>
-                    <header className={styles.uploadHeading}>
-                      <h2 id="upload-title">New problem</h2>
-                      <p>Upload or type a question</p>
-                    </header>
+                    <h2 id="upload-title" className={styles.srOnly}>New problem</h2>
                     <div
                       className={`${styles.inputModes} segmentedControl`}
                       role="group"
@@ -1305,12 +1312,12 @@ export default function SolverWorkspace({
                               <Upload size={27} strokeWidth={1.8} />
                             </span>
                             <strong>Drop your question here</strong>
-                            <p>Use a clear screenshot</p>
+                            <p id="paste-help">Paste a screenshot with ⌘V or Ctrl+V</p>
                           </>
                         )}
                         <button
                           type="button"
-                          className="secondaryButton"
+                          className={styles.fileButton}
                           onClick={() => fileInput.current?.click()}
                           disabled={busy}
                         >
@@ -1318,15 +1325,13 @@ export default function SolverWorkspace({
                           {image ? "Replace image" : "Choose image"}
                         </button>
                         <small>PNG, JPG, or WebP · up to 8 MB</small>
-                        <small id="paste-help">
-                          Paste an image with ⌘V or Ctrl+V
-                        </small>
+
                       </div>
                     )}
                     {(inputMode === "text" || image) && (
                       <button
                         type="button"
-                        className={`${styles.solveButton} primaryButton`}
+                        className={styles.solveButton}
                         disabled={
                           !hasInput ||
                           busy ||
@@ -1364,23 +1369,6 @@ export default function SolverWorkspace({
                           Cancel
                         </button>
                       </div>
-                    )}
-                    {!hasInput && (
-                      <section className={styles.sampleSection}>
-                        <div>
-                          <h3>Try a sample question</h3>
-                          <p>Calculator walkthrough</p>
-                        </div>
-                        <button
-                          type="button"
-                          className="primaryButton"
-                          onClick={loadSample}
-                          disabled={busy}
-                        >
-                          {sampleLoading ? "Loading…" : "Use sample"}
-                          <ArrowRight size={18} />
-                        </button>
-                      </section>
                     )}
                   </>
                 )}
@@ -1560,5 +1548,6 @@ export default function SolverWorkspace({
         </dialog>
       )}
     </WorkspaceAppearance>
+    </>
   );
 }

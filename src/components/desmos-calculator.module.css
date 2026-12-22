@@ -329,3 +329,83 @@
     font-size: 11px;
   }
 }
+
+/* Lessons keep the surrounding chrome as quiet as Desmos's own interface.
+   These colors stay light in every workspace palette, like the graph itself. */
+.shell.lesson {
+  color-scheme: light;
+  color: #25272b;
+  background: #fff;
+  border: 1px solid #d5d8dc;
+  border-radius: 12px;
+  box-shadow: none;
+  font-family: var(--font-geist), Arial, sans-serif;
+}
+.lesson .graphHeader {
+  height: 54px;
+  min-height: 54px;
+  padding: 4px 10px 4px 18px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  border-bottom: 1px solid #dfe1e5;
+  background: #f5f6f7;
+}
+.lesson .graphHeader h2 {
+  color: #25272b;
+  font: 600 16px/1.3 var(--font-geist), Arial, sans-serif;
+  letter-spacing: -.02em;
+}
+.lesson .graphControls { gap: 4px; }
+.lesson .graphIconButton {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #62666c;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.lesson .graphIconButton > svg { width: 20px; height: 20px; }
+.lesson .graphIconButton:hover:not(:disabled),
+.lesson .toolbar button.replay:hover:not(:disabled) { background: #e7e9ec; color: #25272b; border-color: transparent; }
+.lesson .graphIconButton:active:not(:disabled),
+.lesson .toolbar button.replay:active:not(:disabled) { background: #dcdee2; }
+.lesson button:focus-visible { outline: 2px solid #3474c5; outline-offset: -3px; }
+.lesson .calculatorFrame { border: 0; }
+.lesson .toolbar {
+  min-height: 48px;
+  padding: 10px 18px;
+  gap: 4px 12px;
+  background: #f5f6f7;
+  border-top: 1px solid #dfe1e5;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.lesson .status { color: #61656b; }
+.lesson .toolbar button.replay {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #50555c;
+  font: 500 12px/1.5 var(--font-geist), Arial, sans-serif;
+  box-shadow: none;
+  cursor: pointer;
+}
+.lesson .placeholder { background: #f5f6f7; color: #61656b; }
+.lesson .expressionWarning { background: #fff7e8; border-color: #e7d9ba; color: #755315; }
+.lesson.expanded { padding: 0; box-shadow: 0 16px 50px #0004; }
+@media(max-width:700px) {
+  .lesson .graphHeader { height: 52px; min-height: 52px; padding: 3px 6px 3px 12px; }
+  .lesson .graphHeader h2 { font-size: 14px; }
+  .lesson .graphIconButton { width: 44px; height: 44px; min-width: 44px; }
+  .lesson .graphControls { gap: 0; }
+  .lesson .toolbar { padding: 9px 12px; font-size: 12px; }
+  .lesson .toolbar button.replay { min-height: 44px; }
+}

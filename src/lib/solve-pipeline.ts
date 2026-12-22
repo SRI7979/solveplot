@@ -204,6 +204,8 @@ export type PipelineDeps = {
   context: SolveContext;
   tier: ServiceTierState;
   diagnosticId: string;
+  /** Verified signed-in account for AI Observability attribution; omitted in evals. */
+  userId?: string;
   signal?: AbortSignal;
   /** Records every call's usage and enforces the spend limits; absent in evals and scripts. */
   meter?: Meter;
@@ -504,11 +506,16 @@ async function callModel(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const signal = deps.signal ? AbortSignal.any([deps.signal, controller.signal]) : controller.signal;
-  const send = (serviceTier: (typeof serviceTiers)[number]) =>
-    deps.client.responses.create(
-      { ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming), ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}) },
-      { signal },
-    );
+  const send = (serviceTier: (typeof serviceTiers)[number]) => {
+    const request = {
+      ...(body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming),
+      ...(serviceTier === "priority" ? { service_tier: "priority" as const } : {}),
+      posthogProperties: { $ai_session_id: `desmo-process-${process.pid}` },
+      posthogTraceId: deps.diagnosticId,
+      ...(deps.userId ? { posthogDistinctId: deps.userId } : {}),
+    };
+    return deps.client.responses.create(request as OpenAI.Responses.ResponseCreateParamsNonStreaming, { signal });
+  };
   const started = performance.now();
   let response: OpenAI.Responses.Response;
   try {

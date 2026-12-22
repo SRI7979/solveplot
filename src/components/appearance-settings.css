@@ -219,3 +219,25 @@
     .appearanceMiniAnswer, .appearancePreviewEquation { transition: none; }
   }
 }
+
+.solveplot-shell[data-palette] .appearancePage {
+  .appearancePageInner {width:min(83%,1040px);margin-inline:auto;padding:32px 0 70px}
+  .appearanceLayout {gap:clamp(32px,5vw,76px)}
+  .appearanceSectionHeading h2, .appearanceTypographyField>legend, .appearancePreviewHeading h2 {font:570 25px/1.2 var(--display);letter-spacing:-.04em}
+  .appearanceSettingRow h3,.appearanceField:not(.appearanceTypographyField)>legend {font:580 16px var(--display);letter-spacing:-.02em}
+  .appearanceSettingRow p,.appearanceField>p,.appearancePaletteToolbar>p {font-size:13px}
+  .appearancePreview {top:85px}
+  .appearancePreviewHeading {margin-bottom:23px}
+  .appearancePreviewStage {padding:18px;background:linear-gradient(145deg,#c1e8ff,#aba4fa 51%,#6056c2);border:0;border-radius:25px}
+  .appearanceMiniApp {border:0;box-shadow:0 8px 24px #18214230}
+  .appearanceMiniBody h3 {font-weight:570}
+  .appearanceThemeToggle,.appearanceAmountChoices,.appearanceFilters {border:none;box-shadow:none;background:var(--hover);border-radius:99px;padding:4px}
+  :is(.appearanceThemeToggle,.appearanceAmountChoices,.appearanceFilters) :is(.choiceControl,.appearanceAmountChoice){border:0;box-shadow:none;border-radius:99px;font-weight:520;font-size:13px}
+  :is(.appearanceThemeToggle,.appearanceAmountChoices,.appearanceFilters) :is([aria-pressed=true],[data-selected=true]){background:var(--paper);color:var(--foreground);box-shadow:0 1px 6px #28295520}
+  .appearancePaletteChoice,.appearanceTreatmentChoice,.appearanceTypographyChoice{box-shadow:none;border-radius:15px}
+  .appearancePaletteName,.appearanceChoiceText strong,.appearanceTreatmentChoice>span{font-weight:550}
+  .appearancePaletteExpand{font-size:13px;font-weight:520}
+  .appearancePaletteChoice[data-selected=true]{box-shadow:0 0 0 1px var(--selection-accent)}
+  @media(max-width:980px){.appearancePageInner{width:90%}}
+  @media(max-width:640px){.appearancePageInner{padding-top:20px}.appearancePreviewStage{padding:12px}.appearanceSectionHeading h2,.appearancePreviewHeading h2{font-size:22px}.appearanceThemeToggle>button{padding-inline:9px}}
+}

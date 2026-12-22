@@ -1,5 +1,12 @@
-/** Coarse, anonymous funnel signals. No questions, answers, filenames, IDs, raw
+import posthog from "posthog-js";
+
+/** Coarse solver funnel signals. No questions, answers, filenames, IDs, raw
  * URLs, or cross-visit identifiers are accepted by this module's public API. */
+const posthogConfigured = Boolean(
+  process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
+    process.env.NEXT_PUBLIC_POSTHOG_HOST,
+);
+
 export type AcquisitionSource = "google" | "bing" | "chatgpt" | "perplexity" | "other_search" | "other_referral" | "direct_or_unknown";
 export type SolverEventName = "solver_started" | "solver_method_ready" | "solver_solution_ready" | "solver_readout_checked";
 export type SolverMeasurement = { input: "image" | "text"; source: AcquisitionSource };
@@ -45,6 +52,7 @@ export type SolverMeasurementTracker = ReturnType<typeof createSolverMeasurement
 export function sendSolverMeasurement(event: SolverEvent) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<SolverEvent>(SOLVER_MEASUREMENT_EVENT, { detail: event }));
+  if (posthogConfigured) posthog.capture(event.name, event.properties);
   if (process.env.NEXT_PUBLIC_VERCEL_CUSTOM_EVENTS === "true") {
     void import("@vercel/analytics").then(({ track }) => track(event.name, event.properties)).catch(() => {});
   }

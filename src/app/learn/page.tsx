@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
-import HistoryShell from "@/app/history/history-shell";
+import { StudyFrame } from "@/components/cloud/StudyFrame";
 import LearnCatalog from "./learn-catalog";
 import { isLocalLearnReview } from "@/lib/local-learn-review";
 
@@ -20,8 +20,8 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const signInNext = target.startsWith("/learn/") ? target : undefined;
   if ((user || previewAccess) && signInNext) redirect(signInNext);
   return (
-    <HistoryShell email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl} authenticated={Boolean(user)} active="learn">
+    <StudyFrame page="learn" authenticated={Boolean(user)}>
       <LearnCatalog initialPath={selectedPath} progressScope={user ? `user:${user.id}` : "guest"} signInNext={signInNext} previewAccess={previewAccess} />
-    </HistoryShell>
+    </StudyFrame>
   );
 }

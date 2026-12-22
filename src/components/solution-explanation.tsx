@@ -44,6 +44,7 @@ export default function SolutionExplanation({
   onRetryExplanation,
   tutorSource,
   tutorController,
+  inlineTutor = true,
   saveControl,
   practiceControl,
   onShowCalculator,
@@ -63,6 +64,7 @@ export default function SolutionExplanation({
   tutorSource?: TutorSource;
   /** Optional local controller for an interactive example of this same UI. */
   tutorController?: Tutor;
+  inlineTutor?: boolean;
   /** Optional local save interaction; omitted callers use their real source. */
   saveControl?: React.ReactNode;
   /** Public samples can offer sign-in without inventing a server-owned source. */
@@ -91,6 +93,9 @@ export default function SolutionExplanation({
   }, [gate, onCalculatorError, payload.key]);
   const liveTutor = useTutor(tutorSource ?? null);
   const tutor = tutorController ?? liveTutor;
+  const tutorRow = tutor.view.status !== "idle" && tutor.view.ask.selection.kind === "row" &&
+    gate.status === "clean" && tutor.view.ask.selection.row <= solution.expressions.length
+      ? tutor.view.ask.selection.row : null;
   const renderedSaveControl =
     gate.status === "error"
       ? null
@@ -230,7 +235,7 @@ export default function SolutionExplanation({
           <MathText>{check.message}</MathText>
         </p>
       )}
-      {tutor.openAt === "top" && <TutorPanel tutor={tutor} />}
+      {inlineTutor && tutor.openAt === "top" && tutorRow === null && <TutorPanel tutor={tutor} />}
       {/* The idea is this technique's own, from its explanation: never the
           problem-level structure line, which reads the same for every technique. */}
       {pending ? (
@@ -464,6 +469,7 @@ export default function SolutionExplanation({
                 ) : pending ? (
                   <span className={styles.purposeShimmer} aria-hidden="true" />
                 ) : null}
+                {inlineTutor && tutorRow === index + 1 && <TutorPanel tutor={tutor} />}
               </li>
             ))}
           </ol>
@@ -555,7 +561,7 @@ export default function SolutionExplanation({
           <span>Return to this method later</span>
         </div>
       )}
-      {gate.status !== "error" && (practiceControl ?? (tutorSource && !pending && !failed && (
+      {gate.status !== "error" && (practiceControl !== undefined ? practiceControl : (tutorSource && tutorSource.kind !== "bank" && !pending && !failed && (
         <PracticeActions
           key={tutorSource.kind === "solve" ? `${tutorSource.cacheKey}:${tutorSource.methodId}` : tutorSource.problemId}
           source={tutorSource}

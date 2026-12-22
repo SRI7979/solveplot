@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { DEFAULT_THEME, parseTheme, type ResolvedTheme, type ThemePreference } from "@/lib/theme";
 
-export type ThemePreference = "light" | "dark" | "system";
-export type ResolvedTheme = "light" | "dark";
+export type { ThemePreference, ResolvedTheme } from "@/lib/theme";
 
 const STORAGE_KEY = "solveplot-theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const CHANGE_EVENT = "solveplot-theme-change";
-const SERVER_SNAPSHOT = "light:light";
+const SERVER_SNAPSHOT = `${DEFAULT_THEME}:${DEFAULT_THEME}`;
 let memoryPreference: ThemePreference | null = null;
 
 type ThemeContextValue = {
@@ -23,9 +23,9 @@ function storedTheme(): ThemePreference {
   if (memoryPreference) return memoryPreference;
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return value === "light" || value === "dark" || value === "system" ? value : "light";
+    return parseTheme(value);
   } catch {
-    return "light";
+    return DEFAULT_THEME;
   }
 }
 

@@ -10,7 +10,7 @@ import { WorkspaceAppearance } from "./appearance-provider";
 import styles from "./guest-auth-provider.module.css";
 import authStyles from "@/app/login/page.module.css";
 
-export type SignInReason = "solve" | "save" | "practice" | "lesson" | "tutor" | "account";
+export type SignInReason = "solve" | "save" | "practice" | "lesson" | "tutor" | "account" | "bank";
 type BeforeSignIn = () => void | Promise<void>;
 type SignInRequest = { reason: SignInReason; next: string; beforeRedirect?: BeforeSignIn };
 type OpenSignIn = (reason: SignInReason, next?: string, beforeRedirect?: BeforeSignIn) => void;
@@ -23,6 +23,7 @@ const descriptions: Record<SignInReason, string> = {
   practice: "Sign in to practice this technique with a new question.",
   lesson: "Sign in to start lessons and checkpoints.",
   tutor: "Sign in to ask the AI Tutor about this step.",
+  bank: "Sign in to practice all questions and save your progress.",
   account: "Sign in to see your saved questions and account.",
 };
 

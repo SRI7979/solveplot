@@ -1,0 +1,11 @@
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; padding: 3px; border: 1px solid var(--bank-line, var(--border)); border-radius: 999px; background: var(--bank-control, var(--surface)); }
+.pill button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--bank-muted, var(--muted)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.pill button[aria-pressed="true"] { background: var(--solution-method-active-bg, var(--bank-text, var(--foreground))); color: var(--solution-method-active-ink, var(--bank-control, var(--surface))); }
+.pill button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.math { margin-block: 16px; color: var(--bank-text, var(--foreground)); }
+.math h3 { margin: 0 0 8px; font-size: 16px; }
+.math p { margin: 0; line-height: 1.65; max-width: 70ch; }
+
+.pill button { transition: scale 110ms ease-out; }
+.pill button:active:not(:disabled) { scale: .96 !important; }

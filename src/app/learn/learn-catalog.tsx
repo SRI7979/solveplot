@@ -1,8 +1,9 @@
 "use client";
 
+import { StudyBanner } from "@/components/cloud/StudyFrame";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Flag, GraduationCap, Play, RotateCcw, Search, Target, X } from "lucide-react";
+import { ArrowRight, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Flag, GraduationCap, Search, Target, X } from "lucide-react";
 import { LEARN_PATHS, LESSONS, getLessonHref, type LearnPathId } from "@/lib/learn-catalog";
 import { checkpointHref, getLearningUnits } from "@/lib/learning-path";
 import { useGuestAuth } from "@/components/guest-auth-provider";
@@ -68,12 +69,14 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
     if (!previewAccess && requireSignIn("lesson", href)) event.preventDefault();
   }
 
-  return <LearnTheme className={styles.page}>
-    <header className={styles.heading}>
-      <div className={styles.title}><h1>Learn</h1></div>
-      <Link href="/solve" className={styles.solverLink}>Open solver <ArrowUpRight size={16} /></Link>
-    </header>
-
+  return <LearnTheme>
+    <StudyBanner page="learn" title="Learn" description={pathId === "sat" ? "Study algebra, functions, data and geometry with worked SAT Math examples" : "Learn how to graph equations, use tables and test answers in Desmos"}>
+      <Link href={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
+        {resume ? "Resume lesson" : suggested.checkpoint ? "Take checkpoint" : allComplete ? "Review lesson" : completed ? "Next lesson" : "Start lesson"} <ArrowRight size={16} />
+      </Link>
+      <a href="#lessons">Browse lessons</a>
+    </StudyBanner>
+    <div className={styles.page} id="lessons">
     <div className={styles.toolbar}>
       <div className={styles.paths} role="tablist" aria-label="Learning paths">
         {LEARN_PATHS.map((item, index) => {
@@ -83,7 +86,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
             event.preventDefault();
             const next = event.key === "Home" ? 0 : event.key === "End" ? LEARN_PATHS.length - 1 : 1 - index;
             selectPath(LEARN_PATHS[next].id); pathButtons.current[next]?.focus();
-          }}><Icon size={18} /><span>{item.id === "sat" ? "SAT math" : item.title}</span></button>;
+          }}><Icon size={18} /><span>{item.id === "sat" ? "SAT Math" : item.title}</span></button>;
         })}
       </div>
       <label className={styles.search}><Search size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a lesson" aria-label={`Search ${path.title}`} />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>
@@ -93,28 +96,26 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
       {!search && <>
         <section className={styles.overview} aria-label={`${path.title} progress`}>
           <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <GraduationCap size={24} /> : <ChartNoAxesCombined size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
+          <details className={styles.progress}>
+            <summary><span>Course progress</span><progress aria-label="Lessons completed" max={lessons.length} value={completed} /><span>{completed} of {lessons.length} lessons</span></summary>
           <dl className={styles.stats}>
             <div><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
-            <div><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
+            <div><dt><Target size={17} />Accuracy on the first try</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No answers yet"}</small></div>
             <div><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
           </dl>
           <div className={styles.levelProgress} data-levels={units.length} style={{ "--level-count": units.length } as CSSProperties} aria-label="Progress by level">{units.map(unit => { const count = unit.lessons.filter(lesson => progress.lessons[lesson.slug]).length; return <div key={unit.id}><span>{unit.group}<strong>{count}/{unit.lessons.length}</strong></span><div aria-hidden="true"><i style={{ width: `${count / unit.lessons.length * 100}%` }} /></div></div>; })}</div>
+          </details>
           {syncLabel && <p className={styles.syncStatus} data-sync-state={syncStatus} role="status"><i aria-hidden="true" />{syncLabel}</p>}
         </section>
 
-        <Link href={suggested.href} className={styles.continueCard} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
-          <div className={styles.continueArt}><LessonArt slug={suggested.slug} /></div>
-          <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Next lesson" : "Start here"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
-          <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
-        </Link>
       </>}
 
-      <div className={styles.catalogHeading}><h2>{search ? "Search results" : "Choose a lesson"}</h2><p role="status">{matches.length} {matches.length === 1 ? "lesson" : "lessons"}</p></div>
+      {search && <div className={styles.catalogHeading}><h2>Search results</h2><p role="status">{matches.length} {matches.length === 1 ? "lesson" : "lessons"}</p></div>}
       {groups.map((unit, groupIndex) => {
         const groupDone = unit.lessons.filter((lesson) => progress.lessons[lesson.slug]).length;
         const checkpoint = progress.checkpoints[unit.id];
         return <section key={unit.id} className={styles.group} aria-labelledby={`group-${unit.id}`}>
-          <header className={styles.groupHeading}><span className={styles.levelNumber} aria-hidden="true">{groupIndex + 1}</span><div><span className={styles.level}>{unit.group}</span><h3 id={`group-${unit.id}`}>{unit.title}</h3><p>{unit.description}</p></div><span className={styles.groupCount}>{groupDone} / {unit.lessons.length} complete</span></header>
+          <header className={styles.groupHeading}><span className={styles.levelNumber} aria-hidden="true">{groupIndex + 1}</span><div>{unit.group !== unit.title && <span className={styles.level}>{unit.group}</span>}<h3 id={`group-${unit.id}`}>{unit.title}</h3><p>{unit.description.replace(/\.$/, "")}</p></div><span className={styles.groupCount}>{groupDone} / {unit.lessons.length} complete</span></header>
           <ul className={styles.lessons}>
             {unit.lessons.map((lesson, index) => {
               const completion = progress.lessons[lesson.slug];
@@ -123,7 +124,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
               const isNext = !completion && lesson.slug === nextLesson.slug;
               return <li key={lesson.slug} style={{ "--card-order": index } as CSSProperties}><Link href={getLessonHref(lesson)} className={styles.lesson} data-completed={Boolean(completion)} data-next={isNext} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, getLessonHref(lesson))} aria-label={`${lesson.title}${completion ? ", completed" : ""}${started ? ", resume lesson" : ""}`}>
                 <div className={styles.lessonArt}><LessonArt slug={lesson.slug} /><span className={styles.lessonNumber}>{lessons.indexOf(lesson) + 1}</span>{completion && <span className={styles.completedStamp}><Check size={15} strokeWidth={3} /></span>}</div>
-                <div className={styles.lessonText}><div className={styles.lessonMeta}>{completion ? <span className={styles.completedLabel}><Check size={12} />{started ? "Completed · reviewing" : "Completed"}</span> : started ? <span className={styles.startedLabel}>In progress</span> : <span>{lesson.category}</span>}{isNext && !started && <span className={styles.nextLabel}>Suggested next</span>}</div><h4>{lesson.title}</h4><p>{lesson.description}</p><span className={styles.lessonAction}>{started ? "Continue lesson" : completion ? "Review lesson" : "Start lesson"}<ArrowRight size={17} /></span></div>
+                <div className={styles.lessonText}><div className={styles.lessonMeta}>{completion ? <span className={styles.completedLabel}><Check size={12} />{started ? "Completed · reviewing" : "Completed"}</span> : started ? <span className={styles.startedLabel}>In progress</span> : <span>{lesson.category}</span>}{isNext && !started && <span className={styles.nextLabel}>Suggested next</span>}</div><h4>{lesson.slug === "answer-choice-testing" ? "Testing answer choices" : lesson.title}</h4><p>{lesson.description.replace(/\.$/, "")}</p><span className={styles.lessonAction}>{started ? "Continue lesson" : completion ? "Review lesson" : "Start lesson"}<ArrowRight size={17} /></span></div>
               </Link></li>;
             })}
           </ul>
@@ -132,6 +133,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
       })}
       {!matches.length && <div className={styles.empty}><Search size={25} /><h3>No lessons found</h3><p>Try another search</p><button type="button" className={styles.clearButton} onClick={() => setQuery("")}>Clear search</button></div>}
     </section>
+    </div>
   </LearnTheme>;
 }
 
@@ -143,11 +145,40 @@ function LessonArt({ slug }: { slug: string }) {
   else if (slug === "graphing-equations") art = <>{grid}<path className={styles.artAxis} d="M23 91H218M67 15V126" /><path className={styles.artTrace} d="M28 117Q82 -26 124 91T215 17" /><circle className={styles.artHalo} cx="124" cy="91" r="12" /><circle className={styles.artPoint} cx="124" cy="91" r="5" /></>;
   else if (slug === "lists" || slug === "answer-choice-testing") art = <><rect className={styles.artPlate} x="29" y="25" width="184" height="86" rx="14" /><text className={styles.artFormula} x="121" y="60" textAnchor="middle">[ 2, 4, 6, 8 ]</text><path className={styles.artAxis} d="M48 74H194" /><g className={styles.artText}><text x="58" y="96">A</text><text x="101" y="96">B</text><text x="144" y="96">C</text><text x="187" y="96">D</text></g><circle className={styles.artRing} cx="143" cy="91" r="14" /></>;
   else if (slug === "sliders" || slug === "functions-and-transformations") art = <>{grid}<path className={styles.artGhost} d="M32 105Q100 -42 188 105" /><path className={styles.artTrace} d="M70 105Q138 -42 226 105" /><path className={styles.artSlider} d="M54 125H184" /><circle className={styles.artPoint} cx="133" cy="125" r="7" /></>;
-  else if (slug === "regression" || slug === "quadratics" || slug === "nonlinear-functions") art = <>{grid}<path className={styles.artTrace} d="M29 110Q93 112 126 73T213 18" />{[[65,106],[127,73],[192,31]].map(([x,y]) => <circle key={x} className={styles.artPoint} cx={x} cy={y} r="5" />)}</>;
+  else if (slug === "quadratics" || slug === "regression") art = <>{grid}
+    <path className={styles.artTrace} d="M32 18Q120 194 208 18" />
+    <circle className={styles.artPoint} cx="120" cy="106" r="5" />
+    <circle className={styles.artPoint} cx="54" cy="56.5" r="5" />
+    <circle className={styles.artPoint} cx="186" cy="56.5" r="5" />
+  </>;
+  else if (slug === "nonlinear-functions") art = <>{grid}<path className={styles.artTrace} d="M29 110Q93 112 126 73T213 18" />{[[65,106],[127,73],[192,31]].map(([x,y]) => <circle key={x} className={styles.artPoint} cx={x} cy={y} r="5" />)}</>;
   else if (slug === "intersections-and-intercepts" || slug === "systems-of-equations") art = <>{grid}<path className={styles.artGhost} d="M33 23L211 112" /><path className={styles.artTrace} d="M35 111L204 27" /><circle className={styles.artHalo} cx="120" cy="68" r="14" /><circle className={styles.artPoint} cx="120" cy="68" r="5" /></>;
   else if (slug === "restrictions") art = <>{grid}<rect className={styles.artShade} x="85" y="16" width="88" height="107" rx="5" /><path className={styles.artGhost} d="M22 26Q123 174 222 27" /><path className={styles.artTrace} d="M86 98Q129 129 173 94" /><path className={styles.artDashed} d="M85 16V123M173 16V123" /><circle className={styles.artPoint} cx="129" cy="111" r="5" /></>;
   else if (slug === "bracket-regression" || slug === "polynomials") art = <><rect className={styles.artPlate} x="22" y="30" width="81" height="82" rx="12" /><rect className={styles.artPlate} x="140" y="30" width="81" height="82" rx="12" /><g className={styles.artText}><text x="62" y="61">2a + 1</text><text x="62" y="91">−a + 7</text><text x="180" y="61">b</text><text x="180" y="91">b</text></g><path className={styles.artTrace} d="M111 61Q120 48 131 61M111 82Q120 69 131 82" /></>;
-  else if (slug === "advanced-desmos-shortcuts" || slug === "geometry" || slug === "circles") art = <>{grid}<path className={styles.artTrace} d="M55 104L187 37" /><circle className={styles.artPoint} cx="55" cy="104" r="6" /><circle className={styles.artPoint} cx="187" cy="37" r="6" /><circle className={styles.artRing} cx="121" cy="70" r="7" /><path className={styles.artDashed} d="M55 104H187V37" /></>;
+  else if (slug === "circles") art = <>{grid}
+    <circle className={styles.artTrace} cx="120" cy="70" r="49" />
+    <path className={styles.artAxis} d="M120 70 159.2 40.6" />
+    <circle className={styles.artPoint} cx="120" cy="70" r="4" />
+    <text className={styles.artText} x="132" y="49">r</text>
+  </>;
+  else if (slug === "trigonometry" || slug === "geometry") art = <>{grid}
+    <path className={styles.artShade} d="M45 110H190V29Z"/>
+    <path className={styles.artTrace} d="M45 110H190V29Z"/>
+    <path className={styles.artAxis} d="M176 110V96H190M80 110A35 35 0 0 0 75.56 92.93"/>
+    <text className={styles.artText} x="91" y="103">θ</text>
+  </>;
+  else if (slug === "linear-equations" || slug === "exponents-and-radicals") art = <>
+    <rect className={styles.artPlate} x="40" y="28" width="160" height="84" rx="14" />
+    <text className={styles.artFormula} x="120" y="60" textAnchor="middle">{slug === "linear-equations" ? "5x + 8 = 43" : "x = √81"}</text>
+    <path className={styles.artDashed} d="M56 71H184"/>
+    <text className={styles.artFormula} x="120" y="96" textAnchor="middle">{slug === "linear-equations" ? "x = 7" : "x = 9"}</text>
+  </>;
+  else if (slug === "ratios-and-percentages") art = <>
+    <circle className={styles.artSlider} cx="120" cy="70" r="46" style={{strokeWidth:12}} />
+    <circle className={styles.artTrace} cx="120" cy="70" r="46" pathLength="100" transform="rotate(-90 120 70)" style={{strokeWidth:12,strokeDasharray:"75 25"}} />
+    <text className={styles.artFormula} x="120" y="77" textAnchor="middle">75%</text>
+  </>;
+  else if (slug === "advanced-desmos-shortcuts") art = <>{grid}<path className={styles.artTrace} d="M55 104L187 37" /><circle className={styles.artPoint} cx="55" cy="104" r="6" /><circle className={styles.artPoint} cx="187" cy="37" r="6" /><circle className={styles.artRing} cx="121" cy="70" r="7" /><path className={styles.artDashed} d="M55 104H187V37" /></>;
   else art = <>{grid}<path className={styles.artTrace} d="M29 116L202 25" /><circle className={styles.artHalo} cx="132" cy="62" r="14" /><circle className={styles.artPoint} cx="132" cy="62" r="5" /><rect className={styles.artPlate} x="145" y="63" width="66" height="28" rx="8" /><text className={styles.artText} x="178" y="82" textAnchor="middle">f(4)</text></>;
   return <svg viewBox="0 0 240 140" aria-hidden="true" focusable="false">{art}</svg>;
 }

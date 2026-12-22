@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { signOut } from "@/app/auth/actions";
+import { PostHogSignOutForm } from "@/components/workspace-account-provider";
 import HistoryShell from "@/app/history/history-shell";
 import PasswordForm from "@/app/settings/password-form";
 import ProfileNameForm from "./profile-name-form";
@@ -31,11 +32,7 @@ export default async function ProfilePage() {
           <p>Change your password</p>
           <PasswordForm />
         </section>
-        <form action={signOut}>
-          <button type="submit" className="secondaryButton">
-            Sign out
-          </button>
-        </form>
+        <PostHogSignOutForm action={signOut} />
       </div>
     </HistoryShell>
   );

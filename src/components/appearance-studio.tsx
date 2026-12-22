@@ -5,6 +5,7 @@ import {
   ArrowUpRight, Bookmark, Check, ChevronDown, Copy, LoaderCircle,
   Monitor, Moon, RotateCcw, ScanLine, Sun,
 } from "lucide-react";
+import { StudyBanner } from "./cloud/StudyFrame";
 import Link from "next/link";
 import { getPalette, PALETTES, type Palette } from "@/lib/workspace-palettes";
 import { useAppearance } from "./appearance-provider";
@@ -115,7 +116,7 @@ function WorkspacePreview() {
           </div>
         </div>
       </div>
-      <p className="appearancePreviewNote">Try the buttons here. This example won’t be added to your saved tricks.</p>
+      <p className="appearancePreviewNote">Preview how your choices look in the solver</p>
     </aside>
   );
 }
@@ -144,20 +145,16 @@ export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
   if (!settings) return <Link href="/settings" className="secondaryButton">Appearance settings</Link>;
   return (
     <div className="appearancePage">
-      <div className="wsPageInner appearancePageInner">
-        <header className="wsPageHeading">
-          <div>
-            <h1>Settings</h1>
-            <p>Colors, fonts, and controls</p>
-          </div>
-          {isGuest ? <button type="button" className="secondaryButton appearanceAccountLink" onClick={() => requestSignIn("account", "/profile")}>
+        <StudyBanner page="settings" title="Settings" description="Choose the colors, text and buttons for your workspace">
+          {isGuest ? <button type="button" className="accountLink" onClick={() => requestSignIn("account", "/profile")}>
             <span>Sign in</span><ArrowUpRight size={16} />
-          </button> : <Link href="/profile" prefetch className="secondaryButton appearanceAccountLink" aria-busy={accountPending} onNavigate={() => setAccountPending(true)}>
+          </button> : <Link href="/profile" prefetch className="accountLink" aria-busy={accountPending} onNavigate={() => setAccountPending(true)}>
             {accountPending ? <LoaderCircle size={16} className="appearanceAccountSpinner" /> : null}
             <span>{accountPending ? "Opening account…" : "Manage account"}</span>
             {!accountPending ? <ArrowUpRight size={16} /> : null}
           </Link>}
-        </header>
+        </StudyBanner>
+      <div className="appearancePageInner">
         <div className="appearanceLayout">
           <section className="appearanceOptions" aria-label="Workspace appearance">
             <div className="appearanceGroup">

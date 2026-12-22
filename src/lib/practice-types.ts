@@ -2,7 +2,7 @@ import type { AnswerChoice, Solution } from "./solver-schema";
 import type { TechniqueId } from "./technique-vocabulary";
 import type { TutorSource } from "./tutor";
 
-export type PracticeSource = TutorSource | { kind: "lesson"; slug: string };
+export type PracticeSource = Exclude<TutorSource, { kind: "bank" }> | { kind: "lesson"; slug: string };
 
 /** Public contracts only. Answers and generation parameters stay on the server. */
 export type PracticeExercise = {

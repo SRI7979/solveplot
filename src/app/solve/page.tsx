@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { solverPageMetadata } from "@/lib/solver-page-metadata";
-import AccountNav from "@/components/account-nav";
 import { getCurrentUser } from "@/lib/auth";
 import { GuestAuthScope } from "@/components/guest-auth-provider";
 import { desmosScriptUrl } from "@/lib/desmos-loader";
@@ -33,14 +32,6 @@ export default async function SolverPage({
         key={user?.id ?? "guest"}
         userId={user?.id}
         startFresh={query.new === "1"}
-        accountNav={
-          <AccountNav
-            email={user?.email}
-            avatarUrl={user?.avatarUrl}
-            name={user?.name}
-            active="solve"
-          />
-        }
       /></GuestAuthScope>
     </>
   );

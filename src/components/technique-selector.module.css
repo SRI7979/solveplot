@@ -75,6 +75,11 @@
 .options button[aria-pressed="true"] {
   background: var(--soft);
 }
+.options button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .options strong {
   display: block;
   font-size: 13px;
@@ -87,6 +92,6 @@
   font-size: 11px;
 }
 .options svg {
-  color: var(--brand);
+  color: var(--menu-accent);
   flex-shrink: 0;
 }

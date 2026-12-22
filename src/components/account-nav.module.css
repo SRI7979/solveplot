@@ -9,8 +9,14 @@
   display: flex;
   flex-direction: column;
   padding: 20px 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-right: 1px solid var(--border);
   background: var(--sidebar);
+}
+.sidebar > *,
+.mobileSidebar > * {
+  flex-shrink: 0;
 }
 .brandRow {
   display: flex;

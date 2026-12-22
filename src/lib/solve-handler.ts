@@ -4,6 +4,9 @@ import { z } from "zod";
 
 import { ACCEPTED_IMAGE_TYPES, type Solution } from "@/lib/solver-schema";
 import { classifyOpenAIError } from "@/lib/openai-errors";
+import { createPostHogOpenAI } from "@/lib/posthog-openai";
+import { flushPostHog } from "@/lib/posthog-server";
+import { logSolverRequest } from "@/lib/posthog-logs";
 import { eligibleMethods, preflightRecordSchema, type SolveCache } from "@/lib/solve-cache";
 import { repairCachedDesmosNativePlans } from "@/lib/desmos-native-plans";
 import { SolveValidationError } from "@/lib/solve-output";
@@ -396,19 +399,20 @@ function methodsPayload(resolved: ReadyEntry, cached: boolean, selectedMethodId 
  * callModel) enforces the real timeouts; the client timeout is a backstop.
  */
 function openAIClient() {
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 150_000, maxRetries: 0 });
+  return createPostHogOpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 150_000, maxRetries: 0 });
 }
 
 function pipelineFor(
   cache: SolveCache,
   tier: ServiceTierState,
   diagnosticId: string,
+  userId: string,
   signal: AbortSignal,
   context: PipelineDeps["context"],
   meter: PipelineDeps["meter"],
   deadline: number,
 ): PipelineDeps {
-  return { client: openAIClient(), cache, context, tier, diagnosticId, signal, meter, deadline };
+  return { client: openAIClient(), cache, context, tier, diagnosticId, userId, signal, meter, deadline };
 }
 
 /**
@@ -487,10 +491,24 @@ export function createSolveHandler(dependencies: SolveDependencies) {
           durationMs: Math.round(performance.now() - startedAt),
         }),
       );
+      logSolverRequest({
+        outcome: "completed",
+        cached: result.kind === "solved" ? result.cached : false,
+        input_kind: inputKind,
+        model_calls: result.calls.candidates + result.calls.explanation,
+        duration_ms: Math.round(performance.now() - startedAt),
+      });
     };
     const failed = (error: unknown, stage: string) => {
       telemetry.error(error, context({ stage }));
       telemetry.event("solve_failed", context({ stage, reason: failureKind(error), durationMs: Math.round(performance.now() - startedAt) }));
+      logSolverRequest({
+        outcome: "failed",
+        input_kind: inputKind,
+        stage,
+        reason: failureKind(error),
+        duration_ms: Math.round(performance.now() - startedAt),
+      });
     };
     try {
       if (crossSite(request)) return errorResponse("Send uploads from the SolvePlot website.", 403);
@@ -546,6 +564,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
         dependencies.getCache(),
         tier,
         diagnosticId,
+        user.id,
         request.signal,
         await step(route, "context", () => loadSolveContext()),
         meter,
@@ -656,9 +675,9 @@ export function createSolveHandler(dependencies: SolveDependencies) {
             failed(error, "explanation");
             send({ type: "error", error: "The explanation could not be loaded. The calculator steps above are complete." });
           })
-          .finally(() => {
+          .finally(async () => {
+            await Promise.all([telemetry.flush(), flushPostHog()]);
             controller.close();
-            void telemetry.flush();
           });
       }
       // Headers leave with the first event, so they time everything up to the calculator rows.
@@ -672,7 +691,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
       }
       return errorFor(error, diagnosticId, inputKind);
     } finally {
-      if (!streaming) await telemetry.flush();
+      if (!streaming) await Promise.all([telemetry.flush(), flushPostHog()]);
     }
   };
 }
@@ -712,7 +731,7 @@ export function createMethodHandler(dependencies: MethodDependencies) {
       if (!process.env.OPENAI_API_KEY?.trim()) return missingKey();
       // Switching methods on a problem already solved is never limited:
       // at most one explanation per method, cached, and still recorded.
-      const pipeline = pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted));
+      const pipeline = pipelineFor(cache, tier, diagnosticId, user.id, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted));
       const payload = methodsPayload(resolved, true, method.id);
       const summary = { ...payload, method: payload.methods.find((item) => item.id === method.id) };
       const switched = (source: string, failure?: unknown) => {
@@ -749,7 +768,7 @@ export function createMethodHandler(dependencies: MethodDependencies) {
             switchFailed(error);
             send({ type: "error", error: "The explanation could not be loaded. The calculator steps above are complete." });
           }
-          await telemetry.flush();
+          await Promise.all([telemetry.flush(), flushPostHog()]);
           controller.close();
         },
       });
@@ -758,6 +777,8 @@ export function createMethodHandler(dependencies: MethodDependencies) {
       if (!isExpected(error)) telemetry.error(error, { solveId: diagnosticId, stage: "method_switch" });
       await telemetry.flush();
       return errorFor(error, diagnosticId);
+    } finally {
+      await flushPostHog();
     }
   };
 }
@@ -820,7 +841,7 @@ export function createPreflightHandler(dependencies: MethodDependencies) {
       const resolved =
         current.status === "needs-retry"
           ? await resolveOrRetry(
-              pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted)),
+              pipelineFor(cache, tier, diagnosticId, user.id, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted)),
               entry,
             )
           : current;
@@ -833,6 +854,8 @@ export function createPreflightHandler(dependencies: MethodDependencies) {
       if (!isExpected(error)) telemetry.error(error, { solveId: diagnosticId, stage: "preflight" });
       await telemetry.flush();
       return errorFor(error, diagnosticId);
+    } finally {
+      await flushPostHog();
     }
   };
 }

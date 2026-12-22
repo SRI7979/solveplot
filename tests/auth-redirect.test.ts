@@ -13,6 +13,15 @@ test("auth redirects allow only known local destinations", () => {
   }
 });
 
+test("bank sign-in returns to the catalog, progress or a single question", () => {
+  for (const path of ["/question-bank", "/question-bank/analytics", "/question-bank?question=qb-001"]) {
+    assert.equal(safeAuthRedirect(path), path);
+  }
+  for (const path of ["/question-bank?question=qb-01", "/question-bank/../solve", "/question-bank?question=qb-002&next=https://example.com"]) {
+    assert.equal(safeAuthRedirect(path), "/solve");
+  }
+});
+
 test("sign-in returns to a known lesson or checkpoint without accepting arbitrary Learn URLs", () => {
   assert.equal(safeAuthRedirect("/learn"), "/learn");
   for (const lesson of LESSONS) {

@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { classifyOpenAIError } from "@/lib/openai-errors";
+import { OpenAI as PostHogOpenAI } from "@posthog/ai/openai";
+import { createPostHogOpenAI } from "@/lib/posthog-openai";
+import { flushPostHog } from "@/lib/posthog-server";
+import { logTutorRequest } from "@/lib/posthog-logs";
 import type { SolveCache } from "@/lib/solve-cache";
 import { ModelTimeoutError, RefusalError, type ServiceTierState } from "@/lib/solve-pipeline";
 import type { Solution } from "@/lib/solver-schema";
@@ -96,6 +100,11 @@ async function resolveContext(
   dependencies: Pick<TutorDependencies, "getCache" | "getProblem">,
 ): Promise<{ context: TutorContext | null; failure: Response | null }> {
   try {
+    if (source.kind === "bank") {
+      const { getBankTutorContext } = await import("./question-bank-context");
+      const context = await getBankTutorContext(source.questionId);
+      return { context, failure: context ? null : errorResponse("Question not found.", 404) };
+    }
     if (source.kind === "solve") {
       const context = await contextFromSolve(dependencies.getCache(), source.cacheKey, source.methodId);
       return { context, failure: context ? null : errorResponse("That method is not available for this problem. Solve it again.", 404) };
@@ -215,11 +224,14 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       // spend ceiling and the student's own tutor allowance apply, the daily
       // solve cap does not.
       await meter.authorizeTutor((dependencies.tutorLimit ?? tutorQuestionsPerDay)());
+      const client = createPostHogOpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 0 });
       const response = await callTutorModel(
         {
-          client: new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 0 }),
+          client,
           tier,
           diagnosticId,
+          // Only the analytics wrapper consumes these fields. Keep them out of direct model requests.
+          userId: client instanceof PostHogOpenAI ? auth.user.id : undefined,
           meter,
           signal: request.signal,
           deadline: startedAt + dependencies.maxDurationSeconds * 1000 - DEADLINE_MARGIN_MS,
@@ -242,16 +254,18 @@ export function createTutorHandler(dependencies: TutorDependencies) {
         costUsd: meter.costUsd(),
         durationMs: Date.now() - startedAt,
       });
+      logTutorRequest({ outcome: "completed", duration_ms: Date.now() - startedAt });
       return Response.json(answer, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       if (error instanceof TutorCapError) {
         telemetry.event("cap_hit", { userId, solveId: diagnosticId, call: "tutor", limit: error.limit, resetsAt: error.resetsAt });
       } else if (!(error instanceof SpendCeilingError)) {
         telemetry.error(error, { userId, solveId: diagnosticId, cacheKey: meter?.cacheKey() ?? null, techniqueId, call: "tutor", stage: "tutor", reason: failureKind(error) });
+        logTutorRequest({ outcome: "failed", stage: "tutor", reason: failureKind(error), duration_ms: Date.now() - startedAt });
       }
       return tutorErrorFor(error);
     } finally {
-      await telemetry.flush();
+      await Promise.all([telemetry.flush(), flushPostHog()]);
     }
   };
 }

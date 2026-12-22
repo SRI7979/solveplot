@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Calculator, Check, ChevronDown, SquareFunction } from "lucide-react";
 import { methodApproach } from "@/lib/method-scoring";
 import type { MethodSummary } from "@/lib/method-summary";
 import styles from "./technique-selector.module.css";
@@ -18,12 +18,16 @@ export default function TechniqueSelector({
   const selected =
     methods.find((method) => method.id === selectedId) ?? methods[0];
   useEffect(() => {
-    function outside(event: PointerEvent) {
+    function outside(event: PointerEvent | FocusEvent) {
       if (menu.current && !menu.current.contains(event.target as Node))
         menu.current.open = false;
     }
     document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
   }, []);
   if (!selected) return null;
   const recommended = selected.badges.includes("Recommended");
@@ -55,7 +59,7 @@ export default function TechniqueSelector({
             <summary className="outlinedControl">
               Other methods <ChevronDown size={14} />
             </summary>
-            <div className={styles.options}>
+            <div data-flyout="methods" className={styles.options}>
               <p>Choose a method</p>
               {methods.map((method) => (
                 <button
@@ -68,6 +72,11 @@ export default function TechniqueSelector({
                     if (menu.current) menu.current.open = false;
                   }}
                 >
+                  {methodApproach(method) === "math" ? (
+                    <SquareFunction size={18} aria-hidden="true" />
+                  ) : (
+                    <Calculator size={18} aria-hidden="true" />
+                  )}
                   <span>
                     <strong>{method.name}</strong>
                     <small>

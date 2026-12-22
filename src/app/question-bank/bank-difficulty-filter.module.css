@@ -1,0 +1,8 @@
+.filter { min-width:0;position:relative }
+.heading {position:absolute;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;overflow:hidden}
+.choices {display:flex;gap:3px;padding:4px;background:var(--hover);border-radius:100px}
+.stop { display:flex;align-items:center;justify-content:center;flex:1;min-height:33px;padding:4px 11px;border:none;border-radius:99px;
+  background:transparent;color:var(--muted);font:500 13px var(--font-sans);transition:background .2s,color .2s }
+.stop[aria-pressed=true] {color:var(--foreground);background:var(--paper);box-shadow:0 1px 5px #28295522}
+.stop:hover {color:var(--foreground)}
+@media(max-width:380px){.stop{padding-inline:6px}}

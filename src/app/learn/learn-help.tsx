@@ -26,6 +26,6 @@ export default function LearnHelp({ path }: { path: LearnPathId }) {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setOpen(false); } }}>
     <button type="button" aria-label={`About ${title}`} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)}><CircleHelp size={19} /></button>
-    {open && <div id={id} className={styles.tooltip} role="tooltip"><strong>{title}</strong><p>{description}</p></div>}
+    {open && <div id={id} className={styles.tooltip} role="tooltip" data-flyout="help"><strong>{title}</strong><p>{description}</p></div>}
   </div>;
 }
