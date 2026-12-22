@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "viewport": 360,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 390,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 430,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 768,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 1280,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 1363,
+      "landing": "pass",
+      "signup": "pass",
+      "initialCalculatorRequests": 0,
+      "paidRequests": 0
+    },
+    {
+      "viewport": 390,
+      "solver": "pass",
+      "tutor": "step/error/retry passed with fixtures",
+      "saveRemove": "pass",
+      "history": "pass",
+      "themes": "pass",
+      "graphState": "preserved"
+    },
+    {
+      "viewport": 768,
+      "solver": "pass",
+      "tutor": "step/error/retry passed with fixtures",
+      "saveRemove": "pass",
+      "history": "pass",
+      "themes": "pass",
+      "graphState": "preserved"
+    },
+    {
+      "viewport": 836,
+      "solver": "pass",
+      "tutor": "step/error/retry passed with fixtures",
+      "saveRemove": "pass",
+      "history": "pass",
+      "themes": "pass",
+      "graphState": "preserved"
+    },
+    {
+      "viewport": 1363,
+      "solver": "pass",
+      "tutor": "selection/step/error/retry passed with fixtures",
+      "saveRemove": "pass",
+      "history": "pass",
+      "themes": "pass",
+      "graphState": "preserved"
+    }
+  ],
+  "errors": [],
+  "liveModelCalls": 0,
+  "note": "Browser API fixtures for solve/tutor/tricks; real Desmos API; fictional account; live backend contracts covered by unit tests."
+}

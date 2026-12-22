@@ -1,0 +1,15 @@
+{
+  "interactiveCalculator": "pass",
+  "algebraLayout": "pass",
+  "routes": {
+    "/": 200,
+    "/login?mode=signup": 200,
+    "/privacy": 200,
+    "/terms": 200,
+    "/ui-review": 404,
+    "/demo-recording": 404,
+    "/solve": 307
+  },
+  "errors": [],
+  "paidRequests": 0
+}

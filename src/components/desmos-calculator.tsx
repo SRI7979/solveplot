@@ -30,6 +30,8 @@ type Props = {
   }>;
   bounds: Bounds | null;
   revision: number;
+  /** Park the existing graph while a paper-only method is being read. */
+  preserveWhenEmpty?: boolean;
   /** Moves this parameter's slider to this value before the student sees it. */
   answerState?: AnswerState | null;
 };
@@ -82,10 +84,12 @@ export default function DesmosCalculator({
   expressions,
   bounds,
   revision,
+  preserveWhenEmpty = false,
   answerState = null,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const calculatorRef = useRef<DesmosInstance | null>(null);
+  const parked = useRef(false);
   const [scriptReady, setScriptReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expressionError, setExpressionError] = useState(false);
@@ -264,6 +268,10 @@ export default function DesmosCalculator({
     const calculator = calculatorRef.current;
     if (!scriptReady || !calculator) return;
 
+    if (preserveWhenEmpty && expressions.length === 0) { parked.current = true; return; }
+    if (parked.current && loaded.current?.payloadKey === payload.key) { parked.current = false; return; }
+    parked.current = false;
+
     let active = true;
 
     // Load all dependencies together so regressions do not wait on animated rows.
@@ -309,7 +317,7 @@ export default function DesmosCalculator({
     return () => {
       active = false;
     };
-  }, [scriptReady, expressions, payload, insertable, bounds, revision, replay, publishRows, select]);
+  }, [scriptReady, expressions, payload, insertable, bounds, revision, replay, publishRows, select, preserveWhenEmpty]);
 
   const unavailableMessage = !apiKey
     ? "Add NEXT_PUBLIC_DESMOS_API_KEY to .env.local, then restart the dev server to load the calculator."

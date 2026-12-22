@@ -306,7 +306,7 @@ export function TutorPanel({ tutor }: { tutor: Tutor }) {
   useEffect(() => {
     if (!ask || view.status === "draft") return;
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    heading.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [ask, view.status]);
   if (view.status === "idle") return null;
   return (

@@ -127,7 +127,7 @@ export default function SolutionExplanation({
           <MathText>{check.message}</MathText>
         </p>
       )}
-      {tutor.openAt === "top" && <TutorPanel tutor={tutor} />}
+      {tutor.openAt === "top" && tutor.view.status !== "idle" && tutor.view.ask.selection.kind === "text" && <TutorPanel tutor={tutor} />}
       {/* The idea is this technique's own, from its explanation: never the
           problem-level structure line, which reads the same for every technique. */}
       {pending ? (
@@ -153,6 +153,7 @@ export default function SolutionExplanation({
         <section className={styles.structureNote} aria-labelledby="idea-title" data-testid="structure">
           <div className={styles.ideaHeading}><h3 id="idea-title">The idea</h3>{tutorSource && <SaveTrickButton source={tutorSource} />}</div>
           <p><MathText>{solution.why}</MathText></p>
+          {tutorSource && <p className={styles.tutorHint}>Highlight text to ask about it, or use Explain this step below</p>}
           {solution.handMath && (
             <div className={styles.handMath} data-testid="hand-math">
               <h4>Math you do by hand</h4>
@@ -198,6 +199,8 @@ export default function SolutionExplanation({
                 ) : pending ? (
                   <span className={styles.purposeShimmer} aria-hidden="true" />
                 ) : null}
+                {tutorSource && !pending && <button type="button" className={styles.explainStep} onClick={() => tutor.open({ kind: "row", row: index + 1 }, `Line ${index + 1}`)}>Explain this step</button>}
+                {tutor.view.status !== "idle" && tutor.view.ask.selection.kind === "row" && tutor.view.ask.selection.row === index + 1 && <TutorPanel tutor={tutor} />}
               </li>
             ))}
           </ol>
@@ -220,7 +223,7 @@ export default function SolutionExplanation({
         <div className={styles.sectionHeading}><h3>Walkthrough</h3><span>{solution.steps.length} {solution.steps.length === 1 ? "step" : "steps"}</span></div>
         <ol className={styles.steps}>
           {solution.steps.map((step, index) => (
-            <li key={index}><span className={styles.stepNumber} data-tutor-ignore>{index + 1}</span><p><MathText>{step}</MathText></p></li>
+            <li key={index}><span className={styles.stepNumber} data-tutor-ignore>{index + 1}</span><div><p><MathText>{step}</MathText></p>{tutorSource && <button type="button" className={styles.explainStep} onClick={() => tutor.open({ kind: "text", text: step }, `Step ${index + 1}`)}>Explain this step</button>}</div></li>
           ))}
         </ol>
         </>

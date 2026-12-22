@@ -570,9 +570,14 @@ IMPORTANT PATTERNS:
 - For answer-choice testing, keep each given side intact: define f(x) as the
   original left side and g(x) as the original right side, then evaluate f(A)-g(A)
   for the answer list A. Do NOT replace the givens with a simplified polynomial
-  that the student would have to derive. For example x^2-4x+1 and 2x+8 stay as two
-  functions; x^2-6x-7 hides combining terms. A candidate using that simplification
-  counts at least one derivation step. Reading a zero or matching list position
+  that the student would have to derive. Changing two supplied equations into
+  one intercept expression carries preparation and interpretation effort, even
+  when Desmo supplies the result. Do not optimize for row count alone. If Desmo
+  prepares a transformation, explicitly say to copy it, not to do hand algebra.
+  For example x^2-4x+1 and 2x+8 stay as two
+  functions; x^2-6x-7 changes the representation. Count this preparation in
+  setupConstructions; count derivationSteps too if the student must perform
+  the algebra. Reading a zero or matching list position
   is a simple interpretation, not a derivation.
 - Formula/geometry problems: consider fitting the original constraint for the
   unknown, not only rearranging a memorized formula. Respect diagram information.

@@ -1,0 +1,55 @@
+html:has(.recording-scene), body:has(.recording-scene) { margin: 0; padding: 0; background: #fff; color-scheme: light; }
+.recording-scene { width: 100vw; height: 100dvh; background: white; color: #192e35; font-family: var(--font-geist), sans-serif; font-size: 22px; overflow: hidden; }
+.recording-caption { display: flex; align-items: center; min-height: 68px; padding: 12px 28px; background: #edf4f5; font-size: 21px; font-weight: 500; border-bottom: 1px solid #cfdee2; }
+.recording-body { height: calc(100% - 68px); display: grid; grid-template-columns: 46% 54%; }
+.recording-steps { padding: 24px; border-right: 1px solid #d9e3e5; }
+.recording-question > span, .recording-method > span { display: block; color: #526a74; font-size: 16px; margin-bottom: 8px; }
+.recording-question p { font-size: 21px; line-height: 1.45; margin: 0 0 14px; }
+.recording-question > span:has(.katex) { color: #192e35; font-size: 23px; margin-top: 8px; }
+.recording-method { margin-top: 22px; border-top: 1px solid #d9e3e5; padding-top: 20px; }
+.recording-method h2 { font-size: 22px; font-weight: 500; margin: 0 0 14px; }
+.recording-row { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; }
+.recording-row b { color: #6a7f87; font-size: 14px; font-weight: 400; }
+.recording-read p { font-size: 19px; line-height: 1.5; margin: 18px 0 10px; }
+.recording-read strong { display: flex; align-items: baseline; gap: 18px; font-size: 17px; color: #216878; font-weight: 500; }
+.recording-read strong span { font: 400 38px Georgia, serif; }
+.recording-read mark { background: transparent; color: inherit; }
+.recording-read mark[data-highlight=true] { background: #d5e9ed; }
+.recording-ask { display: inline-block; background: #216878; color: white; padding: 10px 16px; border-radius: 8px; font-size: 17px; }
+.recording-graph { min-width: 0; min-height: 0; position: relative; }
+.recording-graph > div:first-child { width: 100%; height: 100%; }
+.recording-method[data-visible=false], .recording-read[data-visible=false] { visibility: hidden; }
+.recording-scene[data-stage="0"] .recording-graph > div:first-child { opacity: .12; }
+.recording-intro { position: absolute; top: 36%; left: 30px; right: 30px; font-size: 25px; line-height: 1.5; color: #526a74; }
+.recording-tutor { position: absolute; inset: 70px 24px auto; background: #fff; border: 1px solid #c6dce1; border-radius: 14px; padding: 28px; box-shadow: 0 12px 40px #192e3520; }
+.recording-tutor > span { display: block; color: #526a74; font-size: 16px; }
+.recording-tutor h2 { margin: 18px 0; font-size: 27px; font-weight: 500; letter-spacing: -.03em; }
+.recording-tutor p { margin: 18px 0; font-size: 21px; line-height: 1.65; }
+.recording-tutor small { color: #6a7f87; font-size: 14px; }
+@media (max-width: 700px) {
+  .recording-scene { font-size: 18px; }
+  .recording-caption { min-height: 48px; height: 48px; padding: 8px 16px; font-size: 15px; }
+  .recording-body { height: calc(100% - 48px); display: flex; flex-direction: column; }
+  .recording-steps { border-right: 0; padding: 16px; }
+  .recording-question > span:first-child { display: none; }
+  .recording-question p { font-size: 16px; line-height: 1.5; margin-bottom: 10px; }
+  .recording-question > span:has(.katex) { font-size: 19px; margin: 8px 0; }
+  .recording-method { margin-top: 0; padding-top: 0; border-top: 0; }
+  .recording-method > span { font-size: 12px; margin-bottom: 6px; }
+  .recording-method h2 { font-size: 18px; margin-bottom: 14px; }
+  .recording-row { font-size: 19px; margin-bottom: 10px; }
+  .recording-read { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .recording-read p { font-size: 14px; margin: 8px 0 0; }
+  .recording-read strong { font-size: 13px; gap: 8px; }
+  .recording-read strong span { font-size: 28px; }
+  .recording-graph { flex: 1; min-height: 0; border-top: 1px solid #d9e3e5; }
+  .recording-scene:not([data-stage="0"]) .recording-question { display: none; }
+  .recording-scene[data-stage="0"] .recording-method, .recording-scene[data-stage="0"] .recording-read { display: none; }
+  .recording-intro { top: 34%; left: 24px; font-size: 20px; }
+  .recording-ask { font-size: 13px; padding: 8px 12px; }
+  .recording-tutor { inset: 14px 14px auto; padding: 18px; }
+  .recording-tutor > span { font-size: 12px; }
+  .recording-tutor h2 { font-size: 21px; margin: 12px 0; }
+  .recording-tutor p { font-size: 16px; line-height: 1.55; margin: 12px 0; }
+  .recording-tutor small { font-size: 11px; }
+}

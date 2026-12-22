@@ -89,7 +89,7 @@ class FormulaParser {
       // Consecutive primes are ONE superscript with a repeated \prime, e.g.
       // f'' -> f^{\prime\prime}; stacking ^{\prime}^{\prime} is invalid TeX.
       let primes = 0;
-      while (["'", "′"].includes(this.tokens[this.position]?.value)) {
+      while (["'", "′"].includes(this.tokens[this.position]?.value) && !["s", "m", "t", "re", "ve", "ll", "d"].includes(this.tokens[this.position + 1]?.value)) {
         primes++;
         this.position++;
       }
@@ -139,12 +139,16 @@ class FormulaParser {
 }
 
 function splitPlainText(text: string): MathTextPart[] {
+  // OCR uses newlines to separate equations and answer choices. Never infer
+  // multiplication across them, or treat a prose identifier as a subscript.
+  if (/[\r\n]/.test(text)) return text.split(/(\r?\n)/).flatMap(line => /[\r\n]/.test(line) ? [{ type: "text" as const, value: line }] : splitPlainText(line));
+  text = text.replace(/\b([xy])_intercepts?\b/g, (word, axis: string) => `${axis}-intercept${word.endsWith("s") ? "s" : ""}`);
   const tokens: Token[] = Array.from(text.matchAll(tokenPattern), match => ({ value: match[0], start: match.index!, end: match.index! + match[0].length }));
   const parts: MathTextPart[] = [];
   let written = 0;
   for (let index = 0; index < tokens.length;) {
     // A possessive ending is prose, not the variable s ("the choice's x-value").
-    if (/^s$/i.test(tokens[index].value) && /[a-zA-Z]['’]$/.test(text.slice(Math.max(0, tokens[index].start - 2), tokens[index].start))) {
+    if (/^[a-z]$/i.test(tokens[index].value) && /[a-zA-Z]['’]$/.test(text.slice(Math.max(0, tokens[index].start - 2), tokens[index].start))) {
       index++;
       continue;
     }

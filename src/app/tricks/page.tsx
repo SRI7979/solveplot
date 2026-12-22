@@ -12,8 +12,8 @@ export default async function TricksPage() {
   const user = await requireUser("/tricks");
   let tricks: SavedTrickItem[] | null;
   try {
-    tricks = (await listTricks(user.id)).map(({ id, techniqueName, structure, question, answer, selection, problemId }) => ({
-      id, techniqueName, structure, question, answer, selection, problemId,
+    tricks = (await listTricks(user.id)).map(({ id, techniqueName, structure, question, answer, selection, problemId, expressions }) => ({
+      id, techniqueName, structure, question, answer, selection, problemId, expressions,
     }));
   } catch {
     tricks = null;

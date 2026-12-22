@@ -6,7 +6,8 @@ export default function MathText({ children }: { children: string }) {
   const parts = splitMathText(children);
   return <>{parts.map((part, index) => {
     if (part.type === "text") {
-      return parts[index - 1]?.type === "math" ? part.value.replace(/^[,.;:!?]+/, "") : part.value;
+      const text = parts[index - 1]?.type === "math" ? part.value.replace(/^[,.;:!?]+/, "") : part.value;
+      return text.split(/(\r?\n)/).map((line, partIndex) => /[\r\n]/.test(line) ? <br key={`${index}-${partIndex}`} /> : line);
     }
     // Keep sentence punctuation with the formula, including when it wraps.
     const next = parts[index + 1];

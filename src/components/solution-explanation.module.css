@@ -223,3 +223,6 @@
   .lineHeading { flex-wrap: wrap; gap: 0; }
   .lineActions { margin-left: auto; }
 }
+.tutorHint { color: var(--muted); font-size: 13px; }
+.explainStep { min-height: 44px; margin: 8px 0 0; padding: 6px 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.solution p { white-space: pre-line; }

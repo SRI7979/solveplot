@@ -99,6 +99,8 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
   const [dragging, setDragging] = useState(false);
   const [imageZoomed, setImageZoomed] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<"solution" | "calculator">("solution");
+  const [paperCalculator, setPaperCalculator] = useState(false);
+  const [idleCalculator, setIdleCalculator] = useState(false);
   const [revision, setRevision] = useState(0);
   const [problemId, setProblemId] = useState<string | null>(null);
   // The solve the shown methods come from, for the tutor and saved tricks.
@@ -170,6 +172,8 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
     setProblemId(null);
     setCacheKey(null);
     setHistoryWarning(null);
+    setPaperCalculator(false);
+    setIdleCalculator(false);
   }, []);
 
   const selectFile = useCallback((file: File) => {
@@ -575,7 +579,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
       <main className={styles.main}>
         <h1 className={styles.srOnly}>SAT Math solver</h1>
         <CalculatorVerificationProvider>
-        <div className={styles.workspace} data-mobile-panel={mobilePanel} data-empty={!image && !solution && !loading || undefined}>
+        <div className={styles.workspace} data-mobile-panel={mobilePanel} data-focus-upload={!image && !solution && !loading && !idleCalculator || undefined} data-solved={solution?.status === "solved" || undefined} data-paper={solution?.status === "solved" && solution.expressions.length === 0 && !paperCalculator || undefined} data-empty={!image && !solution && !loading || undefined}>
           <div className={styles.questionSolutionPanel}>
           <section
             className={`${styles.card} ${styles.uploadCard}`}
@@ -631,7 +635,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
                   </span>
                   <div className={styles.uploadIntro}>
                     <strong>Drop in a problem</strong>
-                    <span>Screenshot it, drop it here, and get the clever route.</span>
+                    <span>Upload one question to see the entries and steps to solve it</span>
                   </div>
                   <button type="button" data-primary className={styles.chooseImage} onClick={() => fileInput.current?.click()} disabled={busy}>
                     <ImageIcon size={16} aria-hidden="true" />
@@ -641,6 +645,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
                   <button type="button" className={styles.sampleLink} onClick={loadSample} disabled={busy}>
                     {sampleLoading ? "Loading…" : "Try the sample problem"}<ArrowRight size={14} aria-hidden="true" />
                   </button>
+                  <button type="button" className={styles.blankCalculator} onClick={() => { setIdleCalculator(true); setMobilePanel("calculator"); }}>Open a blank calculator</button>
                 </>
               )}
             </div>
@@ -704,7 +709,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
                 `Try again in ${cooldownSeconds}s`
               ) : (
                 <>
-                  {error && image ? "Try again" : "Solve"} <ArrowIcon />
+                  {error && image ? "Try again" : solution?.status === "solved" ? "Solve again" : "Solve"} <ArrowIcon />
                 </>
               )}
             </button>
@@ -765,6 +770,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
                     onRetryExplanation={retryExplanation}
                     tutorSource={solution.status === "solved" && cacheKey && selectedMethodId ? { kind: "solve", cacheKey, methodId: selectedMethodId } : undefined}
                   />
+                  {solution.status === "solved" && !solution.expressions.length && <button type="button" className={styles.textButton} onClick={() => { setPaperCalculator(value => !value); setMobilePanel(paperCalculator ? "solution" : "calculator"); }}>{paperCalculator ? "Put calculator away" : "Open calculator"}</button>}
                   {problemId && (
                     <p className={styles.savedNotice} role="status">
                       Saved to <Link href={`/history/${encodeURIComponent(problemId)}`}>your history</Link>
@@ -789,6 +795,7 @@ export default function SolverWorkspace({ accountNav, fontClassName = "" }: { ac
             {/* The calculator's own Desmos bar is the visible header. */}
             <h2 id="calculator-title" className={styles.srOnly}>Calculator</h2>
             <DesmosCalculator
+              preserveWhenEmpty={solution?.status === "solved" && solution.expressions.length === 0}
               expressions={
                 solution?.status === "solved"
                   ? solution.expressions

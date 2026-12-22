@@ -37,6 +37,7 @@ import {
   type Approach,
 } from "./method-scoring";
 import { hasUnnecessaryCoefficientLists } from "./regression-workflow";
+import { graphPreparation } from "./graph-preparation";
 import {
   answerChoiceSchema,
   answerStateSchema,
@@ -748,7 +749,10 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     conditionType,
     distinguishes: condition ? condition.distinguishes : candidate.distinguishes,
     graphBounds: validBounds ? bounds : null,
-    rawCost: candidate.cost,
+    // A shorter expression list must not make a transformed system look easier
+    // than graphing its original equations. Charge preparation, not imaginary
+    // student hand work: the expression is already supplied by Desmo.
+    rawCost: { ...candidate.cost, setupConstructions: Math.max(candidate.cost.setupConstructions, graphPreparation(question, rows, candidate.result.type) ? 3 : 0) },
     factFloor,
     derivationFloor,
     // The generated read instruction is replaced by the explanation call.

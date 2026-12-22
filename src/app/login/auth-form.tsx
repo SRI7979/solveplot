@@ -29,7 +29,7 @@ export function AuthForm({ mode, next, notice }: { mode: AuthMode; next: string;
     <>
       <h1>{titles[mode]}</h1>
       <p className={styles.subtitle}>
-        {mode === "forgot" ? "We’ll email you a link to choose a new password." : mode === "reset" ? "Use at least 8 characters." : "Your problems and explanations, saved in one place."}
+        {mode === "forgot" ? "We’ll email you a link to choose a new password." : mode === "reset" ? "Use at least 8 characters." : mode === "signup" ? "Start with a math question. Keep your solutions and useful techniques together." : "Your problems and explanations, saved in one place."}
       </p>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {showGoogle && (
@@ -79,7 +79,7 @@ export function AuthForm({ mode, next, notice }: { mode: AuthMode; next: string;
         </button>
       </form>
       <p className={styles.switchMode}>
-        {mode === "signin" ? <>New here? <Link href={modeLink("signup")}>Create an account</Link></> : <Link href={modeLink("signin")}>Back to sign in</Link>}
+        {mode === "signin" ? <>New here? <Link href={modeLink("signup")}>Create an account</Link></> : <>Already have an account? <Link href={modeLink("signin")}>Log in</Link></>}
       </p>
     </>
   );

@@ -39,3 +39,14 @@ html[data-theme="dark"] .emailButton:active:not(:disabled) { background: var(--s
   .page { padding: var(--space-6) var(--space-3) var(--space-10); }
   .card { padding: var(--space-6); }
 }
+.appearance .page { display: flex; flex-direction: column; justify-content: center; gap: 30px; background: var(--background); font-family: var(--font-sans); }
+.appearance .card { margin: 0 auto; border-radius: 18px; padding: 32px; box-shadow: none; }
+.appearance .card h1 { font-weight: 500; font-size: 28px; letter-spacing: -.03em; }
+.appearance .googleButton { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); font-weight: 500; border-radius: 10px; min-height: 48px; }
+.appearance .googleButton:hover:not(:disabled) { background: var(--accent-hover); }
+.appearance .emailButton { border-radius: 10px; font-weight: 500; min-height: 48px; }
+.appearance .field { font-weight: 450; }
+.appearance .field input { border-radius: 10px; }
+.appearance .field input:focus-visible { border-color: var(--primary); outline-color: var(--accent-ink); }
+.appearance .switchMode a { font-weight: 500; }
+@media (max-width: 480px) { .appearance .page { justify-content: flex-start; padding-top: 36px; } .appearance .card { padding: 26px 22px; } }

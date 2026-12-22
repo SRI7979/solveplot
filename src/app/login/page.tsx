@@ -6,6 +6,7 @@ import { safeAuthRedirect } from "@/lib/auth-redirect";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { AuthForm } from "./auth-form";
 import styles from "./page.module.css";
+import { WorkspaceAppearance } from "@/components/appearance-provider";
 
 export const metadata = { title: "Sign in · Desmo" };
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         : params.notice === "google-error" ? "Google sign-in could not finish. Please try again." : undefined;
 
   return (
-    <main className={styles.page}>
+    <WorkspaceAppearance className={styles.appearance}><main className={styles.page}>
       <DesmoLogo centered />
       <section className={styles.card}>
         {configured ? <AuthForm mode={mode} next={next} notice={notice} key={mode} /> : (
@@ -36,6 +37,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </>
         )}
       </section>
-    </main>
+    </main></WorkspaceAppearance>
   );
 }

@@ -11,6 +11,7 @@ import { methodApproach } from "./method-scoring";
 import type { CacheEntry, Explanation } from "./solve-cache";
 import type { Solution, SolutionMethod } from "./solver-schema";
 import type { Method } from "./strategy-selection";
+import { graphPreparation } from "./graph-preparation";
 
 export class ExplanationError extends Error {
   constructor(message: string, readonly stage = "explanation") {
@@ -94,6 +95,7 @@ export function explanationInput(entry: CacheEntry, method: Method): string {
     `Answer: ${method.answer}`,
     `Readout: ${readout}`,
     `Calculator rows:\n${rows}`,
+    graphPreparation(entry.question, method.rows, method.result.type),
     method.answerState ? `The calculator opens with ${method.answerState.param} = ${method.answerState.value}.` : null,
     ...clickedValues(entry.question, method.rows).map(({ row, value }) =>
       `Line ${row} types ${value}, a number the question does not state: the student reads it by clicking the matching point (an intercept, intersection, or vertex) on the graph of an earlier line. Say that in line ${row}'s purpose; it is never a hand computation.`),
@@ -101,7 +103,7 @@ export function explanationInput(entry: CacheEntry, method: Method): string {
     needsHandMath(method)
       ? `Besides typing the rows, this method asks the student for ${method.cost.derivationSteps} hand step(s) and ${method.cost.oneOffFacts} memorized fact(s). Return handMath naming each one in plain words and why it is needed.`
       : method.rows.length
-        ? "If the student must decide or know anything beyond typing these rows and reading the result (which given number to type for a constant, a fact the setup relies on), name it in handMath; otherwise handMath is null."
+        ? "This method requires no student hand algebra or memorized fact. Return handMath: null. If Desmo has prepared an expression, say in why that the student copies it as shown; do not instruct them to derive or rearrange it themselves. Explain clicks and reading coordinates in the row purposes."
         : "Return handMath: null; the written steps already are the math.",
     method.rows.length
       ? `Return why, readAnswer, an empty steps list, and exactly ${method.rows.length} purposes: one plain explanation per calculator row, in row order. Trace every number in a row that was calculated from the givens or an earlier row; say what operation produces it. For a regression, explain what Desmos adjusts and which supplied conditions it makes agree.`
@@ -135,6 +137,12 @@ export function leansOnPaperAlgebra(method: Pick<Method, "techniqueId" | "rows" 
 }
 
 export function validateExplanationQuality(method: Method, explanation: Explanation): void {
+  if (method.rows.length && !needsHandMath(method) && handMathLine(explanation.handMath)) {
+    throw new ExplanationError("The method has zero hand steps and zero memorized facts, but handMath introduces student work. Explain the supplied rows as copyable entries. If Desmo prepared a transformation, explain that in why; do not ask the student to perform it. Return handMath: null.", "explanation_quality");
+  }
+  if (method.rows.length && !needsHandMath(method) && explanation.purposes.some(purpose => /^(?:First[, :]+)?(?:rearrange|expand|factorize|collect (?:the|like) terms|subtract (?:the|both) equations)\b/i.test(purpose.trim()))) {
+    throw new ExplanationError("A zero-hand-work method cannot ask the student to transform equations in a row instruction. Explain how to copy the prepared expression, or identify the mathematical work in the candidate's cost.", "explanation_quality");
+  }
   const why = explanation.why.trim();
   const paper = leansOnPaperAlgebra(method, why);
   if (paper) {

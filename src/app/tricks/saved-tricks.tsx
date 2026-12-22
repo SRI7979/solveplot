@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import MathText from "@/components/math-text";
+import MathExpression from "@/components/math-expression";
 import styles from "./page.module.css";
+
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 export type SavedTrickItem = {
   id: string;
@@ -13,9 +18,12 @@ export type SavedTrickItem = {
   answer: string;
   selection: string | null;
   problemId: string | null;
+  expressions?: { latex: string; purpose: string }[];
 };
 
 export default function SavedTricks({ initial }: { initial: SavedTrickItem[] }) {
+  // Do not offer a destructive action before its client handler is attached.
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [tricks, setTricks] = useState(initial);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,16 +65,17 @@ export default function SavedTricks({ initial }: { initial: SavedTrickItem[] }) 
           <li key={trick.id} className={styles.card}>
             <div className={styles.cardTop}>
               <h2>{trick.techniqueName}</h2>
-              <button type="button" className={styles.remove} onClick={() => remove(trick.id)} disabled={removing === trick.id} aria-label={`Remove saved trick ${trick.techniqueName}`}>
+              <button type="button" className={styles.remove} onClick={() => remove(trick.id)} disabled={!ready || removing === trick.id} aria-label={`Remove saved trick ${trick.techniqueName}`}>
                 {removing === trick.id ? "Removing…" : "Remove"}
               </button>
             </div>
-            {trick.structure && <p className={styles.structure}><MathText>{trick.structure}</MathText></p>}
+            {trick.structure && <p className={styles.structure}><strong>When to use it</strong><br /><MathText>{trick.structure}</MathText></p>}
             {trick.selection && <blockquote className={styles.selection}><MathText>{trick.selection}</MathText></blockquote>}
-            <div className={styles.example}>
-              <span>Saved from</span>
+            {trick.expressions?.length ? <ol className={styles.entries} aria-label="Saved calculator steps">{trick.expressions.filter(row => typeof row?.latex === "string").map((row, index) => <li key={index}><div className={styles.equation}><MathExpression latex={row.latex} /></div>{row.purpose && <p><MathText>{row.purpose}</MathText></p>}</li>)}</ol> : <p className={styles.structure}>Open the original problem to review the complete method</p>}
+            <details className={styles.example}>
+              <summary>Original question</summary>
               <p><MathText>{trick.question}</MathText></p>
-            </div>
+            </details>
             <div className={styles.cardBottom}>
               <span className={styles.answer}>Answer <strong><MathText>{trick.answer}</MathText></strong></span>
               {trick.problemId && <Link href={`/history/${trick.problemId}`}>Open problem <span aria-hidden="true">→</span></Link>}

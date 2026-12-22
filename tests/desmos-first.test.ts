@@ -252,5 +252,5 @@ test("THE IDEA of a Desmos way may name paper algebra only as what it avoids", a
   assert.equal(leansOnPaperAlgebra(gold, "Click both roots and let Desmos fit both unknowns; no discriminant needed."), null);
   const paper = select(quadraticResponse([formula()])).methods[0];
   assert.equal(leansOnPaperAlgebra(paper, "The quadratic formula gives both roots."), null, "the math way is allowed to be math");
-  assert.throws(() => validateExplanationQuality(gold, explanation(4, { why: "The quadratic formula gives (16 ± √232)/6.", handMath: "a = 16" })), /through paper algebra \(quadratic formula\)/);
+  assert.throws(() => validateExplanationQuality(gold, explanation(4, { why: "The quadratic formula gives (16 ± √232)/6.", handMath: null })), /through paper algebra \(quadratic formula\)/);
 });

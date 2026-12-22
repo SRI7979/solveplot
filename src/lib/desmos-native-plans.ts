@@ -49,7 +49,7 @@ function quadraticRootGold(question: string): NativePlan | null {
     structure: "Graph both roots and fit the two conjugate radical forms together, determining both integer parameters.",
     explanation: {
       why: "Graph the printed quadratic and click both x-intercepts. Match the plus radical form to the larger root and the minus form to the smaller root in one bracket regression. These two independent matches let Desmos fit both a and b at once; no parameter needs a slider or a manually inferred value. The clicked roots have limited decimal precision, so the fitted values are approximately a=16 and b=232. The question says both are integers, so round those fitted values before adding.",
-      handMath: "Copy both clicked root coordinates into the bracket regression, with the larger root first. Read the nearby integers 16 and 232; row 4 performs the rounding and addition for you.",
+      handMath: null,
       readAnswer: "Click both x-intercepts of row 1: approximately 5.20526 and 0.128073. Row 2 fits a≈16 and b≈232. Row 3 shows their approximate sum; row 4 rounds each fitted integer parameter and gives a+b=248. Small decimal tails come from the copied roots, not from noninteger values of a or b.",
       steps: [], purposes: [
         "Graphs the equation exactly as printed. Click both x-intercepts and copy their x-coordinates, approximately 5.20526 and 0.128073.",
@@ -132,9 +132,9 @@ function tangentVertex(question: string): NativePlan | null {
   if (finiteDecimal !== 1) plan.answer = `${numerator}/${denominator}`;
   plan.result = { ...plan.result, type: "vertex", value: null, answerFrom: "reasoning" };
   plan.graphBounds = { left: vx - 4, right: vx + 4, bottom: vy - 2, top: Math.max(2, vy + 6) };
-  // Reading the sign of a vertical shift is not an algebra derivation. Its
-  // small sign change is still explicitly named in the handMath explanation.
-  plan.cost = cost();
+  // A required sign change is a small student calculation, but still work:
+  // count it so the metadata agrees with the hand-math instruction.
+  plan.cost = cost(line[2] === "-" ? 1 : 0);
   return { candidate: plan, structure: "Exactly one line–parabola intersection: click the vertex of their vertical difference.", explanation: {
     why: "Graph the parabola minus the slope part of the line, using both expressions as printed. This difference is the vertical gap before the constant k shifts the line. Exactly one intersection happens when that gap just touches zero at its vertex. Clicking the vertex reveals the required vertical shift.",
     handMath: line[2] === "-" ? "The line contains -k, so change the sign of the clicked vertex height to get k. No other arithmetic is needed." : null,

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listProblems } from "@/lib/problem-history";
-import { METHOD_LABELS } from "@/lib/method-labels";
-import MathText from "@/components/math-text";
 import HistoryShell from "./history-shell";
 import styles from "./page.module.css";
+import ProblemList from "./problem-list";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "History | Desmo", robots: { index: false, follow: false } };
@@ -46,27 +45,7 @@ export default async function HistoryPage({ searchParams }: {
         </div>
       ) : (
         <>
-          <ul className={styles.list}>
-            {result.problems.map((problem) => (
-              <li key={problem.id}>
-                <Link href={`/history/${problem.id}`} className={styles.problem}>
-                  <div className={styles.problemMeta}>
-                    <span className={problem.status === "solved" ? styles.badge : styles.attention}>
-                      {problem.status === "solved" ? problem.trick || METHOD_LABELS[problem.method] : "Needs attention"}
-                    </span>
-                    <time dateTime={problem.created_at}>
-                      {new Date(problem.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
-                    </time>
-                  </div>
-                  <h2><MathText>{problem.question || "Upload needs attention"}</MathText></h2>
-                  <div className={styles.problemFooter}>
-                    <span><MathText>{problem.status === "solved" ? `Answer: ${problem.answer}` : "Review upload feedback"}</MathText></span>
-                    <span className={styles.openLabel}>Open <span aria-hidden="true">→</span></span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ProblemList problems={result.problems} />
           <nav className={styles.pagination} aria-label="History pages">
             {page > 1 && <Link href={`/history?page=${page - 1}`} className={styles.button}>Previous</Link>}
             <span>Page {page}</span>
