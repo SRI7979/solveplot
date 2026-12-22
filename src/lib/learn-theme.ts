@@ -14,7 +14,7 @@ export function learnThemeColors(paletteId: string, dark: boolean) {
   const palette = getPalette(paletteId);
   const candy = palette.id === "candy";
   const accent = candy ? dark ? "#46df83" : "#087f3e" : dark ? mixWithWhite(palette.accent, .34) : palette.accent;
-  const strong = candy ? dark ? "#25d36d" : "#20c565" : accent;
+  const strong = candy ? dark ? "#25d36d" : "#087f3e" : accent;
   const black = "#101814";
   const strongLuminance = luminance(strong);
   const whiteContrast = 1.05 / (strongLuminance + .05);

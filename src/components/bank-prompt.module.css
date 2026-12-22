@@ -1,0 +1,7 @@
+.prompt { display:block; position:relative; isolation:isolate; }
+.layer { position:absolute; inset:0; pointer-events:none; z-index:-1; }
+.swash { position:absolute; border-radius:5px; background:#ffe487; }
+.content { position:relative; }
+.mark { color:#2b2614; background:transparent; padding:0; border:0; }
+.mark[data-bank-math] { display:inline-block; }
+.mark :global(.katex) { color:inherit; }

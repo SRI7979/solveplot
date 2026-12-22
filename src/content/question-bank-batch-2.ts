@@ -1,0 +1,295 @@
+import type { QuestionBankQuestion } from "../lib/question-bank-types";
+
+// Original local review items. References identify skills, not copied stems or answer keys.
+const skillsUrl = "https://satsuite.collegeboard.org/practice/student-question-bank/math";
+const sampleUrl = "https://satsuite.collegeboard.org/media/pdf/digital-sat-sample-questions.pdf";
+const provenance = (reference: string, samplePage?: number): QuestionBankQuestion["provenance"] => ({
+  kind: "original", author: "SolvePlot", batch: "batch-2", reviewStatus: "pending-user-review",
+  references: [{ url: samplePage ? `${sampleUrl}#page=${samplePage}` : skillsUrl, title: reference, usage: "skill-reference" }],
+});
+
+export const BANK_BATCH_2: QuestionBankQuestion[] = [
+  {
+    id: "qb-021", title: "Compare workshop plans", skillId: "linear-one", difficulty: "Medium",
+    prompt: "A workshop offers two payment plans. Plan A charges 39 dollars plus 6 dollars per visit. Plan B charges 17 dollars plus 8 dollars per visit. For how many visits do the two plans have the same total cost?", answer: "11",
+    hint: "Write each plan's total using the same visit count, then make the totals equal.",
+    provenance: provenance("College Board Math skills: linear equations in one variable"),
+    solution: {
+      kind: "desmos", idea: "Represent each total as a fixed charge plus a per-visit charge, then fit the visit count that makes them equal.",
+      mathRequired: "Translate the fees into 39 + 6n and 17 + 8n, with n counting visits. Desmos finds the count; you must distinguish that count from the total cost.",
+      rows: [
+        { latex: "39+6n\\sim17+8n", explanation: "The four numbers are the stated fees, and n is the number of visits shared by both plans. The ~ symbol asks Desmos to fit n until the totals match. Read the fitted n beneath the row." },
+        { latex: "n", explanation: "This displays the fitted visit count from the first row. It uses the existing fitted n rather than creating a new slider. Read the number beside this row as visits, not dollars." },
+      ],
+      readResult: "Desmos fits n = 11. At 11 visits both plans cost 105 dollars, but the requested answer is 11 visits.", audit: { row: 2, value: 11 },
+    },
+  },
+  {
+    id: "qb-022", title: "Measure a steady drain", skillId: "linear-functions", difficulty: "Easy",
+    prompt: "Water drains from a tank at a constant rate. The tank holds 116 liters at 2 minutes and 80 liters at 8 minutes. By how many liters does the amount of water decrease each minute?",
+    choices: ["6", "18", "36", "80"], answer: "6",
+    hint: "Divide the decrease in water by the elapsed time between the two readings.",
+    provenance: provenance("Digital SAT sample Math 3: interpreting a linear rate", 11),
+    solution: {
+      kind: "desmos", idea: "Use the difference in water amounts and the difference in times to calculate the constant decrease per minute.",
+      mathRequired: "Recognize a constant rate as change in amount divided by change in time. Because the question asks how much it decreases, use the positive decrease rather than the negative slope.",
+      rows: [{ latex: "\\frac{116-80}{8-2}", explanation: "The numerator is the loss of water between the readings, and the denominator is the elapsed time in minutes. Desmos carries out both subtractions and divides. Read the result in liters per minute." }],
+      readResult: "The result is 6. The tank loses 36 liters over 6 minutes, so select 6 liters per minute.", audit: { row: 1, value: 6 },
+    },
+  },
+  {
+    id: "qb-023", title: "Find where a line meets the axis", skillId: "linear-two", difficulty: "Easy",
+    prompt: "The line $9x+4y=72$ intersects the y-axis at $(0,b)$. What is the value of $b$?", answer: "18",
+    hint: "Graph the equation as written and select its intersection with the vertical axis.",
+    provenance: provenance("Digital SAT sample Math 2: an equation's y-intercept", 11),
+    solution: {
+      kind: "desmos", idea: "Read the y-intercept directly from the graph of the given equation.",
+      mathRequired: "Know that points on the y-axis have x = 0 and that the second coordinate is the y-value. No rearranging of the equation is needed for this graph method.",
+      rows: [{ latex: "9x+4y=72", explanation: "Copy the entire given equation, including both variables. Desmos draws the points that satisfy it as a line. Select the line where it crosses the vertical axis to display the intercept coordinates." }],
+      readResult: "The intercept label is (0, 18). Its second coordinate is b, so enter 18; the first coordinate 0 locates the y-axis.",
+      graphBounds: { left: -3, right: 11, bottom: -3, top: 23 },
+    },
+  },
+  {
+    id: "qb-024", title: "Make two lines miss", skillId: "linear-systems", difficulty: "Hard",
+    prompt: "For what value of $k$ does the system $3x+5y=17$ and $9x+ky=8$ have no solution?",
+    choices: ["5", "8", "15", "51"], answer: "15",
+    hint: "No solution requires parallel, distinct lines. Match the multiplier on the x and y coefficients, then compare the constants.",
+    provenance: provenance("College Board Math skills: systems with no solution"),
+    solution: {
+      kind: "desmos", idea: "Scale the y-coefficient by the same factor as the x-coefficient, then confirm the lines have different intercepts.",
+      mathRequired: "Recognize that proportional variable coefficients give parallel or coincident lines. The constants must not share that same proportion for the system to have no solution; a graph alone in a small window is not a proof.",
+      rows: [
+        { latex: "k=5\\cdot\\frac{9}{3}", explanation: "The x-coefficient changes from 3 to 9, a factor of 9/3. Apply that factor to the original y-coefficient 5 to define k. Desmos calculates and stores the coefficient for the next graph." },
+        { latex: "3x+5y=17", explanation: "This is the first equation exactly as given. Desmos draws its line so you can compare it with the second equation. Keep this row visible." },
+        { latex: "9x+ky=8", explanation: "This copies the second equation using the k already defined in row 1. Desmos draws a second parallel line. The constants 17 and 8 are not in the ratio 3 to 9, so the two lines are distinct rather than coincident." },
+        { latex: "k", explanation: "This displays the stored coefficient used in the second line. Read it and match it to a choice. The answer is a coefficient, not a point on either line." },
+      ],
+      readResult: "The readout is 15. Multiplying the entire first equation by 3 would give a right side of 51, not 8, confirming that these parallel lines have no common solution.",
+      audit: { row: 4, value: 15 }, graphBounds: { left: -6, right: 8, bottom: -6, top: 8 },
+    },
+  },
+  {
+    id: "qb-025", title: "Stay within the delivery budget", skillId: "linear-inequalities", difficulty: "Medium",
+    prompt: "A delivery service charges 19 dollars per order plus 7 dollars for each crate shipped. A customer can spend at most 85 dollars. What is the greatest whole number of crates the customer can ship in one order?", answer: "9",
+    hint: "Subtract the fixed fee from the budget, divide by the crate price, and round down to a whole crate.",
+    provenance: provenance("College Board Math skills: interpreting a linear inequality"),
+    solution: {
+      kind: "desmos", idea: "Calculate how many crates the remaining budget covers, then take the greatest integer that does not exceed that amount.",
+      mathRequired: "Set up 19 + 7n ≤ 85 and recognize that n must be a nonnegative integer. You must round down, since rounding up would exceed the budget.",
+      rows: [{ latex: "\\operatorname{floor}\\left(\\frac{85-19}{7}\\right)", explanation: "Subtracting the fixed fee 19 from 85 leaves the money available for crates, each costing 7. The floor command returns the greatest integer at or below the quotient. Desmos evaluates the arithmetic and shows the affordable whole-crate count." }],
+      readResult: "The result is 9. Nine crates cost 82 dollars, while ten cost 89 dollars and exceed the limit, so enter 9.", audit: { row: 1, value: 9 },
+    },
+  },
+  {
+    id: "qb-026", title: "Identify a simplified rule", skillId: "equivalent-expressions", difficulty: "Hard",
+    prompt: "For every real $x$ other than $-2$, the expression $\\frac{3x^2-12}{x+2}$ equals $ax+b$, where $a$ and $b$ are constants. What is $a-b$?",
+    choices: ["-9", "-3", "3", "9"], answer: "9",
+    hint: "The question guarantees a linear equivalent. Evaluate the rational expression at two allowed inputs and fit that line.",
+    provenance: provenance("Digital SAT sample Math 10: equivalent rational expressions", 15),
+    solution: {
+      kind: "desmos", idea: "Use the guaranteed linear form to determine its two coefficients from two distinct allowed inputs.",
+      mathRequired: "The statement guarantees equivalence for all allowed inputs; two samples alone would not prove an arbitrary identity. Choose inputs other than -2 and recognize that two distinct points determine a line.",
+      rows: [
+        { latex: "u=[0,1]", explanation: "The inputs 0 and 1 are convenient choices, not extra givens. Both avoid the excluded input -2. This list lets Desmos evaluate the given rule at two distinct inputs together." },
+        { latex: "\\frac{3u^2-12}{u+2}\\sim au+b", explanation: "The left side is the original expression evaluated at both entries of u, and the right side is the promised linear form. The ~ sign asks Desmos to fit a and b so the two outputs match. Read the fitted coefficients before evaluating their difference." },
+        { latex: "a-b", explanation: "This is the combination of fitted coefficients requested by the question. Desmos subtracts b from a. Read the displayed result and select the matching choice." },
+      ],
+      readResult: "The fit gives a = 3 and b = -6. Row 3 shows 9, so select 9. The original expression remains undefined at x = -2 even though the fitted line is defined there.", audit: { row: 3, value: 9 },
+    },
+  },
+  {
+    id: "qb-027", title: "Choose the larger rational root", skillId: "nonlinear-equations", difficulty: "Hard",
+    prompt: "What is the greater real solution of $\\frac{6}{x-2}=x-1$?", answer: "4",
+    hint: "Graph each side as a y-expression. The solutions are the x-coordinates where the graphs intersect.",
+    provenance: provenance("College Board Math skills: solving nonlinear equations"),
+    solution: {
+      kind: "desmos", idea: "Find the crossings of the rational curve and the line, then read the larger x-coordinate.",
+      mathRequired: "A solution makes the two sides equal, so their graphs meet at that input. The original denominator excludes x = 2; you must read x, not the shared y-value.",
+      rows: [
+        { latex: "y=\\frac{6}{x-2}", explanation: "This copies the left side as a function of x. Desmos draws two branches separated by the excluded input x = 2. That break is not a solution." },
+        { latex: "y=x-1", explanation: "This copies the right side as a line. Select each crossing with the rational curve to reveal its coordinates. Compare the first coordinates and use the larger one." },
+      ],
+      readResult: "The intersections are (-1, -2) and (4, 3). The greater x-coordinate is 4, so enter 4, not the height 3.", graphBounds: { left: -4, right: 7, bottom: -6, top: 7 },
+    },
+  },
+  {
+    id: "qb-028", title: "Read the peak of an arch", skillId: "nonlinear-functions", difficulty: "Medium",
+    prompt: "An arch's height in feet above level ground is modeled by $h(x)=-2x^2+20x+7$ for $0\\leq x\\leq10$, where $x$ is horizontal distance in feet from its left edge. What is the greatest height of the arch, in feet?",
+    choices: ["5", "7", "50", "57"], answer: "57",
+    hint: "Graph the height model and select the top of the parabola. Height is the second coordinate.",
+    provenance: provenance("Digital SAT sample Math 7: an extreme value of a quadratic", 13),
+    solution: {
+      kind: "desmos", idea: "Use the vertex of the downward-opening parabola to read the maximum height.",
+      mathRequired: "Recognize that a negative squared-term coefficient makes the parabola open downward. Check that the vertex lies in the allowed horizontal interval and read the height rather than the horizontal position.",
+      rows: [{ latex: "y=-2x^2+20x+7", explanation: "This copies the given height rule as a graph, using y for height. Desmos draws its downward-opening parabola. Select the highest point and check that its x-coordinate lies between 0 and 10, the interval in the question." }],
+      readResult: "The vertex is (5, 57), and 5 is within the allowed interval. The height is the second coordinate, so select 57 feet rather than the horizontal distance 5.", graphBounds: { left: -1, right: 11, bottom: -5, top: 65 },
+    },
+  },
+  {
+    id: "qb-029", title: "Convert a conveyor's speed", skillId: "ratios-units", difficulty: "Easy",
+    prompt: "A conveyor moves at 4.2 meters per second. What is its speed in centimeters per minute? Use 100 centimeters per meter and 60 seconds per minute.", answer: "25200",
+    hint: "Convert meters to centimeters, then account for all 60 seconds in a minute.",
+    provenance: provenance("College Board Math skills: rates and unit conversion"),
+    solution: {
+      kind: "desmos", idea: "Multiply by unit-conversion factors that cancel meters and seconds, leaving centimeters per minute.",
+      mathRequired: "Choose the direction of each conversion: 100 centimeters per meter and 60 seconds per minute both multiply the given rate. Desmos carries out the arithmetic, not the unit reasoning.",
+      rows: [{ latex: "4.2\\cdot100\\cdot60", explanation: "The speed 4.2 is given in meters per second. Multiplying by the given 100 converts meters to centimeters, and multiplying by the given 60 counts one minute of travel. Read the resulting number as centimeters per minute." }],
+      readResult: "The row shows 25,200. Enter 25200 centimeters per minute; 420 would still be a per-second rate.", audit: { row: 1, value: 25200 },
+    },
+  },
+  {
+    id: "qb-030", title: "Compare festival attendance", skillId: "percentages", difficulty: "Medium",
+    prompt: "A neighborhood festival had 240 visitors last year and 318 visitors this year. What was the percent increase in attendance from last year to this year?",
+    choices: ["24.5%", "32.5%", "78%", "132.5%"], answer: "32.5%",
+    hint: "The original attendance is the denominator of a percent increase.",
+    provenance: provenance("College Board Math skills: percent change"),
+    solution: {
+      kind: "desmos", idea: "Express the added visitors as a fraction of last year's attendance and convert that fraction to a percentage.",
+      mathRequired: "Use the original value 240 as the base, not the new value 318. Subtract to find the increase before multiplying the fraction by 100.",
+      rows: [{ latex: "\\frac{318-240}{240}\\cdot100", explanation: "The difference 318 - 240 counts the additional visitors. Dividing by the original 240 measures the relative increase, and multiplying by 100 converts it to percent. Desmos computes the expression; read its result with a percent sign." }],
+      readResult: "The readout is 32.5, so select 32.5%. The new attendance is 132.5% of the old attendance, but the increase alone is 32.5%.", audit: { row: 1, value: 32.5 },
+    },
+  },
+  {
+    id: "qb-031", title: "Update the middle reading", skillId: "one-variable-data", difficulty: "Easy",
+    prompt: "A data set initially contains $12,15,17,19,20,23$. One additional value, 40, is added. What is the median of the resulting seven-value data set?",
+    choices: ["18", "19", "20", "40"], answer: "19",
+    hint: "Include the added value in the list before using the median command.",
+    provenance: provenance("College Board Math skills: measures of center"),
+    solution: {
+      kind: "desmos", idea: "Ask Desmos for the median of the complete updated list.",
+      mathRequired: "Distinguish the median, the middle value in order, from the mean. The added value changes the number of entries from six to seven, so it must be included.",
+      rows: [{ latex: "\\operatorname{median}([12,15,17,19,20,23,40])", explanation: "The bracketed list contains the six original values and the new value 40. The median command finds the middle entry after ordering the full list. Read the single number returned by Desmos." }],
+      readResult: "The median is 19, the fourth value in the ordered seven-value list. Select 19; 18 was the median before 40 was added.", audit: { row: 1, value: 19 },
+    },
+  },
+  {
+    id: "qb-032", title: "Compare an observation with a fit", skillId: "two-variable-data", difficulty: "Hard",
+    prompt: "A data set contains the points $(0,5)$, $(2,8)$, $(4,14)$, and $(6,17)$. A least-squares line $y=mx+b$ is fitted to these four points. A new observation is $(5,16.4)$. What is the residual for the new observation, defined as observed y minus predicted y? Round to the nearest tenth.", answer: "1.2",
+    hint: "Fit only the original four points. Evaluate the line at 5, then subtract that prediction from 16.4.",
+    provenance: provenance("Digital SAT sample Math 13: a prediction from a fitted line; original residual extension", 16),
+    solution: {
+      kind: "desmos", idea: "Fit the supplied data with a line and compare the new observation with its prediction.",
+      mathRequired: "Pair each x-value with its corresponding y-value, exclude the new observation from the original fit, and use the stated residual order. Round the final difference to a tenth.",
+      rows: [
+        { latex: "x_1=[0,2,4,6]", explanation: "These are the x-coordinates of the four fitting points, in their given order. The subscript 1 is part of the list name. Keep the next list in the same order so the points stay paired." },
+        { latex: "y_1=[5,8,14,17]", explanation: "These are the corresponding y-coordinates. The new observation 16.4 is not included because the question asks for a fit to the original four points. Desmos uses the matching positions in the two lists as data pairs." },
+        { latex: "y_1\\sim mx_1+b", explanation: "The ~ symbol tells Desmos to perform a least-squares regression, fitting m and b to the four pairs. The points are not exactly collinear, so this minimizes squared residuals rather than matching every point exactly. Use the fitted parameters in the next row." },
+        { latex: "16.4-(m\\cdot5+b)", explanation: "The new observation supplies x = 5 and observed y = 16.4. The expression in parentheses is the line's predicted value at 5, which is subtracted from the observed value. Read the difference and round it to the nearest tenth." },
+      ],
+      readResult: "The fit gives m = 2.1 and b = 4.7, predicting 15.2 at x = 5. The residual is 16.4 - 15.2 = 1.2, so enter 1.2. Its positive sign means the observation lies above the fitted line.", audit: { row: 4, value: 1.2 },
+    },
+  },
+  {
+    id: "qb-033", title: "Draw two blue tokens", skillId: "probability", difficulty: "Medium",
+    prompt: "A bag contains 5 blue, 3 orange, and 2 white tokens. Two tokens are selected at random without replacement. What is the probability that both tokens are blue?",
+    choices: ["1/4", "2/9", "1/5", "5/9"], answer: "2/9",
+    hint: "After a blue token is drawn first, both the blue count and the total count decrease by one.",
+    provenance: provenance("College Board Math skills: probability and conditional probability"),
+    solution: {
+      kind: "desmos", idea: "Multiply the chance of a blue first draw by the chance of a blue second draw after the first blue token is removed.",
+      mathRequired: "Use conditional probability for sampling without replacement. There are initially 5 + 3 + 2 tokens, and a successful first draw removes one blue token and one token from the total.",
+      rows: [{ latex: "\\frac{5}{5+3+2}\\cdot\\frac{5-1}{5+3+2-1}", explanation: "The first fraction is the initial blue share. The second uses one fewer blue token and one fewer total token because the draw is without replacement. Desmos multiplies these conditional probabilities; use its fraction toggle or compare the decimal with the choices." }],
+      readResult: "The product is 0.2222… = 2/9. Select 2/9; using 5/10 twice would incorrectly treat the first token as replaced.", audit: { row: 1, value: 2 / 9 },
+    },
+  },
+  {
+    id: "qb-034", title: "Estimate the number of bike commuters", skillId: "inference", difficulty: "Easy",
+    prompt: "A simple random sample of 200 members of a club finds that 40 commute by bicycle. The club has 1,800 members. Based on the sample, what is the estimated number of club members who commute by bicycle?", answer: "360",
+    hint: "Apply the sample proportion to the entire membership.",
+    provenance: provenance("College Board Math skills: estimating a population from a sample proportion"),
+    solution: {
+      kind: "desmos", idea: "Use the fraction of sampled members who bike as an estimate of the same fraction in the full club.",
+      mathRequired: "Random sampling supports an estimate for the membership, not an exact census count. Use 40/200 as the sample proportion and multiply by the full population of 1,800.",
+      rows: [{ latex: "\\frac{40}{200}\\cdot1800", explanation: "The fraction comes from the 40 bike commuters among the 200 sampled members. Multiplying by 1,800 scales that sample proportion to the whole club. Desmos calculates an estimated number of people, not a guaranteed total." }],
+      readResult: "The result is 360. Enter 360 as the estimate; the actual population count could differ because only a sample was surveyed.", audit: { row: 1, value: 360 },
+    },
+  },
+  {
+    id: "qb-035", title: "Separate assignment from sampling", skillId: "statistical-claims", difficulty: "Medium",
+    prompt: "A nursery randomly assigns 120 seedlings of one species to two groups. The groups receive different lamps but otherwise identical growing conditions. After six weeks, the difference in mean growth is statistically significant. The seedlings were not randomly sampled from all plant species. Which conclusion is best supported?",
+    choices: [
+      "The lamp type can be considered a cause of the growth difference for seedlings under the tested conditions.",
+      "The better-performing lamp must increase the growth of every plant species.",
+      "Random assignment guarantees that every seedling under the same lamp grows by the same amount.",
+      "No cause-and-effect conclusion is possible because the seedlings were not randomly sampled from all plant species.",
+    ],
+    answer: "The lamp type can be considered a cause of the growth difference for seedlings under the tested conditions.",
+    hint: "Random assignment supports a causal comparison. Random sampling concerns which larger population the results can represent.",
+    provenance: provenance("College Board Math skills: evaluating experiments and statistical claims"),
+    solution: {
+      kind: "conceptual", idea: "Distinguish the experimental design's causal evidence from how broadly its result can be generalized.",
+      mathRequired: "Interpret random assignment, controlled conditions, and statistical significance. Desmos offers no meaningful shortcut for deciding which causal conclusion the study design supports.",
+      rows: [],
+      readResult: "Select the conclusion about a causal effect under the tested conditions. Random assignment and otherwise identical conditions support comparing the lamps' effects. They do not guarantee identical outcomes for every seedling or justify extending the result to every species; random sampling and random assignment serve different purposes.",
+    },
+  },
+  {
+    id: "qb-036", title: "Scale a solid from its surface", skillId: "area-volume", difficulty: "Hard",
+    prompt: "Two solid models are geometrically similar. The ratio of the smaller model's surface area to the larger model's surface area is $9:25$. The smaller model's volume is 162 cubic centimeters. What is the larger model's volume in cubic centimeters?", answer: "750",
+    hint: "Take the square root of the area ratio to find the length scale, then cube the length scale for volume.",
+    provenance: provenance("College Board Math skills: area and volume of similar figures"),
+    solution: {
+      kind: "desmos", idea: "Convert the surface-area ratio to a length scale and use its cube to scale the volume.",
+      mathRequired: "For similar solids, areas scale with the square of corresponding lengths and volumes with the cube. Reverse the smaller-to-larger area ratio because the known volume belongs to the smaller model.",
+      rows: [{ latex: "162\\left(\\sqrt{\\frac{25}{9}}\\right)^3", explanation: "The known volume is 162, and 25/9 is the larger-to-smaller surface-area ratio. Its square root is the corresponding length multiplier; cubing that multiplier gives the volume multiplier. Desmos evaluates this expression, leaving the volume in cubic centimeters." }],
+      readResult: "The length multiplier is 5/3 and the larger volume is 750 cubic centimeters. Enter 750; multiplying 162 by 25/9 would apply an area scale to a volume.", audit: { row: 1, value: 750 },
+    },
+  },
+  {
+    id: "qb-037", title: "Use a triangle's exterior angle", skillId: "lines-triangles", difficulty: "Medium",
+    prompt: "A triangle has an exterior angle measuring $(7x+4)^\\circ$. Its two nonadjacent interior angles measure $(2x+10)^\\circ$ and $(3x+12)^\\circ$. What is the measure of the exterior angle, in degrees?", answer: "67",
+    hint: "An exterior angle equals the sum of the two nonadjacent interior angles.",
+    provenance: provenance("College Board Math skills: triangle angle relationships"),
+    solution: {
+      kind: "desmos", idea: "Use the exterior-angle relationship to fit the unknown, then evaluate the requested angle.",
+      mathRequired: "Know the exterior-angle theorem and identify the two nonadjacent angles. The fitted variable is an intermediate value; substitute it into the exterior-angle expression to answer the question.",
+      rows: [
+        { latex: "7n+4\\sim(2n+10)+(3n+12)", explanation: "The three angle expressions come from the question. We use n in place of x so Desmos can fit a parameter; the exterior angle on the left equals the sum on the right. The ~ symbol asks Desmos to find n that makes those measures match." },
+        { latex: "7n+4", explanation: "This is the exterior-angle expression evaluated at the fitted n. Desmos calculates the angle rather than just displaying the variable. Read its value in degrees." },
+      ],
+      readResult: "Desmos fits n = 9 and evaluates the exterior angle as 67 degrees. Enter 67, not 9; the two remote interior angles are 28 and 39 degrees and sum to 67.", audit: { row: 2, value: 67 },
+    },
+  },
+  {
+    id: "qb-038", title: "Turn a tangent ratio into a side", skillId: "right-triangle-trig", difficulty: "Easy",
+    prompt: "In a right triangle, $A$ is an acute angle with $\\tan A=\\frac{3}{4}$. The hypotenuse is 25 centimeters long. How long, in centimeters, is the side opposite angle $A$?",
+    choices: ["15", "18.75", "20", "25"], answer: "15",
+    hint: "Tangent gives the opposite-to-adjacent ratio. Use the Pythagorean theorem on those ratio parts to get the hypotenuse ratio.",
+    provenance: provenance("College Board Math skills: right-triangle trigonometric ratios"),
+    solution: {
+      kind: "desmos", idea: "Use the tangent ratio to obtain the opposite side's share of the hypotenuse, then scale to 25 centimeters.",
+      mathRequired: "Know tan A = opposite/adjacent, and use the Pythagorean theorem on ratio parts 3 and 4. Tangent is not opposite/hypotenuse, so multiplying 25 directly by 3/4 is incorrect.",
+      rows: [{ latex: "25\\cdot\\frac{3}{\\sqrt{3^2+4^2}}", explanation: "The 3 and 4 are the given opposite and adjacent ratio parts, so their hypotenuse ratio part is the square root of 3 squared plus 4 squared. The fraction gives the opposite side's share of the hypotenuse. Desmos multiplies that share by the actual hypotenuse 25; no angle-mode setting is needed." }],
+      readResult: "The result is 15 centimeters. Select 15; the adjacent side would be 20 centimeters, and both legs with hypotenuse 25 have the required 3:4 ratio.", audit: { row: 1, value: 15 },
+    },
+  },
+  {
+    id: "qb-039", title: "Recover a circle's radius", skillId: "circles", difficulty: "Hard",
+    prompt: "The equation $x^2+y^2-10x+6y=15$ represents a circle. What is the radius of the circle?", answer: "7",
+    hint: "Complete the square in x and y. Add the square of half each linear coefficient to both sides.",
+    provenance: provenance("College Board Math skills: a circle's equation and radius"),
+    solution: {
+      kind: "desmos", idea: "Complete the square to identify the radius squared, then use Desmos for the arithmetic and square root.",
+      mathRequired: "Recognize the standard form (x - h)² + (y - k)² = r². Completing the square adds (-10/2)² and (6/2)² to both sides; this algebraic setup is required before the calculator readout.",
+      rows: [{ latex: "\\sqrt{15+\\left(\\frac{-10}{2}\\right)^2+\\left(\\frac{6}{2}\\right)^2}", explanation: "The 15 is the original right side, while -10 and 6 are the linear coefficients. Completing each square adds the square of half its coefficient, making the new right side equal to r squared. Desmos takes its positive square root to give the radius." }],
+      readResult: "The row shows 7. The standard form is (x - 5)² + (y + 3)² = 49, so the radius is 7, not the squared radius 49 or either center coordinate.", audit: { row: 1, value: 7 },
+    },
+  },
+  {
+    id: "qb-040", title: "Find when a signal fades", skillId: "nonlinear-functions", difficulty: "Medium",
+    prompt: "A signal's strength after $t$ hours is modeled by $S(t)=192\\left(\\frac{1}{2}\\right)^{t/4}$, for $t\\geq0$. After how many hours is the signal strength 24 units?", answer: "12",
+    hint: "Graph the model and a horizontal line at the requested strength. Read the crossing's time coordinate.",
+    provenance: provenance("Digital SAT sample Math 11: exponential change; original inverse-model task", 15),
+    solution: {
+      kind: "desmos", idea: "Locate the time when the decreasing exponential reaches the target output.",
+      mathRequired: "Interpret the model's input as hours and its output as signal strength. Read the intersection's x-coordinate and check it is nonnegative; logarithms are not required for this graph method.",
+      rows: [
+        { latex: "y=192\\left(\\frac{1}{2}\\right)^{x/4}", explanation: "This is the supplied model graphed using x for time instead of t. The exponent x/4 counts four-hour intervals, and each interval halves the signal. Desmos draws the strength against time." },
+        { latex: "y=24", explanation: "The target strength in the question is 24, so this horizontal line marks that output. Select where it crosses the exponential curve. Read the first coordinate as elapsed hours." },
+      ],
+      readResult: "The crossing is (12, 24). Enter 12 hours; the second coordinate is the requested strength, not the time.", graphBounds: { left: -1, right: 17, bottom: -5, top: 210 },
+    },
+  },
+];

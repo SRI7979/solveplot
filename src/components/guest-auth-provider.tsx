@@ -10,7 +10,7 @@ import { WorkspaceAppearance } from "./appearance-provider";
 import styles from "./guest-auth-provider.module.css";
 import authStyles from "@/app/login/page.module.css";
 
-export type SignInReason = "solve" | "save" | "practice" | "lesson" | "tutor" | "account";
+export type SignInReason = "solve" | "save" | "practice" | "bank" | "lesson" | "tutor" | "account";
 type BeforeSignIn = () => void | Promise<void>;
 type SignInRequest = { reason: SignInReason; next: string; beforeRedirect?: BeforeSignIn };
 type OpenSignIn = (reason: SignInReason, next?: string, beforeRedirect?: BeforeSignIn) => void;
@@ -21,6 +21,7 @@ const descriptions: Record<SignInReason, string> = {
   solve: "Sign in to solve your question and keep the solution in History.",
   save: "Sign in to keep this technique in Saved tricks.",
   practice: "Sign in to practice this technique with a new question.",
+  bank: "Sign in to practice the full question bank and sync your progress.",
   lesson: "Sign in to start lessons and checkpoints.",
   tutor: "Sign in to ask the AI Tutor about this step.",
   account: "Sign in to see your saved questions and account.",
@@ -96,12 +97,22 @@ function SignInDialog({ request, onClose }: { request: SignInRequest; onClose: (
   const [mode, setMode] = useState<AuthMode>("signin");
   const router = useRouter();
   const pathname = usePathname();
+  const openedPathname = useRef(pathname);
+  useEffect(() => {
+    if (pathname !== openedPathname.current) onClose();
+  }, [pathname, onClose]);
   useEffect(() => {
     dialog.current?.showModal();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, []);
+    // Browser Back/Forward can also change only query parameters, without a
+    // pathname change. Never leave an old auth dialog over the new location.
+    window.addEventListener("popstate", onClose);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("popstate", onClose);
+    };
+  }, [onClose]);
   return (
     <dialog ref={dialog} className={`${authStyles.card} ${styles.dialog}`} aria-labelledby={headingId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}

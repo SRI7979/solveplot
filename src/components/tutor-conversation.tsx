@@ -1,0 +1,182 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ArrowUp, Check, ChevronRight, Copy, CornerUpLeft, History, Plus, RotateCcw, Square } from "lucide-react";
+import type { Tutor } from "./tutor-panel";
+import { SolvePlotTutorIcon } from "./product-icons";
+import MathExpression from "./math-expression";
+import MathText from "./math-text";
+import styles from "./tutor-conversation.module.css";
+
+type Ready = Extract<Tutor["view"], { status: "ready" }>;
+const STARTERS = ["How can I solve this with Desmos?", "What’s the best strategy for this?", "Explain this step by step."];
+const ROW_STARTERS = ["Where does this expression come from?", "What should I enter in Desmos?", "How do I read the result?"];
+const FOLLOW_UPS = ["Explain this in simpler terms.", "What should I look for in Desmos?", "What common mistake should I avoid?"];
+
+function CopyButton({ text, label = "Copy response" }: { text: string; label?: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (status === "idle") return;
+    const timeout = setTimeout(() => setStatus("idle"), 2200);
+    return () => clearTimeout(timeout);
+  }, [status]);
+  return <span className={styles.copyControl}>
+    <button type="button" className={styles.iconButton} aria-label={status === "copied" ? "Copied" : label} title={label}
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setStatus("copied"); }
+        catch { setStatus("failed"); }
+      }}>
+      {status === "copied" ? <Check size={18} /> : <Copy size={18} />}
+    </button>
+    <span className={status === "failed" ? styles.copyError : styles.srOnly} role="status">
+      {status === "failed" ? "Couldn’t copy. Select the text to copy it." : status === "copied" ? "Copied to clipboard" : ""}
+    </span>
+  </span>;
+}
+
+/** Shared presentation only. History stays in memory for this question/selection. */
+export default function TutorConversation({ tutor, footer }: { tutor: Tutor; footer?: ReactNode }) {
+  const { view } = tutor;
+  const id = useId();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const messages = useRef<HTMLDivElement>(null);
+  const historyRegion = useRef<HTMLDivElement>(null);
+  const historyTrigger = useRef<HTMLButtonElement>(null);
+  const [question, setQuestion] = useState(view.status === "draft" || view.status === "error" ? view.ask.question ?? "" : "");
+  const [saved, setSaved] = useState<Ready[]>([]);
+  const [past, setPast] = useState<Ready | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const busy = view.status === "loading";
+  const shown = past ?? view;
+  const entries = view.status === "ready" && !saved.some(item => item.answer === view.answer)
+    ? [...saved, view] : saved;
+
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    element.style.height = "0px";
+    element.style.height = `${Math.min(160, Math.max(48, element.scrollHeight))}px`;
+  }, [question]);
+  useEffect(() => {
+    if (busy) messages.current?.scrollTo({ top: 0 });
+  }, [busy]);
+  useEffect(() => {
+    if (!historyOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !historyRegion.current?.contains(event.target)) setHistoryOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [historyOpen]);
+
+  if (view.status === "idle" || shown.status === "idle") return null;
+  const isRow = view.ask.selection.kind === "row";
+  const remember = () => {
+    if (view.status === "ready") setSaved(items => items.some(item => item.answer === view.answer) ? items : [...items, view].slice(-20));
+  };
+  const suggest = (value: string) => { setQuestion(value); input.current?.focus({ preventScroll: true }); };
+  const submit = () => {
+    if (busy || !question.trim()) return;
+    remember(); setPast(null); setHistoryOpen(false);
+    tutor.submit(question); setQuestion("");
+  };
+
+  return <div className={styles.conversation} data-tutor-conversation data-tutor-panel data-testid="tutor-panel">
+    <div ref={historyRegion} className={styles.toolbar} onKeyDown={event => {
+      if (event.key === "Escape" && historyOpen) {
+        event.preventDefault(); event.stopPropagation(); setHistoryOpen(false); historyTrigger.current?.focus();
+      }
+    }}>
+      <button ref={historyTrigger} type="button" className={styles.toolbarButton} disabled={busy}
+        aria-expanded={historyOpen} aria-controls={`${id}-history`} onClick={() => setHistoryOpen(!historyOpen)}>
+        <History size={19} aria-hidden="true" />History{entries.length > 0 && <span className={styles.count}>{entries.length}</span>}
+      </button>
+      <button type="button" className={styles.toolbarButton} onClick={() => {
+        remember(); setPast(null); setHistoryOpen(false); setQuestion("");
+        tutor.open(view.ask.selection, view.ask.label); input.current?.focus({ preventScroll: true });
+      }}><Plus size={19} aria-hidden="true" />New</button>
+      {historyOpen && <div id={`${id}-history`} className={styles.history} role="region" aria-label="Question history">
+        <p>Recent answers for this question</p>
+        {entries.length ? [...entries].reverse().map((item, index) => <button type="button" key={index}
+          onClick={() => { setPast(item); setHistoryOpen(false); messages.current?.scrollTo({ top: 0 }); historyTrigger.current?.focus(); }}>
+          <span className={styles.historyIcon}><History size={17} aria-hidden="true" /></span><span className={styles.historyLabel}>{item.ask.question || item.answer.title}</span><ChevronRight size={16} aria-hidden="true" />
+        </button>) : <p className={styles.historyEmpty}>Your answers will appear here during this session.</p>}
+      </div>}
+    </div>
+
+    <div ref={messages} className={styles.messages}>
+      {shown.status === "draft" ? <div className={styles.welcome}>
+        <span className={styles.welcomeMark}><SolvePlotTutorIcon size={60} /></span>
+        <h2>How can I help?</h2>
+        {isRow && <p>Let’s work through calculator line {view.ask.selection.kind === "row" ? view.ask.selection.row : ""}.</p>}
+        <div className={styles.starters}>
+          {(isRow ? ROW_STARTERS : STARTERS).map(suggestion => <button type="button" key={suggestion} onClick={() => suggest(suggestion)}>
+            <span>{suggestion}</span><ChevronRight size={17} aria-hidden="true" />
+          </button>)}
+        </div>
+      </div> : <div className={styles.exchange}>
+        <div className={styles.userMessage}>{shown.ask.question || "Explain this step by step."}</div>
+        <article className={styles.answer} aria-label="SolvePlot response" aria-busy={busy}>
+          {shown.status === "loading" ? <div role="status" className={styles.thinking}>
+            <SolvePlotTutorIcon size={29} /><span>Thinking it through<span className={styles.dots} aria-hidden="true"><i /><i /><i /></span></span>
+          </div> : <>
+            <div className={styles.author}><SolvePlotTutorIcon size={29} /><span>SolvePlot</span></div>
+            {shown.status === "error" ? <div className={styles.error}>
+              <p role="alert">{shown.message}</p>
+              <div className={styles.errorActions}>
+                <button type="button" onClick={() => { suggest(shown.ask.question ?? ""); tutor.edit(true); }}>Edit question</button>
+                <button type="button" onClick={tutor.retry}>Try again</button>
+              </div>
+            </div> : shown.status === "stopped" ? <div className={styles.errorActions}>
+              <p role="status">Response stopped</p><button type="button" onClick={tutor.retry}>Try again</button>
+            </div> : <>
+              <div className={styles.response} key={shown.ask.question}>
+                <h3>{shown.answer.title}</h3>
+                <p><MathText>{shown.answer.meaning}</MathText></p>
+                <h4>For this question</h4>
+                <p><MathText>{shown.answer.whyHere}</MathText></p>
+                {shown.answer.example && <>
+                  <p><MathText>{shown.answer.example.description}</MathText></p>
+                  {shown.answer.example.rows.length > 0 && <div className={styles.calculatorExample}>
+                    <div className={styles.exampleHeader}><span>In Desmos</span><CopyButton label="Copy example expressions" text={shown.answer.example.rows.join("\n")} /></div>
+                    {shown.answer.example.rows.map((row, index) => <div key={index} className={styles.equation}>
+                      <span className={styles.lineNumber} aria-hidden="true">{index + 1}</span><div><MathExpression latex={row} /></div>
+                    </div>)}
+                  </div>}
+                </>}
+              </div>
+              <div className={styles.responseActions}>
+                <CopyButton text={[shown.answer.title, shown.answer.meaning, shown.answer.whyHere, shown.answer.example?.description, ...(shown.answer.example?.rows ?? [])].filter(Boolean).join("\n\n")} />
+                {!past && <button type="button" className={styles.iconButton} aria-label="Regenerate response" title="Regenerate response"
+                  onClick={() => { remember(); tutor.submit(shown.ask.question ?? ""); }}><RotateCcw size={18} /></button>}
+                <span className={styles.complete} role="status"><Check size={14} aria-hidden="true" />Response complete</span>
+              </div>
+              <div className={styles.followUps} aria-label="Suggested questions">
+                {FOLLOW_UPS.map(suggestion => <button type="button" key={suggestion} onClick={() => suggest(suggestion)}>
+                  <span>{suggestion}</span><CornerUpLeft size={19} aria-hidden="true" />
+                </button>)}
+              </div>
+              {!past && footer && <div className={styles.practice}>{footer}</div>}
+            </>}
+          </>}
+        </article>
+      </div>}
+    </div>
+
+    <form className={styles.composer} data-textbox="multiline" onSubmit={event => { event.preventDefault(); submit(); }}>
+      <label htmlFor={`${id}-input`} className={styles.srOnly}>Ask SolvePlot a question</label>
+      <textarea id={`${id}-input`} ref={input} rows={1} maxLength={500} value={question} placeholder="Ask a question…"
+        onChange={event => setQuestion(event.target.value)} onKeyDown={event => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault(); event.currentTarget.form?.requestSubmit();
+          }
+        }} />
+      <div className={styles.composerBottom}>
+        <button type={busy ? "button" : "submit"} className={styles.send} data-tutor-send
+          onClick={busy ? tutor.stop : undefined} disabled={!busy && !question.trim()} aria-label={busy ? "Stop response" : "Send question"}>
+          {busy ? <Square size={17} fill="currentColor" aria-hidden="true" /> : <ArrowUp size={24} strokeWidth={2.5} aria-hidden="true" />}
+        </button>
+      </div>
+    </form>
+  </div>;
+}

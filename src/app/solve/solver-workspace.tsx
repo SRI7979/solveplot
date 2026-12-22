@@ -33,7 +33,8 @@ import { LANDING_SOLUTION } from "@/components/landing/landing-solver-demo";
 import { GuestSamplePracticeActions, GuestSampleSaveButton, useGuestSampleTutor } from "@/components/guest-sample-controls";
 import { MAX_PROBLEM_TEXT_LENGTH } from "@/lib/text-problem";
 import { useSolverSplit } from "@/components/use-solver-split";
-import { preflight } from "@/components/preflight-gate";
+import { preflight, preparePreflight } from "@/components/preflight-gate";
+import SolveProgress, { type SolvePhase } from "@/components/solve-progress";
 import { DESMOS_READY_EVENT, loadDesmos } from "@/lib/desmos-loader";
 import SolutionExplanation from "@/components/solution-explanation";
 import TechniqueSelector from "@/components/technique-selector";
@@ -54,6 +55,7 @@ import {
 } from "@/lib/desmos-preflight";
 import type { MethodSummary } from "@/lib/method-summary";
 import { retryCountdown } from "@/lib/retry-countdown";
+import { SOLVER_OFFLINE_MESSAGE, solverRequestError } from "@/lib/solver-request-error";
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -204,6 +206,7 @@ export default function SolverWorkspace({
     useState<ExplanationStatus>("ready");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [solvePhase, setSolvePhase] = useState<SolvePhase>("discovering");
   const [awaitingCalculator, setAwaitingCalculator] = useState(false);
   const [sampleLoading, setSampleLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -527,9 +530,19 @@ export default function SolverWorkspace({
         const events: unknown[] = [];
         for await (const event of readNdjsonEvents(decodeBody(response.body))) {
           if (switchToken.current !== token) return;
+          if (isEvent(event) && event.invalidMethod === true) {
+            fail(typeof event.error === "string" ? event.error : HONEST_FAILURE);
+            return;
+          }
           events.push(event);
         }
         delivered = explanationFromEvents(events);
+      } else if (!response.ok) {
+        const error = await response.json().catch(()=>null);
+        if (switchToken.current === token && error?.invalidMethod === true) {
+          fail(typeof error.error === "string" ? error.error : HONEST_FAILURE);
+          return;
+        }
       }
     } catch {
       // Handled below: a newer request superseded this one, or it failed.
@@ -599,6 +612,8 @@ export default function SolverWorkspace({
     token: number,
     options: PreflightOptions = {},
   ) {
+    if (solveToken.current !== token) return;
+    setSolvePhase("checking");
     waitingPreflight.current = null;
     setAwaitingCalculator(false);
     current.current = {
@@ -797,6 +812,12 @@ export default function SolverWorkspace({
 
   async function solve() {
     if (!hasInput || busy || request.current || cooldownSeconds > 0) return;
+    // Choosing a local image works offline. Keep it in place and let the user
+    // explicitly retry, rather than starting an upload or a sign-in flow.
+    if (!navigator.onLine) {
+      setError(SOLVER_OFFLINE_MESSAGE);
+      return;
+    }
     if (requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
     inputVersion.current += 1;
     void discardSolverInput().catch(() => {});
@@ -817,6 +838,8 @@ export default function SolverWorkspace({
     }, sendSolverMeasurement);
     measurement.current.mark("solver_started");
     setLoading(true);
+    setSolvePhase("discovering");
+    void preparePreflight();
     setError(null);
     setNotice(null);
     setNeedsSignIn(false);
@@ -904,6 +927,10 @@ export default function SolverWorkspace({
           if (typeof event.historyWarning === "string")
             setHistoryWarning(event.historyWarning);
         } else if (event.type === "error") {
+          if (event.invalidMethod === true) {
+            fail(typeof event.error === "string" ? event.error : HONEST_FAILURE);
+            return;
+          }
           if (!sawResult)
             throw new Error(
               typeof event.error === "string"
@@ -925,11 +952,7 @@ export default function SolverWorkspace({
     } catch (cause) {
       if (!controller.signal.aborted || timedOut) measurement.current?.fail(timedOut ? "timeout" : "request");
       if (!controller.signal.aborted)
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Could not connect to the solver. Please try again.",
-        );
+        setError(solverRequestError(cause, navigator.onLine));
       else if (timedOut)
         setError("This took too long. Check the question and try again.");
     } finally {
@@ -1177,7 +1200,7 @@ export default function SolverWorkspace({
                       <p>Upload or type a question</p>
                     </header>
                     <div
-                      className={`${styles.inputModes} segmentedControl`}
+                      className={`${styles.inputModes} segmentedControl solverInputModes`}
                       role="group"
                       aria-label="Problem input type"
                     >
@@ -1193,7 +1216,7 @@ export default function SolverWorkspace({
                           setError(null);
                         }}
                       >
-                        <ImageIcon size={16} /> Image
+                        <ImageIcon className="solverInputImageIcon" size={16} aria-hidden="true" /> Image
                       </button>
                       <button
                         type="button"
@@ -1207,7 +1230,7 @@ export default function SolverWorkspace({
                           setError(null);
                         }}
                       >
-                        <FileText size={16} /> Type a problem
+                        <FileText className="solverInputTextIcon" size={16} aria-hidden="true" /> Type a problem
                       </button>
                     </div>
                     {inputMode === "text" ? (
@@ -1426,13 +1449,20 @@ export default function SolverWorkspace({
                     Your solution
                   </h2>
                   {loading ? (
-                    <div className={styles.loadingState} role="status">
-                      <span className={styles.spinner} />
-                      <p>Reading your question and checking a Desmos method…</p>
+                    <div className={styles.solutionPending}>
+                      <SolveProgress phase={solvePhase} />
+                      <div className={styles.solutionSkeleton} aria-hidden="true">
+                        <div className={styles.pendingAnswer} />
+                        <div className={styles.pendingHeading} />
+                        <div className={styles.pendingText} />
+                        <div className={styles.pendingText} />
+                        {[1, 2, 3].map(row => <div key={row} className={styles.pendingRow}><span /><div /></div>)}
+                      </div>
                     </div>
                   ) : (
                     solution && (
                       <>
+                        {explanationStatus === "pending" && <SolveProgress phase="explaining" />}
                         <SolutionExplanation
                           solution={solution}
                           onCalculatorError={recoverVisibleCalculator}

@@ -76,25 +76,30 @@ test("regression test 4: only vocabulary ids validate; a free-form technique nam
   for (const id of TECHNIQUE_IDS) assert.match(schema, new RegExp(`"${id}"`));
 });
 
-test("the candidates prompt teaches the vocabulary, the ladder, and the cost contract with no prose fields", () => {
+test("candidate instructions and per-request prompt agree on workflow burden, not a technique ladder", () => {
   for (const pattern of [
     /TECHNIQUES \(a controlled vocabulary; a free-form name is rejected\)/,
     /completing-the-square \(Completing the square\)/,
     /translate-the-words \(Translate the words\)/,
     /TECHNIQUE DESCRIPTORS/,
-    /Every candidate has a DISTINCT techniqueId/,
+    /Competing representations may share a techniqueId/,
     /two real techniques beat four with filler/,
-    /Enumerate EVERY technique in the vocabulary that validly solves this/,
-    /Validity is the filter; optimality only decides the/,
+    /Return a small set of complete, distinct workflows/,
+    /STUDENT WORK REPORT/,
+    /algebraSteps/,
+    /factsRequired/,
     /COST COMPONENTS/,
     /PRIMITIVE WHITELIST costs 0/,
-    /Write no explanations, row purposes, or\s+read-the-result prose/,
+    /Write no student-facing explanations, row purposes, or\s+read-the-result prose/,
+    /COMPLETION AUDIT/,
   ]) {
     assert.match(CANDIDATE_INSTRUCTIONS, pattern);
   }
   assert.doesNotMatch(CANDIDATE_INSTRUCTIONS, /THE IDEA paragraph|Each purpose is a student-facing/);
   assert.match(EXPLANATION_INSTRUCTIONS, /THE IDEA paragraph/);
-  assert.match(buildCandidatePrompt(), /up to 6 candidates, each a distinct techniqueId/);
+  assert.match(buildCandidatePrompt(), /up to 6 candidates.*competing representations may share a techniqueId/);
+  assert.doesNotMatch(buildCandidatePrompt(), /lowest simplicity-ladder|enumerate every technique/i);
+  assert.doesNotMatch(CANDIDATE_INSTRUCTIONS, /Enumerate EVERY|you never rank/);
 });
 
 test("regression test 10 (prompt side): no solver mode survives in either prompt or the library", async () => {

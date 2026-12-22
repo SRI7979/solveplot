@@ -2,17 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import CalculatorDataTable from "@/components/calculator-data-table";
+import { tableText } from "@/lib/desmos-data-table";
 import MathExpression from "@/components/math-expression";
-import {
-  Copy,
-  Check,
-  Bookmark,
-  Search,
-  Trash2,
-  ChevronDown,
-  Calculator,
-  ArrowUpRight,
-} from "lucide-react";
+import { Copy, Check, Search, Trash2, ChevronDown, ArrowUpRight } from "lucide-react";
+import { SavedIcon, CalculatorIcon } from "@/components/product-icons";
 import type { DesmosExpression } from "@/lib/solver-schema";
 import MathText from "@/components/math-text";
 import styles from "@/components/library-ui.module.css";
@@ -80,7 +74,7 @@ export default function SavedTricks({
         aria-labelledby="saved-tricks-empty-title"
       >
         <span className={emptyStyles.emptyIcon} aria-hidden="true">
-          <Bookmark size={23} />
+          <SavedIcon size={23} />
         </span>
         <div className={emptyStyles.emptyCopy}>
           <h2 id="saved-tricks-empty-title">No saved tricks yet</h2>
@@ -103,7 +97,7 @@ export default function SavedTricks({
         >
           {tricks.length} {tricks.length === 1 ? "trick" : "tricks"} saved
         </p>
-        <label className={styles.search}>
+        <label className={styles.search} data-textbox>
           <Search size={17} />
           <input
             type="search"
@@ -124,7 +118,7 @@ export default function SavedTricks({
           <li key={trick.id} data-trick-id={trick.id} className={styles.trick}>
             <div className={styles.row}>
               <span className={styles.rowIcon}>
-                <Bookmark size={20} />
+                <SavedIcon size={20} />
               </span>
               <div className={styles.rowContent}>
                 <div className={styles.rowHeading}>
@@ -151,7 +145,7 @@ export default function SavedTricks({
             </div>
             <details className={styles.details}>
               <summary className="disclosureControl">
-                <Calculator size={15} />
+                <CalculatorIcon size={15} />
                 <span className={styles.detailsLabel}>
                   Review trick
                   {trick.expressions.length > 0 &&
@@ -166,7 +160,7 @@ export default function SavedTricks({
                 {trick.expressions.map((expression, index) => (
                   <li key={index}>
                     <div>
-                      <MathExpression latex={expression.latex} />
+                      <>{expression.table ? <CalculatorDataTable table={expression.table} label={`Saved data for line ${index + 1}`} /> : <MathExpression latex={expression.latex} />}</>
                     </div>
                     <button
                       type="button"
@@ -174,7 +168,7 @@ export default function SavedTricks({
                       aria-label={`Copy saved line ${index + 1} from ${trick.techniqueName}`}
                       onClick={async () => {
                         try {
-                          await navigator.clipboard.writeText(expression.latex);
+                          await navigator.clipboard.writeText(expression.table ? tableText(expression.table) : expression.latex);
                           setCopied(`${trick.id}:${index}`);
                           setCopyError(false);
                         } catch {

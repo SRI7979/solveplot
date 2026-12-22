@@ -11,19 +11,27 @@ export default function LearnHelp({ path }: { path: LearnPathId }) {
   const id = useId();
   const title = path === "sat" ? "SAT math topics" : "Desmos skills";
   const description = path === "sat"
-    ? "Build the math behind SAT questions, from algebra and advanced math to data, geometry, and trigonometry. Guided examples and short checks help you practise each idea and see why an answer works. You’ll also use Desmos where it can make the work clearer or faster. Start with a topic you need, then use its checkpoint to see what needs another look."
-    : "Learn to use Desmos for SAT Math, starting with expressions, graphs, and tables, then moving into sliders, lists, and regression. You’ll try the calculator as you go and practise spotting which approach fits a question. Short checks and section checkpoints help you check your understanding before moving on to a new problem.";
+    ? "Practice the math tested on the SAT: algebra, advanced math, data, geometry, and trigonometry. Each lesson pairs worked examples with exercises and uses Desmos when it helps. Choose a topic you need, then take its four-question checkpoint to check your understanding."
+    : "Learn what to type in Desmos and how to read its answers. Start with expressions and graphs, then practice tables, sliders, lists, and fitting unknown values with regression. Use the calculator inside each lesson, answer short exercises, and finish each level with a four-question checkpoint.";
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeEscape);
+    };
   }, [open]);
   return <div ref={root} className={styles.help}
     onPointerEnter={event => { if (event.pointerType !== "touch") setOpen(true); }}
-    onPointerLeave={() => { if (!root.current?.contains(document.activeElement)) setOpen(false); }}
+    onPointerLeave={event => { if (event.pointerType !== "touch" && !root.current?.contains(document.activeElement)) setOpen(false); }}
     onFocus={() => setOpen(true)}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onBlur={event => {
+      // Touching tooltip text can move focus to its focusable tabpanel ancestor.
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget) && !event.relatedTarget.contains(event.currentTarget)) setOpen(false);
+    }}
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setOpen(false); } }}>
     <button type="button" aria-label={`About ${title}`} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)}><CircleHelp size={19} /></button>
     {open && <div id={id} className={styles.tooltip} role="tooltip"><strong>{title}</strong><p>{description}</p></div>}

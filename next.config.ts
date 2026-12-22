@@ -2,8 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Keep the local lesson/UI review independent of the normal dev server.
+  distDir: process.env.NODE_ENV === "development" && process.env.SOLVEPLOT_LEARN_REVIEW === "1"
+    ? ".solveplot-debug/ui-review-next"
+    : ".next",
   async headers() {
-    const privatePaths = ["api", "auth", "login", "learn", "history", "tricks", "settings", "profile"];
+    const privatePaths = ["api", "auth", "login", "learn", "question-bank", "history", "tricks", "settings", "profile"];
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
     return [
       ...privatePaths.map((path) => ({ source: `/${path}/:path*`, headers: noindex })),

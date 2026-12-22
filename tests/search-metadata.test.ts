@@ -39,7 +39,8 @@ test("non-production policies exclude previews without changing search versus tr
   withEnvironment("production", () => {
     const result = robots();
     assert.ok(Array.isArray(result.rules));
-    const rules = result.rules.find(rule => rule.userAgent === "*")!;
+    const rules = result.rules.find(rule => Array.isArray(rule.userAgent) && rule.userAgent.includes("*"))!;
+    assert.ok(Array.isArray(rules.userAgent) && rules.userAgent.includes("OAI-SearchBot"));
     assert.equal(rules.allow, "/");
     assert.equal(result.sitemap, "https://solveplot.com/sitemap.xml");
     assert.ok(Array.isArray(rules.disallow));
@@ -53,7 +54,7 @@ test("non-production policies exclude previews without changing search versus tr
 test("private and hosted preview URL responses have a noindex header independent of page rendering", async () => {
   const headers = await nextConfig.headers!();
   const sources = headers.map(entry => entry.source);
-  for (const path of ["api", "auth", "login", "learn", "history", "tricks", "settings", "profile"]) {
+  for (const path of ["api", "auth", "login", "learn", "question-bank", "history", "tricks", "settings", "profile"]) {
     assert.ok(sources.includes(`/${path}/:path*`));
   }
   assert.ok(sources.includes("/solve/:path+"));
@@ -93,7 +94,7 @@ test("sitemap contains the public solver and guides but no private or query URLs
       assert.equal(url.origin, SITE_ORIGIN);
       assert.equal(url.search, "");
       assert.equal(url.hash, "");
-      assert.ok(!/^\/(api|auth|login|learn|history|tricks|settings|profile)(?:\/|$)/.test(url.pathname));
+      assert.ok(!/^\/(api|auth|login|learn|question-bank|history|tricks|settings|profile)(?:\/|$)/.test(url.pathname));
     }
   });
   withEnvironment("preview", () => assert.deepEqual(sitemap(), []));

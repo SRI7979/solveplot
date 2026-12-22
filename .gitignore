@@ -27,4 +27,6 @@ evals/private/
 
 # Reliability runs contain the local Bedrock sample; keep raw transcripts local.
 evals/results/reliability-*.json
+# Full-prompt discovery journals include local question transcriptions.
+evals/results/discovery-workflow-*.json
 .vercel

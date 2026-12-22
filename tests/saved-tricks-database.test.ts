@@ -35,7 +35,7 @@ before(async () => {
     $$;
   `);
   const files = (await readdir(migrations)).filter((name) => name.endsWith(".sql")).sort();
-  assert.equal(files.at(-1), "202610260001_learning_progress.sql", "the full migration chain also includes account-scoped learning progress");
+  assert.ok(files.includes("202610260001_learning_progress.sql"), "the full migration chain also includes account-scoped learning progress");
   for (const file of files) await db.exec(await readFile(new URL(file, migrations), "utf8"));
   await db.query("insert into auth.users(id) values ($1),($2)", [alice, bob]);
   await db.query(

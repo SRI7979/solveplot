@@ -104,7 +104,8 @@ function bestLesson(a: LessonCompletion, b: LessonCompletion): LessonCompletion 
   const score = (record: LessonCompletion) => [record.firstTryCorrect === undefined ? 0 : 1, record.firstTryCorrect ?? 0, record.answered, -(record.hintsUsed ?? 0), -(record.attempts ?? 0)];
   const left = score(a), right = score(b);
   for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return left[i] > right[i] ? a : b;
-  return a.completedAt < b.completedAt ? a : a.completedAt > b.completedAt ? b : stableProgressJSON(a) <= stableProgressJSON(b) ? a : b;
+  const timeDifference = Date.parse(a.completedAt) - Date.parse(b.completedAt);
+  return timeDifference < 0 ? a : timeDifference > 0 ? b : stableProgressJSON(a) <= stableProgressJSON(b) ? a : b;
 }
 
 /** Commutative merge: best completion/checkpoint, newest draft, and explicit reset tombstones. */
@@ -113,7 +114,8 @@ export function mergeLearningProgress(left: LearningProgress, right: LearningPro
   for (const [id, record] of Object.entries(right.lessons)) result.lessons[id] = result.lessons[id] ? bestLesson(result.lessons[id], record) : record;
   for (const [id, record] of Object.entries(right.checkpoints)) {
     const old = result.checkpoints[id];
-    if (!old || record.correct > old.correct || (record.correct === old.correct && record.completedAt < old.completedAt)) result.checkpoints[id] = record;
+    const timeDifference = old ? Date.parse(record.completedAt) - Date.parse(old.completedAt) : 0;
+    if (!old || record.correct > old.correct || (record.correct === old.correct && (timeDifference < 0 || (timeDifference === 0 && stableProgressJSON(record) < stableProgressJSON(old))))) result.checkpoints[id] = record;
   }
   const cleared: Record<string, string> = { ...left.clearedDrafts };
   for (const [id, date] of Object.entries(right.clearedDrafts ?? {})) if (!cleared[id] || Date.parse(date) > Date.parse(cleared[id]) || (Date.parse(date) === Date.parse(cleared[id]) && date > cleared[id])) cleared[id] = date;
@@ -133,7 +135,17 @@ export function getLearningProgress(scope: string): LearningProgress {
   try { raw = unsaved.has(key) ? memory.get(key) ?? null : window.localStorage.getItem(key); } catch { raw = memory.get(key) ?? null; }
   const known = cache.get(key);
   if (known && known.raw === raw) return known.value;
-  const value = parseLearningProgress(raw);
+  // A different tab can update storage before its storage event reaches this
+  // tab. Preserve known work even when a local edit happens in that interval.
+  const local = mergeLearningProgress(known?.value ?? EMPTY_LEARNING_PROGRESS, parseLearningProgress(memory.get(key) ?? null));
+  const stored = parseLearningProgress(raw), value = mergeLearningProgress(local, stored);
+  if (!validateLearningProgress(value)) {
+    // Never overwrite either valid snapshot with a union too large to reload.
+    const retained = validateLearningProgress(local) ? local : stored, retainedRaw = JSON.stringify(retained);
+    memory.set(key, retainedRaw); unsaved.add(key); statuses.set(scope, "local");
+    cache.set(key, { raw: retainedRaw, value: retained });
+    return retained;
+  }
   cache.set(key, { raw, value });
   return value;
 }
@@ -225,7 +237,9 @@ export async function syncLearningProgress(scope: string): Promise<void> {
       if (payload.userId !== expectedUser) { status(scope, "sign-in-required"); return; }
       const remote = validateLearningProgress(payload.progress);
       if (!remote) { status(scope, "offline"); return; }
-      save(scope, mergeLearningProgress(getLearningProgress(scope), remote), false);
+      const combined = mergeLearningProgress(getLearningProgress(scope), remote);
+      if (!validateLearningProgress(combined)) { status(scope, "offline"); return; }
+      save(scope, combined, false);
       const sent = getLearningProgress(scope);
       if (stableProgressJSON(sent) === stableProgressJSON(remote)) { dirty.delete(scope); status(scope, "synced"); return; }
       const body = JSON.stringify({ progress: sent });
@@ -239,6 +253,7 @@ export async function syncLearningProgress(scope: string): Promise<void> {
       const accepted = validateLearningProgress(stored.progress);
       if (!accepted) { status(scope, "offline"); return; }
       const merged = mergeLearningProgress(getLearningProgress(scope), accepted);
+      if (!validateLearningProgress(merged)) { status(scope, "offline"); return; }
       save(scope, merged, false);
       const caughtUp = stableProgressJSON(merged) === stableProgressJSON(accepted);
       if (caughtUp) { dirty.delete(scope); status(scope, "synced"); }
@@ -270,6 +285,7 @@ export async function flushLearningProgress(scope: string): Promise<void> {
     const accepted = validateLearningProgress(stored.progress);
     if (!accepted) { status(scope, "offline"); return; }
     const merged = mergeLearningProgress(getLearningProgress(scope), accepted);
+    if (!validateLearningProgress(merged)) { status(scope, "offline"); return; }
     save(scope, merged, false);
     if (stableProgressJSON(merged) === stableProgressJSON(accepted)) { dirty.delete(scope); status(scope, "synced"); }
     else if (dirty.has(scope)) { status(scope, "syncing"); schedule(scope); }
@@ -299,7 +315,38 @@ export function startLearningSync(scope: string) {
 }
 
 export function subscribeLearningProgress(listener: () => void) {
+  const storage = (event: StorageEvent) => {
+    if (!event.key) { listener(); return; }
+    const prefix = "solveplot-learning-progress-v1:";
+    if (!event.key.startsWith(prefix)) return;
+    const scope = event.key.slice(prefix.length);
+    if (!/^(guest|user:[a-zA-Z0-9-]{1,80})$/.test(scope)) return;
+    const key = learningProgressKey(scope);
+    const previous = mergeLearningProgress(cache.get(key)?.value ?? EMPTY_LEARNING_PROGRESS, parseLearningProgress(memory.get(key) ?? null));
+    let raw: string | null;
+    try { raw = window.localStorage.getItem(key); } catch { raw = event.newValue; }
+    const incoming = parseLearningProgress(raw), merged = mergeLearningProgress(previous, incoming);
+    if (!validateLearningProgress(merged)) {
+      const retained = validateLearningProgress(previous) ? previous : incoming, retainedRaw = JSON.stringify(retained);
+      memory.set(key, retainedRaw); unsaved.add(key); statuses.set(scope, "local");
+      cache.set(key, { raw: retainedRaw, value: retained });
+      listener();
+      return;
+    }
+    const serialized = JSON.stringify(merged);
+    memory.set(key, serialized);
+    const previousChanged = stableProgressJSON(merged) !== stableProgressJSON(previous);
+    const incomingChanged = stableProgressJSON(merged) !== stableProgressJSON(incoming);
+    if (incomingChanged) {
+      try { window.localStorage.setItem(key, serialized); unsaved.delete(key); raw = serialized; } catch { unsaved.add(key); }
+    }
+    if (scope.startsWith("user:") && (previousChanged || incomingChanged)) {
+      dirty.add(scope); statuses.set(scope, active.get(scope) ? "syncing" : "local"); schedule(scope);
+    }
+    cache.set(key, { raw: unsaved.has(key) ? serialized : raw, value: merged });
+    listener();
+  };
   window.addEventListener(EVENT, listener);
-  window.addEventListener("storage", listener);
-  return () => { window.removeEventListener(EVENT, listener); window.removeEventListener("storage", listener); };
+  window.addEventListener("storage", storage);
+  return () => { window.removeEventListener(EVENT, listener); window.removeEventListener("storage", storage); };
 }

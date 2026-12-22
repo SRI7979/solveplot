@@ -86,7 +86,7 @@ export function candidatesResponse(
 export function explanation(rowCount = 1, overrides: Partial<Explanation> = {}): Explanation {
   return {
     why: "Graphing the equation shows its solutions as x-intercepts, so no rearranging is needed.",
-    handMath: null,
+    handMath: rowCount ? "Concepts: roots are where the expression equals zero. Manual algebra: None. Manual calculations: None. Desmos: graphing and root finding." : null,
     readAnswer: "Click the positive x-intercept of line 1 and read x = 3.",
     steps: rowCount === 0 ? ["Factor x² − 9 as (x − 3)(x + 3) and take the positive root, 3."] : [],
     purposes: Array.from({ length: rowCount }, (_, index) =>

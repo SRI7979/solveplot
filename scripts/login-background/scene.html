@@ -1,0 +1,314 @@
+<!doctype html>
+<!--
+  Sign-in backdrop: a tilted wall of math tiles, drawn as live vectors (KaTeX + SVG)
+  and rendered once to a 3840x2160 image by render.mjs. Nothing here ships to users.
+  Open with ?theme=light for the light variant.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SolvePlot sign-in backdrop</title>
+<link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+<script src="../../node_modules/katex/dist/katex.min.js"></script>
+<style>
+  :root {
+    --bg: #06070a;
+    --tile-a: #1a1c21;
+    --tile-b: #0f1114;
+    --tile-edge: rgba(255, 255, 255, 0.075);
+    --tile-shadow: rgba(0, 0, 0, 0.55);
+    --ink: #eef0f3;
+    --ink-soft: rgba(238, 240, 243, 0.62);
+    --grid: rgba(255, 255, 255, 0.07);
+    --axis: rgba(255, 255, 255, 0.46);
+    --curve: rgba(246, 248, 250, 0.94);
+    --chip: rgba(255, 255, 255, 0.12);
+    --dot: #f4f6f8;
+  }
+  body.light {
+    --bg: #d9dfe6;
+    --tile-a: #ffffff;
+    --tile-b: #f2f4f7;
+    --tile-edge: rgba(22, 34, 50, 0.08);
+    --tile-shadow: rgba(40, 58, 88, 0.2);
+    --ink: #17212c;
+    --ink-soft: rgba(23, 33, 44, 0.62);
+    --grid: rgba(22, 34, 50, 0.085);
+    --axis: rgba(22, 34, 50, 0.5);
+    --curve: #1a2634;
+    --chip: rgba(22, 34, 50, 0.08);
+    --dot: #1a2634;
+  }
+  * { box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; background: var(--bg); }
+  .stage { position: absolute; inset: 0; overflow: hidden; perspective: var(--persp, 2400px); perspective-origin: 50% 50%; }
+  .plane { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; }
+  .tile {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 18px;
+    color: var(--ink);
+    background: linear-gradient(152deg, var(--tile-a), var(--tile-b));
+    box-shadow: inset 0 0 0 1px var(--tile-edge), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 22px 46px var(--tile-shadow);
+  }
+  .tile > svg { position: absolute; inset: 0; display: block; }
+  .center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .katex { color: var(--ink); }
+  .grid-lines { stroke: var(--grid); stroke-width: 1; fill: none; }
+  .axis { stroke: var(--axis); stroke-width: 1.6; fill: none; }
+  .curve { stroke: var(--curve); stroke-width: 2.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .thin { stroke: var(--curve); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .dash { stroke: var(--axis); stroke-width: 1.6; fill: none; stroke-dasharray: 9 8; }
+  .dot { fill: var(--dot); }
+  .label { fill: var(--ink-soft); font: 500 17px "Latin Modern Math", "STIX Two Text", "Times New Roman", serif; }
+  .label-big { fill: var(--ink-soft); font: 500 24px "Latin Modern Math", "STIX Two Text", "Times New Roman", serif; }
+  .sans { font-family: "Helvetica Neue", Arial, sans-serif; }
+
+  /* Calculator panel */
+  .calc { position: absolute; inset: 0; padding: 26px 30px; }
+  .calc-bar { display: flex; align-items: center; gap: 22px; height: 58px; color: var(--ink-soft); }
+  .calc-bar .plus { font: 300 44px/1 "Helvetica Neue", Arial, sans-serif; color: var(--ink); margin-right: auto; }
+  .calc-row { display: flex; align-items: center; gap: 26px; height: 84px; border-top: 1px solid var(--grid); }
+  .calc-icon { flex: none; width: 54px; height: 54px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); display: grid; place-items: center; }
+  .calc-row .katex { font-size: 30px; }
+
+  /* SAT question card */
+  .sat { position: absolute; inset: 0; padding: 30px 36px; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .sat .chip { display: inline-block; padding: 4px 10px; border-radius: 7px; background: var(--chip); color: var(--ink); font: 600 15px/1.2 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.03em; }
+  .sat p { margin: 18px 0 20px; color: var(--ink); font-size: 24px; line-height: 1.34; }
+  .sat p .katex { font-size: 1.08em; }
+  .sat ol { margin: 0; padding: 0; list-style: none; }
+  .sat li { display: flex; gap: 20px; padding: 5px 0; color: var(--ink); font-size: 23px; line-height: 1.35; }
+  .sat li b { width: 26px; font-weight: 500; color: var(--ink-soft); }
+
+  /* Film grain keeps the dark gradients from banding once the image is compressed. */
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="plane" id="plane"></div></div>
+<svg class="grain" width="1920" height="1080" aria-hidden="true">
+  <filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#noise)"/>
+</svg>
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get("theme") === "light") document.body.classList.add("light");
+
+/* ---------- layout knobs ---------- */
+const CELL_W = 280, CELL_H = 190, GAP = 16, COLS = 19, ROWS = 15;
+const TILT = params.get("tilt") || "rotateX(36deg) rotateY(12deg) rotateZ(-8deg)";
+const ZOOM = Number(params.get("zoom") || 0.72);
+document.documentElement.style.setProperty("--persp", (params.get("persp") || 2600) + "px");
+
+const seeded = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const rand = seeded(Number(params.get("seed") || 29));
+const tex = (src, opts = {}) => katex.renderToString(src, { throwOnError: false, ...opts });
+const tileW = (w) => w * CELL_W + (w - 1) * GAP;
+const tileH = (h) => h * CELL_H + (h - 1) * GAP;
+
+/* ---------- chart helpers ---------- */
+function frame(w, h, [x0, x1], [y0, y1], { cell = 28, axes = true } = {}) {
+  const X = (x) => ((x - x0) / (x1 - x0)) * w;
+  const Y = (y) => h - ((y - y0) / (y1 - y0)) * h;
+  let grid = "";
+  const ox = ((X(0) % cell) + cell) % cell;
+  const oy = ((Y(0) % cell) + cell) % cell;
+  for (let x = ox; x < w; x += cell) grid += `M${x.toFixed(1)} 0V${h}`;
+  for (let y = oy; y < h; y += cell) grid += `M0 ${y.toFixed(1)}H${w}`;
+  let axis = "";
+  if (axes) {
+    if (y0 < 0 && y1 > 0) axis += `M0 ${Y(0).toFixed(1)}H${w}`;
+    if (x0 < 0 && x1 > 0) axis += `M${X(0).toFixed(1)} 0V${h}`;
+  }
+  const path = (fn, a = x0, b = x1, n = 320) => {
+    let d = "", pen = false;
+    for (let i = 0; i <= n; i++) {
+      const x = a + ((b - a) * i) / n, y = fn(x);
+      if (!Number.isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) { pen = false; continue; }
+      d += `${pen ? "L" : "M"}${X(x).toFixed(1)} ${Y(y).toFixed(1)}`;
+      pen = true;
+    }
+    return d;
+  };
+  const svg = (inner) =>
+    `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path class="grid-lines" d="${grid}"/><path class="axis" d="${axis}"/>${inner}</svg>`;
+  return { X, Y, path, svg };
+}
+const dotAt = (f, x, y, r = 5.5) => `<circle class="dot" cx="${f.X(x).toFixed(1)}" cy="${f.Y(y).toFixed(1)}" r="${r}"/>`;
+const text = (x, y, s, cls = "label", anchor = "middle") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
+
+/* ---------- tile content ---------- */
+const formula = (src, size = 40) => () => `<div class="center" style="font-size:${size}px">${tex(src)}</div>`;
+
+const graphs = {
+  parabola: (w, h) => { const f = frame(w, h, [-4.2, 4.2], [-2.2, 7.4]); return f.svg(`<path class="curve" d="${f.path((x) => 0.55 * x * x - 1.4)}"/>${dotAt(f, 0, -1.4)}${dotAt(f, 1.58, 0)}${dotAt(f, -1.58, 0)}`); },
+  sine: (w, h) => {
+    const f = frame(w, h, [-7.6, 7.6], [-2.5, 2.5], { cell: 30 });
+    const pi = Math.PI;
+    return f.svg(`<path class="curve" d="${f.path((x) => 1.9 * Math.sin(x))}"/>${text(f.X(-2 * pi), f.Y(0) + 26, "−2π")}${text(f.X(-pi), f.Y(0) + 26, "−π")}${text(f.X(pi), f.Y(0) + 26, "π")}${text(f.X(2 * pi), f.Y(0) + 26, "2π")}${text(f.X(0) - 14, f.Y(2) + 6, "2", "label", "end")}${text(f.X(0) - 14, f.Y(-2) + 6, "−2", "label", "end")}`);
+  },
+  scatter: (w, h) => {
+    const f = frame(w, h, [-1, 9], [-1, 7], { cell: 32 });
+    const pts = [[1, 1.3], [1.8, 1.7], [2.6, 2.7], [3.3, 2.5], [4.2, 3.6], [5, 3.9], [5.7, 4.9], [6.6, 4.7], [7.4, 5.9]];
+    return f.svg(`<path class="curve" d="${f.path((x) => 0.78 * x + 0.35, 0.4, 8.2)}"/>${pts.map(([x, y]) => dotAt(f, x, y, 5)).join("")}`);
+  },
+  exponential: (w, h) => {
+    const f = frame(w, h, [-1, 9], [-0.8, 8], { cell: 32 });
+    const pts = [0.5, 1.3, 2.2, 3, 3.8, 4.6, 5.4, 6.1, 6.9].map((x) => [x, 0.45 * Math.exp(0.3 * x) + (rand() - 0.5) * 0.22]);
+    return f.svg(`<path class="curve" d="${f.path((x) => 0.45 * Math.exp(0.3 * x), 0, 8.6)}"/>${pts.map(([x, y]) => dotAt(f, x, y, 5)).join("")}`);
+  },
+  hyperbola: (w, h) => {
+    const f = frame(w, h, [-6, 6], [-4.4, 4.4], { cell: 32, axes: false });
+    return f.svg(`<path class="dash" d="M0 ${f.Y(0)}H${w}M${f.X(0)} 0V${h}"/><path class="curve" d="${f.path((x) => 4 / x, 0.5, 6)}"/><path class="curve" d="${f.path((x) => 4 / x, -6, -0.5)}"/>`);
+  },
+  circle: (w, h) => {
+    const f = frame(w, h, [-5.6, 5.6], [-3.9, 3.9], { cell: 32 });
+    const cx = f.X(0.8), cy = f.Y(0.4), r = f.X(3.2) - f.X(0);
+    return f.svg(`<circle class="curve" cx="${cx}" cy="${cy}" r="${r}"/>${dotAt(f, 0.8, 0.4)}<path class="thin" d="M${cx} ${cy}L${cx + r * 0.8} ${cy - r * 0.6}"/>${text(cx + r * 0.42, cy - r * 0.45, "r", "label-big")}`);
+  },
+  absolute: (w, h) => { const f = frame(w, h, [-5.2, 5.2], [-1.4, 6.4], { cell: 32 }); return f.svg(`<path class="curve" d="${f.path((x) => 1.15 * Math.abs(x - 1) - 0.4)}"/>${dotAt(f, 1, -0.4)}`); },
+  cubic: (w, h) => { const f = frame(w, h, [-4.4, 4.4], [-5, 5], { cell: 32 }); return f.svg(`<path class="curve" d="${f.path((x) => 0.22 * (x + 2.6) * (x - 0.4) * (x - 2.8))}"/>${dotAt(f, -2.6, 0)}${dotAt(f, 0.4, 0)}${dotAt(f, 2.8, 0)}`); },
+  lines: (w, h) => { const f = frame(w, h, [-5.6, 5.6], [-3.9, 3.9], { cell: 32 }); return f.svg(`<path class="curve" d="${f.path((x) => 0.7 * x + 0.9)}"/><path class="curve" d="${f.path((x) => -1.15 * x + 0.35)}"/>${dotAt(f, -0.3, 0.7, 6.5)}`); },
+  triangle: (w, h) => {
+    const p = [[w * 0.3, h * 0.2], [w * 0.3, h * 0.78], [w * 0.7, h * 0.78]];
+    const m = 26, a = p[1];
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path class="curve" d="M${p[0]}L${p[1]}L${p[2]}Z"/><path class="thin" d="M${a[0]} ${a[1] - m}H${a[0] + m}V${a[1]}"/>${text(p[0][0] - 22, (p[0][1] + p[1][1]) / 2 + 8, "5", "label-big")}${text((p[1][0] + p[2][0]) / 2, p[1][1] + 36, "12", "label-big")}${text((p[0][0] + p[2][0]) / 2 + 32, (p[0][1] + p[2][1]) / 2 - 10, "13", "label-big")}</svg>`;
+  },
+  waves: (w, h) => {
+    const f = frame(w, h, [-7.6, 7.6], [-2.5, 2.5], { cell: 30 });
+    return f.svg(`<path class="curve" d="${f.path((x) => 1.7 * Math.sin(x))}"/><path class="thin" opacity=".55" d="${f.path((x) => 1.7 * Math.cos(x))}"/>`);
+  },
+  logarithm: (w, h) => {
+    const f = frame(w, h, [-2, 12], [-3.2, 3.2], { cell: 30 });
+    return f.svg(`<path class="dash" d="M${f.X(0)} 0V${h}"/><path class="curve" d="${f.path((x) => 1.6 * Math.log(x) / Math.LN2 * 0.5, 0.05, 12)}"/>${dotAt(f, 1, 0)}${dotAt(f, 2, 0.8)}${dotAt(f, 4, 1.6)}`);
+  },
+  quartic: (w, h) => {
+    const f = frame(w, h, [-5.4, 5.4], [-3.6, 3.6], { cell: 30 });
+    return f.svg(`<path class="curve" d="${f.path((x) => 0.045 * (x + 3.4) * (x + 1) * (x - 1.6) * (x - 3.6) - 0.6)}"/>`);
+  },
+  bars: (w, h) => {
+    const n = 7, bw = w * 0.075, gap = w * 0.042, base = h * 0.8, x0 = (w - (n * bw + (n - 1) * gap)) / 2;
+    const heights = [0.12, 0.2, 0.3, 0.44, 0.58, 0.7, 0.82];
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${heights.map((v, i) => `<rect x="${(x0 + i * (bw + gap)).toFixed(1)}" y="${(base - v * h * 0.7).toFixed(1)}" width="${bw}" height="${(v * h * 0.7).toFixed(1)}" rx="3" fill="var(--curve)" opacity="${(0.28 + v * 0.55).toFixed(2)}"/>`).join("")}<path class="axis" d="M${x0 - 16} ${base}H${w - x0 + 16}"/></svg>`;
+  },
+  unitCircle: (w, h) => {
+    const f = frame(w, h, [-4.2, 4.2], [-2.95, 2.95], { cell: 32 });
+    const r = f.X(2) - f.X(0), cx = f.X(0), cy = f.Y(0), t = 0.9;
+    const px = cx + r * Math.cos(t), py = cy - r * Math.sin(t);
+    return f.svg(`<circle class="curve" cx="${cx}" cy="${cy}" r="${r}"/><path class="thin" d="M${cx} ${cy}L${px} ${py}"/><path class="dash" d="M${px} ${py}V${cy}"/>${dotAt(f, 2 * Math.cos(t), 2 * Math.sin(t), 6)}<path class="thin" d="M${cx + 46} ${cy}A46 46 0 0 0 ${cx + 46 * Math.cos(t)} ${cy - 46 * Math.sin(t)}"/>${text(cx + 70, cy - 14, "θ", "label-big")}`);
+  },
+};
+
+const calculator = (w, h) => `<div class="calc">
+  <div class="calc-bar"><span class="plus">+</span>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".5"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-left:36px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+  </div>
+  ${[["y=x^{2}-4x+3", "M3 17c5 0 4-10 9-10s4 10 9 10"], ["y=2^{x}", "M3 19c8 0 11-2 14-14"], ["x+y=6", "M4 6l16 12"]]
+    .map(([src, d]) => `<div class="calc-row"><span class="calc-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--tile-b)" stroke-width="2.2" stroke-linecap="round"><path d="${d}"/></svg></span>${tex(src)}</div>`).join("")}
+</div>`;
+
+const satCard = () => `<div class="sat"><span class="chip">SAT</span>
+  <p>${"If " + tex("f(x)=x^{2}-6x+8") + ", what is the minimum value of " + tex("f(x)") + "?"}</p>
+  <ol><li><b>A)</b><span>${tex("-1")}</span></li><li><b>B)</b><span>${tex("0")}</span></li><li><b>C)</b><span>${tex("1")}</span></li><li><b>D)</b><span>${tex("2")}</span></li></ol></div>`;
+
+const system = () => `<div class="center" style="font-size:38px">${tex("\\begin{cases}2x+y=7\\\\x-y=2\\end{cases}")}</div>`;
+
+/* Pools hold content for each tile footprint. The packer cycles through them. */
+const pools = {
+  "1x1": [formula("\\sin\\theta=\\tfrac12", 38), formula("A=\\pi r^{2}", 40), formula("y=mx+b", 40), formula("a^{2}+b^{2}=c^{2}", 32), formula("i^{2}=-1", 42), formula("V=\\tfrac13\\pi r^{2}h", 32), formula("\\log_{b}x=y", 40), formula("x^{2}+y^{2}=r^{2}", 32), formula("5!=120", 46), formula("|x|<3", 48), formula("2^{10}=1024", 40), formula("\\tan 45^{\\circ}=1", 36), formula("\\sqrt{16}=4", 44), formula("C=2\\pi r", 44), formula("x^{2}=9", 46), formula("\\tfrac34=0.75", 44)],
+  "2x1": [formula("y-y_{1}=m(x-x_{1})", 48), formula("f(x)=a(x-h)^{2}+k", 50), formula("d=\\sqrt{(x_{2}-x_{1})^{2}+(y_{2}-y_{1})^{2}}", 38), formula("\\sin\\theta=\\dfrac{\\text{opp}}{\\text{hyp}}", 50), formula("z=\\dfrac{x-\\mu}{\\sigma}", 52), formula("\\text{slope}=\\dfrac{y_{2}-y_{1}}{x_{2}-x_{1}}", 40), formula("y=a\\cdot b^{x}", 54), formula("P(A)=\\dfrac{n(A)}{n(S)}", 50), formula("ax^{2}+bx+c=0", 54), formula("\\dfrac{x}{3}+\\dfrac{y}{4}=1", 52), formula("s=r\\theta", 56), formula("\\sqrt{x+3}=x-3", 52)],
+  "1x2": [system, formula("\\dfrac{a}{b}=\\dfrac{c}{d}", 46), (w, h) => graphs.bars(w, h), formula("\\begin{aligned}x+y&=5\\\\x-y&=1\\end{aligned}", 38), formula("\\begin{cases}y=2x\\\\y=x+3\\end{cases}", 36)],
+  "2x2": [graphs.parabola, graphs.scatter, graphs.hyperbola, graphs.circle, graphs.absolute, graphs.triangle, graphs.cubic, graphs.bars, graphs.unitCircle, graphs.lines, graphs.exponential],
+  "3x2": [graphs.waves, graphs.logarithm, graphs.quartic, graphs.sine, graphs.exponential, graphs.scatter, graphs.parabola],
+};
+const fallbackPools = { ...pools };
+const counters = {};
+const nextFrom = (key) => { const list = pools[key].length ? pools[key] : fallbackPools[key]; counters[key] = ((counters[key] ?? -1) + 1) % list.length; return list[counters[key]]; };
+
+/* ---------- pack the wall: every cell is covered, nothing overlaps ---------- */
+const taken = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+const tiles = [];
+const fits = (c, r, w, h) => {
+  if (c + w > COLS || r + h > ROWS) return false;
+  for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (taken[y][x]) return false;
+  return true;
+};
+function place(c, r, w, h, render) {
+  if (!fits(c, r, w, h)) throw new Error(`overlap at ${c},${r} ${w}x${h}`);
+  for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) taken[y][x] = true;
+  tiles.push({ c, r, w, h, render });
+}
+
+/* Featured tiles first (column, row are 0-based on the wall). */
+const FEATURED = [
+  /* left of the sign-in card */
+  [6, 2, 2, 2, graphs.parabola],
+  [6, 4, 2, 1, formula("|2x-3|\\le 7", 54)],
+  [6, 5, 2, 1, formula("y_{1}\\sim ax_{1}^{2}+bx_{1}+c", 50)],
+  [6, 6, 2, 2, calculator],
+  [6, 8, 2, 1, formula("\\dbinom{n}{k}=\\dfrac{n!}{k!\\,(n-k)!}", 50)],
+  /* right of the card */
+  [11, 3, 2, 1, formula("x=\\dfrac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}", 50)],
+  [11, 4, 2, 2, graphs.scatter],
+  [11, 6, 2, 2, satCard],
+  [13, 4, 2, 2, graphs.triangle],
+  [13, 6, 2, 2, graphs.bars],
+  [11, 8, 2, 2, graphs.exponential],
+  [13, 8, 2, 1, formula("(x-h)^{2}+(y-k)^{2}=r^{2}", 44)],
+  /* under the card */
+  [8, 9, 3, 2, graphs.sine],
+  [4, 9, 2, 2, graphs.hyperbola],
+];
+for (const [c, r, w, h, render] of FEATURED) place(c, r, w, h, render);
+/* A featured graph never shows up a second time as filler. */
+const featuredRenders = new Set(FEATURED.map((entry) => entry[4]));
+for (const key of Object.keys(pools)) pools[key] = pools[key].filter((render) => !featuredRenders.has(render));
+
+const SHAPES = [[2, 2], [2, 1], [2, 2], [3, 2], [2, 1], [2, 2], [1, 1], [1, 2], [2, 1], [2, 2]];
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    if (taken[r][c]) continue;
+    const start = Math.floor(rand() * SHAPES.length);
+    for (let k = 0; k < SHAPES.length; k++) {
+      const [w, h] = SHAPES[(start + k) % SHAPES.length];
+      if (fits(c, r, w, h)) { place(c, r, w, h, nextFrom(`${w}x${h}`)); break; }
+    }
+  }
+}
+
+/* ---------- build the DOM ---------- */
+const plane = document.getElementById("plane");
+const planeW = COLS * CELL_W + (COLS - 1) * GAP, planeH = ROWS * CELL_H + (ROWS - 1) * GAP;
+plane.style.width = planeW + "px";
+plane.style.height = planeH + "px";
+plane.style.marginLeft = -planeW / 2 + "px";
+plane.style.marginTop = -planeH / 2 + "px";
+plane.style.transform = `${TILT} scale(${ZOOM})`;
+for (const t of tiles) {
+  const el = document.createElement("div");
+  el.className = "tile";
+  Object.assign(el.style, { left: t.c * (CELL_W + GAP) + "px", top: t.r * (CELL_H + GAP) + "px", width: tileW(t.w) + "px", height: tileH(t.h) + "px" });
+  el.innerHTML = t.render(tileW(t.w), tileH(t.h));
+  plane.appendChild(el);
+  t.el = el;
+}
+
+/* Soft depth of field: tiles near the frame edge defocus and dim a little. */
+document.fonts.ready.then(() => requestAnimationFrame(() => {
+  for (const t of tiles) {
+    const b = t.el.getBoundingClientRect();
+    const d = Math.hypot(((b.left + b.right) / 2 - 960) / 960, ((b.top + b.bottom) / 2 - 540) / 540);
+    const edge = Math.max(0, d - 0.78);
+    if (edge > 0) {
+      t.el.style.filter = `blur(${Math.min(7, edge * 8).toFixed(2)}px)`;
+      t.el.style.opacity = String(Math.max(0.42, 1 - edge * 0.62).toFixed(2));
+    }
+  }
+  document.body.dataset.ready = "1";
+}));
+</script>
+</body>
+</html>

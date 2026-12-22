@@ -1,3 +1,8 @@
+import { integerMiddleMaximumPlan } from "./integer-middle-maximum";
+import { directEquationPlan } from "./direct-equation-plan";
+import { rootProductPlan } from "./root-product-plan";
+import { parallelLinesPlan } from "./parallel-lines-plan";
+import { conditionBoundaryPlan } from "./condition-boundary-plan";
 import { constrainedRewriteBurden } from "./constrained-polynomial";
 import { isOriginalInvariantGraph } from "./invariant-graph";
 import { createHash } from "node:crypto";
@@ -6,14 +11,20 @@ import { parseNumber } from "./answer-consistency";
 import { selectMethods, type Candidate, type CandidatesResponse } from "./strategy-selection";
 import { repairCachedTwoFactorForms, repairTwoFactorForms, twoFactorFormsPlan } from "./two-factor-forms";
 import { linearSystemPlan } from "./linear-system-plan";
+import { relativePositionPlan } from "./relative-positions";
 import { quadraticRootFormPlan } from "./quadratic-root-form";
 import { affineInvariantPlan } from "./affine-invariant-plan";
+import { proposedSolutionsPlan } from "./proposed-solutions-plan";
+import { unwrapMathDelimiters } from "./math-delimiters";
 import { presentMethod } from "./method-presentation";
 import type { AnswerChoice, Solution } from "./solver-schema";
 
-type NativePlan = {
+export type NativePlan = {
   candidate: Candidate; explanation: Explanation; structure: string; discard?: Candidate["techniqueId"][];
+  alternatives?: { candidate: Candidate; explanation: Explanation }[];
   supportsChoices?: boolean;
+  /** Roman-numeral combinations already mapped by an exact source proof. */
+  choiceMapped?: boolean;
   repairRetriedEntries?: boolean;
   refreshSaved?: boolean;
   discardCalculatorAlternatives?: boolean;
@@ -63,12 +74,12 @@ function integerQuadraticRootMinimum(question: string): NativePlan | null {
     structure: "Two zero conditions determine the remaining coefficients once the least positive integer scale is fixed.",
     explanation: {
       why: `Both given roots make the quadratic zero. Let Desmos fit b and c to those two conditions. The roots imply b=${-r-s}a, so a+b=${multiplier}a. Since ${multiplier} is positive, the smallest allowed integer a=${leastA} gives the global minimum.`,
-      handMath: `Choose a=${leastA}. The minimum is justified by a+b=${multiplier}a increasing with a; no coefficient solving is needed before calculator entry.`,
+      handMath: `Choose a=${leastA}, the first whole number allowed by the question. Since a+b is ${multiplier} times a and ${multiplier} is positive, every larger a makes the answer larger.`,
       readAnswer: `Read line 3: ${answer} is the least possible value of a+b.`, steps: [],
       purposes: [
-        `Sets the smallest permitted integer a=${leastA}; every larger a gives a larger sum.`,
-        `Enters both given roots as zero-value conditions. Use the tilde (~), not equals, so Desmos finds b and c together.`,
-        "Adds a to the fitted b. Read the number beside this row.",
+        `Set a to ${leastA}, the smallest whole number the question allows. A larger a would make a+b larger, so this is the value to use for the minimum.`,
+        "Both given roots must make the function equal 0. The ~ sign asks Desmos to adjust b and c until both results are 0, so you do not have to solve for them by hand.",
+        "Add a to the b value Desmos found. The number beside this row is a+b, which is what the question asks for.",
       ],
     },
   };
@@ -127,13 +138,13 @@ function integerQuadraticRootChoices(
     structure: "The two x-intercepts fix the quadratic up to its integer leading coefficient; evaluate every relevant coefficient in Desmos.",
     explanation: {
       why: `A quadratic with zeros ${leftRoot} and ${rightRoot} has the form in row 2. Row 1 gives its leading coefficient every integer value from 2 to ${upper}. For any quadratic ax^2+bx+c, f(1)-f(0)=a+b, so row 3 displays all those possible sums without expanding the factors. The bound ${upper} covers every supplied choice: larger positive integers give a sum whose magnitude exceeds every choice.`,
-      handMath: "Use the two x-intercepts to write the factored function, and notice that subtracting f(0) from f(1) removes c. Desmos evaluates the difference for the whole integer list; you do not need to expand or solve for b.",
+      handMath: `Concepts: each root makes one factor zero; a keeps the original scale. Manual algebra: build ${factorAt(leftRoot)} and ${factorAt(rightRoot)} from the roots, and recognize f(1)=a+b+c and f(0)=c, so subtracting cancels c. Manual calculations: None. Desmos: evaluates f(1)-f(0) for every listed a; you compare the results with the choices.`,
       readAnswer: `Read entry ${answer.a - 1} of row 3: ${answer.value}. It matches choice ${choices[answer.index].label}) ${choices[answer.index].text}. The other listed choices do not appear among the possible sums.`,
       steps: [],
       purposes: [
-        `Lists every integer value of a from 2 through ${upper}; a larger value cannot match any supplied choice.`,
-        `Builds a quadratic with the two printed x-intercepts, ${leftRoot} and ${rightRoot}, for each integer a in the list.`,
-        `Subtracts f(0) from f(1) for every listed quadratic, showing a+b as a list. Entry ${answer.a - 1} matches the answer choice.`,
+        `The question allows whole-number a values greater than 1, so the list starts at 2; the three dots include every integer through ${upper}. Desmos stores these values to try them together in row 2. The upper limit covers all choices because larger a values make a+b too large in magnitude to match them. Next enter the function that will use this list.`,
+        `The given roots ${leftRoot} and ${rightRoot} supply the factors ${factorAt(leftRoot)} and ${factorAt(rightRoot)}, each of which becomes zero at its root. Multiplying them by the original leading coefficient a keeps the required scale, so Desmos draws one possible quadratic for every a in row 1. Next use row 3 to read a+b from each curve without expanding those factors.`,
+        `Using 1 in the original function gives f(1)=a+b+c, while using 0 gives f(0)=c. Subtracting cancels c, so Desmos calculates a+b for each value of a from row 1, in the same order. Compare the displayed list with the choices; entry ${answer.a - 1} is the match.`,
       ],
     },
   };
@@ -155,10 +166,13 @@ function radicalRoots(question: string): NativePlan | null {
   plan.graphBounds = { left: -1, right: answer * 1.15 + 1, bottom: -Math.max(10, constant), top: Math.max(10, constant / 2) };
   plan.cost = cost(1);
   return { candidate: plan, alternativeCostFloor: { derivationSteps: 1, oneOffFacts: 0, insideQuadraticOnly: true }, structure: "A radical's zeros are the zeros of its inside; fit that quadratic from the two given points.", explanation: {
-    why: `A square root is zero exactly when its inside is zero. Define that inside as f, then let one bracket regression use the given point (${root},0) and the squared height ${constant} at x=0 to fit both unknowns. Clicking the fitted quadratic's rightmost zero gives the greatest m; no quadratic coefficients need to be solved by hand.`,
-    handMath: `Translate h(${root})=0 to f(${root})=0. At x=0, the given height is -sqrt(${constant}), so the inside of that square root is ${constant}. These are the two conditions typed into the fit.`,
+    why: `A square root is zero exactly when its inside is zero. Call that inside f and let Desmos find b and c so it has the values supplied by the two given points. Clicking f's rightmost x-axis crossing gives the greatest m because f and h are zero at the same inputs.`,
+    handMath: `Concepts: a square root is zero when its inside is zero. Manual algebra: convert h(${root})=0 to f(${root})=0; at x=0, squaring the given height -sqrt(${constant}) gives f(0)=${constant}. Manual calculations: None. Desmos: fits b and c from those values and graphs the quadratic; you click its largest root.`,
     readAnswer: `Click the rightmost x-intercept of row 1 and read its x-coordinate, ${numberText(answer)}. At that input f is zero, so h is also zero; this is the greatest m.`, steps: [],
-    purposes: ["Graphs the expression inside the given radical, leaving b and c for Desmos to fit. Its zeros are precisely the radical function's zeros.", `Matches f(${root}) to 0 and f(0) to ${constant}, directly from the two printed points. Two independent conditions let Desmos determine b and c and draw the fitted curve.`],
+    purposes: [
+      "The name f stands for the expression inside the question's square root; x, b, and c keep their original meanings. A square root is zero exactly when its inside is zero, so f has the same zero inputs as h. Desmos will graph f once row 2 supplies b and c; enter that row next.",
+      `The given point (${root},0) makes f(${root})=0; the point at x=0 has height -sqrt(${constant}), whose square gives f(0)=${constant}. The brackets pair those two inputs with their required results in the same order. The ~ asks Desmos to adjust b and c until both pairs match, completing the graph in row 1. Click that graph's rightmost x-axis crossing to find the greatest zero.`,
+    ],
   } };
 }
 
@@ -199,12 +213,17 @@ function minimumFactorProduct(question: string): NativePlan | null {
   const rows = [`f(t)=${leading}t^2+${middle}t+${constant}`, `a_{1}=[1...${leading}]`, `b_{1}=[1...${constant}]`,
     "p_{1}=[ab\\operatorname{for}a=a_{1},b=b_{1}]", "r_{1}=[f(-b/a)\\operatorname{for}a=a_{1},b=b_{1}]", "\\min(p_{1}[\\abs(r_{1})<10^{-8}])"];
   const plan = candidate("shared-zero", rows, answer, "The minimum ab among integer factors whose zero is shared by the polynomial");
-  plan.cost = cost(1);
-  return { candidate: plan, discard: ["identity-regression"], structure: "Treat the repeated power as one variable and test integer binomial factors by their shared zero.", explanation: {
+  // Replacing the repeated power and obtaining the factor's zero are two
+  // preparation steps. The shared-zero/minimal-integer-factor fact is also
+  // required; an automated list does not make this reasoning disappear.
+  plan.cost = cost(2, 1);
+  // Keep independently proposed fits for normal validation. A bounded exact
+  // certificate may complete one; rejecting an entire technique loses it.
+  return { candidate: plan, structure: "Treat the repeated power as one variable and test integer binomial factors by their shared zero.", explanation: {
     why: `Treat the repeated power x^${power} as a single placeholder t. A binomial at+b is a factor only when its zero, t=-b/a, is also a zero of f. Desmos tests every positive integer a up to ${leading} and b up to ${constant}, keeps the pairs with that shared zero, and chooses the least ab. These bounds cover every factor because a divides the leading coefficient and b divides the constant term. The smallest pair is the primitive integer factor, so the remaining factor also has integer coefficients.`,
-    handMath: `Recognize the repeated power as one placeholder and that at+b is zero at t=-b/a. You type this test once; Desmos searches the integer pairs and multiplies them. Negative t here tests a polynomial identity, not a real value of the original x^${power}.`,
+    handMath: `Call the repeated power t to keep the input shorter. To make at+b=0, subtract b from both sides to get at=-b, then divide both sides by a to get t=-b/a. Desmos tests these inputs for you; t may be negative because this tests the rewritten polynomial, not a real value of the original x^${power}.`,
     readAnswer: `Read row 6: ${answer} is the least ab among the integer factor pairs. The filter checks every pair in the stated bounds rather than accepting one arbitrary regression fit.`, steps: [],
-    purposes: [`Uses the printed coefficients unchanged in the polynomial in t, where t stands for the repeated power x^${power}.`, `Lists every possible positive integer a. Since kac=${leading}, none can exceed ${leading}.`, `Lists every possible positive integer b. Since kbd=${constant}, none can exceed ${constant}.`, "Builds ab for every combination of the two integer lists, preserving their order for the next row's tests.", "Evaluates the polynomial at each candidate factor's zero -b/a in that same order. A zero means the binomial and polynomial share that root.", "Keeps only products whose polynomial test is zero, allowing tiny floating-point rounding, and uses min to return the least valid product."],
+    purposes: [`Use t in place of the repeated power x^${power}, keeping the printed numbers unchanged. This gives Desmos a shorter function to test.`, `List possible whole-number values of a from 1 through ${leading}. Since the positive whole numbers k, a, and c multiply to ${leading}, a cannot be larger than ${leading}.`, `List possible whole-number values of b from 1 through ${constant}. Since the positive whole numbers k, b, and d multiply to ${constant}, b cannot be larger than ${constant}.`, "The word for pairs each a with every b and multiplies them. This makes a list of possible ab answers, in the same order as the tests in the next row.", "Try -b/a in f for each matching pair. That input makes the bracket at+b equal 0; if f is also 0, the bracket can be a factor of f.", "Keep only the products whose matching test is almost 0. The tiny allowance avoids rejecting a match because of calculator rounding, and min picks the smallest product that passes."],
   } };
 }
 
@@ -257,9 +276,9 @@ function tangentVertex(question: string): NativePlan | null {
   plan.cost = cost();
   return { candidate: plan, structure: "Exactly one line–parabola intersection: click the vertex of their vertical difference.", explanation: {
     why: "Graph the parabola minus the slope part of the line, using both expressions as printed. This difference is the vertical gap before the constant k shifts the line. Exactly one intersection happens when that gap just touches zero at its vertex. Clicking the vertex reveals the required vertical shift.",
-    handMath: kSign === "-" ? "The line contains -k, so change the sign of the clicked vertex height to get k. No other arithmetic is needed." : null,
-    readAnswer: `Click the vertex on row 1. Its displayed y-coordinate is approximately ${numberText(vy)}. ${kSign === "-" ? "Change its sign" : "Read that same height"} to obtain k≈${numberText(answer)}${plan.answer.includes("/") ? ` (exactly ${plan.answer})` : ""}.`, steps: [],
-    purposes: ["Subtracts the line's printed slope term from the printed parabola. The lowest gap is its vertex; shifting by the missing constant until that gap is zero makes the two original curves touch once."],
+    handMath: `Concepts: subtract the line's x term to describe the vertical gap; one intersection means the line touches the parabola at the gap's lowest point. Manual algebra: None. Manual calculations: ${kSign === "-" ? "the height you click equals -k; multiply both sides by -1 to get k." : "None."} Desmos: subtracts the expressions and locates the lowest point.`,
+    readAnswer: `Click the lowest point, called the vertex, of the graph on row 1 and read its y-coordinate, about ${numberText(vy)}. ${kSign === "-" ? "That height is -k, so multiply it by -1" : "That height is k, so use it directly"} to obtain k≈${numberText(answer)}. ${plan.answer.includes("/") ? `SolvePlot's exact check gives ${plan.answer}; the clicked decimal is an approximation. ` : ""}At this shift the original line touches the parabola once, which is the condition the question asks for.`, steps: [],
+    purposes: [`The first parentheses contain the question's parabola; (${slope})x is the x term from its line, with k left out. Desmos subtracts that line term to graph the vertical gap before the constant shift. The graph's lowest height is the ${kSign === "-" ? "-k" : "k"} that makes the line touch the parabola exactly once. Click this lowest point and read its y-coordinate next.`],
   } };
 }
 
@@ -278,10 +297,16 @@ function universalNoSolution(question: string): NativePlan | null {
   plan.conditionType = "no-solution"; plan.distinguishes = "constant-ratio-checked"; plan.cost = cost(1);
   plan.graphBounds = { left: -2, right: 2, bottom: -s - 10, top: r * 4 + 10 };
   return { candidate: plan, discard: ["slider-condition"], structure: "Match the two parabolas' curvature; all other vertical shifts are disjoint, with exactly one overlap exception.", explanation: {
-    why: "Changing b moves the left parabola vertically. To stay disjoint for every shift except one, the two parabolas must have the same curvature; different curvatures would cross for some other shifts. One bracket regression matches their x-squared coefficients and their constant terms, finding a and the overlap value t without rearranging equations. The graphs then show why every b other than that overlap value gives no solution.",
-    handMath: `Recognize the x-squared coefficient on the left as ${p}+${q}a and its constant as -${q}b. Match these to ${r} and -${s}; the fit uses t for the exceptional b so b remains a slider. Compare fitted t=${exceptionalB} with the exception printed in the question.`,
-    readAnswer: `Read row 2: a=${numberText(answer)}. The regression also gives t=${exceptionalB}, matching the stated exception. Drag b in row 3: both parabolas have the same shape, overlap at b=${exceptionalB}, and are separated vertically for every other b. This is a curvature-and-shift argument for every real b, not a conclusion from a few slider samples.`, steps: [],
-    purposes: [`Fits the x-squared coefficients ${p}+${q}a and ${r}, and the constant terms -${q}t and -${s}. Desmos returns a and the exceptional overlap value t.`, "Displays the fitted a, the value asked for, without solving the coefficient equation by hand.", "Lets you vary b while keeping the fitted a unchanged, to see the overlap exception and the disjoint vertical shifts.", "Graphs the original left expression with the fitted a and the current b; its curvature matches the other parabola, rather than disappearing.", "Graphs the original right expression. At the exceptional b the graphs overlap; at every other b the identical curvatures and different heights make them disjoint."],
+    why: "Changing b moves the left parabola up or down. To avoid meeting for every shift except one, both parabolas must have the same curvature, meaning the same bend; otherwise some other shifts would also make them cross. Match the numbers multiplying x squared and the constant parts, then let Desmos find a and the one b value that makes the curves overlap. The slider illustrates how changing b separates curves with the same bend.",
+    handMath: `Concepts: curves with the same bend differ only by a vertical shift. Manual algebra: multiply ${q} into its bracket, then combine x-squared terms to get (${p}+${q}a)x^2-${q}b; call the overlap value of b by t. Manual calculations: None. Desmos: fits a and t, then draws both original sides while you change the b slider.`,
+    readAnswer: `Read row 2: a=${numberText(answer)} is the requested value, while t=${exceptionalB} under row 1 gives the stated exception. Drag b in row 3 to ${exceptionalB} and then away from it to see the curves overlap and separate. With equal x-squared parts, their height difference is constant, so they cannot meet unless those heights match. This explains the condition for every real b, beyond the slider settings you try.`, steps: [],
+    purposes: [
+      `Multiplying ${q} into the given bracket and combining x-squared terms produces ${p}+${q}a and -${q}b; the right side supplies ${r} and -${s}. Use t for the overlap value of b so b can remain a separate slider. The two lists put matching parts in the same order, and ~ asks Desmos to adjust a and t until both pairs agree. Read those fitted values under this row, then enter row 2 to display a alone.`,
+      "The letter a is the fitted value from row 1 and the same unknown the question asks for. Desmos displays it alone so you can read the answer easily. Next enter the slider and both graphs to see how the stated exception works.",
+      "The letter b keeps its meaning from the question; 0 is only a starting setting for this slider. Desmos uses that setting in the left graph while leaving the fitted a unchanged. After entering rows 4 and 5, drag b to the t value shown under row 1 and then away from it to compare the graphs.",
+      "This is the original left side from the question, now drawn as a graph using the fitted a and current b slider setting. Desmos plots it so you can see where its height agrees with the original right side. Enter row 5 next to add that comparison curve.",
+      `This graphs the original right side from the question; it stays fixed because it contains no b. Compare it with row 4 while moving the slider: at b=${exceptionalB} the curves overlap. At other settings they have the same bend but different heights, so they cannot meet. Read the fitted a on row 2 for the requested answer.`,
+    ],
   } };
 }
 
@@ -299,9 +324,12 @@ function vertexCoefficientSum(question: string): NativePlan | null {
   plan.graphBounds = { left: -1, right: 3, bottom: v - 2, top: v + 10 };
   return { candidate: plan, structure: "a+b+c is the function value at 1; graph its entire range using the vertex and positive opening.", explanation: {
     why: `Putting 1 into ax^2+bx+c gives a+b+c without expanding anything. The vertex form is a(x-(${h}))^2${term(v)}. Because its vertex is below the x-axis and it crosses twice, it opens upward, so a is positive. Row 1 graphs the value at 1 for every positive a, using horizontal x as the a parameter. The open lower endpoint is ${v}, so the least possible integer is the next integer above it.`,
-    handMath: "Use the vertex form a(x-h)^2+v and recognize that a+b+c=f(1). Two x-intercepts with a vertex below the axis require a>0. The graph handles every positive a; no coefficient expansion or sampled integer search is needed.",
-    readAnswer: `Row 1 shows all possible a+b+c values strictly above ${v}; the boundary itself is excluded because a=0 is not a parabola. Row 2 gives ${answer}, the first integer above that boundary. Since the vertex's x-coordinate is not 1, the positive ray covers every value above the endpoint.`, steps: [],
-    purposes: [`Plots f(1) from the given vertex (${h},${v}), with horizontal x standing for all positive values of a. The restriction includes the whole continuous domain, not a finite sample.`, `floor(${v})+1 returns the first integer strictly greater than the open boundary ${v}, including when that boundary is itself an integer.`],
+    handMath: `Concepts: the lowest point gives the form a(x-h)^2+v; two crossings above it require a>0. Manual algebra: put the original input 1 into this form and into ax^2+bx+c, giving a+b+c=a(1-(${h}))^2${term(v)}. Manual calculations: None. Desmos: graphs that sum for every positive a and finds the next integer above ${v}.`,
+    readAnswer: `Look at row 1: its heights represent every possible a+b+c value strictly above ${v}, with the boundary excluded because a=0 removes the squared term. Read ${answer} beside row 2, which calculates the first integer above that boundary. Because the given vertex's x-coordinate ${h} differs from 1, the graph covers every height above the boundary, so ${answer} is attainable and is the smallest allowed integer.`, steps: [],
+    purposes: [
+      `The question's lowest point (${h},${v}) gives the form a(x-(${h}))^2${term(v)}; putting the original input 1 into it gives a+b+c. Here horizontal x stands for a, so Desmos graphs that sum as a changes, using the given ${h} and ${v}. The restriction {x>0} keeps the positive a values required for two crossings above the lowest point. Look at the graph's lower boundary, then use row 2 to find the first integer above it.`,
+      `The number ${v} is the lower boundary from the given lowest point, and floor means round down to an integer. Desmos adds 1 to get the first integer strictly above ${v}, because the boundary itself is excluded. Read the number beside this row as the smallest possible integer a+b+c.`,
+    ],
   } };
 }
 
@@ -318,9 +346,9 @@ function pyramidHeight(question: string): NativePlan | null {
   plan.cost = cost(1, 2);
   return { candidate: plan, alternativeCostFloor: { derivationSteps: 1, oneOffFacts: 2 }, structure: "Graph the surface-area condition and the slant-height triangle together; the intersection gives both dimensions.", explanation: {
     why: `Let horizontal x be the square's side length and vertical y be the pyramid's height. The base is a square and the four side faces are triangles with slant height ${length}; row 1 copies their total area. A cross-section through the apex and the middle of a base edge forms a right triangle with legs x/2 and y and hypotenuse ${length}; row 2 copies that relationship. Their positive intersection satisfies both given conditions, so its y-coordinate is the requested height.`,
-    handMath: "Recognize square area x^2, four triangle areas (base × slant height)/2, and the Pythagorean relation for the cross-section. The horizontal leg is half a base side. Desmos solves both equations together; there is no intermediate side length to copy into a height formula.",
+    handMath: "The square base has area x times x, and each side triangle has area (base times slant height)/2. A slice through the top and the middle of a base edge makes a right triangle: its two shorter sides are x/2 and the vertical height y. Their squares add to the square of the slant height, giving Desmos the second equation.",
     readAnswer: `Click the positive intersection of rows 1 and 2. Read the y-coordinate ${numberText(answer)} for the pyramid's vertical height; the x-coordinate is the base side length.`, steps: [],
-    purposes: [`Graphs the given total area ${total} as one square base plus four triangular faces of slant height ${length}. Positive x excludes an impossible side length.`, `Graphs the right-triangle relationship between half a base side, the vertical height y, and slant height ${length}. Positive y excludes the reflected, nonphysical height.`],
+    purposes: [`Add the square base's area to the areas of all four side triangles, using the given slant height ${length}. Setting that sum to ${total} makes Desmos show the base side length x that fits the total area; {x>0} keeps the length positive.`, `Use x/2 for half a base side and y for the vertical height. Their squares add to ${length} squared because they are the shorter sides of a right triangle. The crossing with the first graph gives a height that fits both equations; {y>0} keeps only a positive height.`],
   } };
 }
 
@@ -336,16 +364,23 @@ function circleRadius(question: string): NativePlan | null {
   const plan = candidate("expanded-circle", ["p=1", `[-${bx}p,-${by}p,-${c}p^2]\\sim[-2(${a})h,-2(${a})k,${a}(h^2+k^2-r^2)]`, "\\abs(r)/p"], answer, "The fitted radius divided by the positive scale p gives n");
   plan.cost = cost(1, 1);
   return { candidate: plan, alternativeCostFloor: { derivationSteps: 1, oneOffFacts: 1 }, structure: "A scaled expanded circle: fit its center and radius directly from the printed coefficients.", explanation: {
-    why: "The x-squared and y-squared terms have the same coefficient, so use the circle's center-radius form. A bracket regression matches the printed x, y, and constant coefficients to that form, letting Desmos find the center h,k and radius magnitude r. Set the positive scale p to 1; dividing the fitted radius by p gives its multiplier n. Keep the printed coefficients in the fit so there are no hidden divisions or completed-square constants to reconstruct.",
-    handMath: `Recognize the circle form ${a}((x-h)^2+(y-k)^2-r^2)=0: its x, y, and constant coefficients are -2(${a})h, -2(${a})k, and ${a}(h^2+k^2-r^2). Move the printed right side to the left by changing its sign. Desmos fits those three relationships; you do no coefficient arithmetic.`,
+    why: "The same number multiplies x squared and y squared, so this equation can be compared with the usual circle formula. Use h and k for the center and abs(r) for the radius, then let Desmos match the formula's parts to the given equation. Setting p to the allowed value 1 makes the setup simpler without changing radius divided by p. That ratio is n because the question writes the radius as np.",
+    handMath: `Concepts: (x-h)^2+(y-k)^2=r^2 describes a circle centered at (h,k), with radius abs(r); positive p scales all lengths. Manual algebra: expand this form, multiply by ${a}, and subtract ${c}p^2 from both sides of the given equation to match x, y, and constant parts. Manual calculations: None. Desmos: fits h, k, and r, then divides the positive radius by p.`,
     readAnswer: `Read row 3: ${numberText(answer)} is abs(r)/p, the requested positive multiplier n. The sign of the fitted r is immaterial because a radius is positive.`, steps: [],
-    purposes: ["Uses the allowed positive scale p=1. Because every linear coefficient scales with p and the constant with p squared, radius/p is independent of this choice.", `Matches the given linear coefficients -${bx}p and -${by}p and the constant -${c}p^2 to the circle form, keeping every printed number intact. The three matches determine h, k, and the radius magnitude.`, "Divides the positive fitted radius by the chosen p to display n directly."],
+    purposes: [
+      "The question says p is positive, so 1 is an allowed convenient choice. Scaling p scales the circle's radius by the same amount, so radius divided by p still gives the same n. Desmos stores this p for the fit in row 2; enter that row next.",
+      `Subtracting ${c}p^2 from both given sides leaves 0, so the x, y, and constant parts are -${bx}p, -${by}p, and -${c}p^2. In the circle form, h and k locate the center and abs(r) is the radius; expanding each squared bracket gives the -2 terms, while h^2+k^2-r^2 is the constant part. Multiplying by the given squared-term coefficient ${a} produces the right-hand list. The ~ asks Desmos to adjust h, k, and r to match those three parts; read the fitted r under this row, then use row 3.`,
+      "The r value comes from the fit in row 2, and abs takes its positive size because a radius cannot be negative. The question says radius=np, so dividing by the positive p from row 1 leaves n. Desmos performs both operations; read n beside this row.",
+    ],
   } };
 }
 
 /** Complete structure matches only. Unrecognized questions retain normal model solving. */
 export function desmosNativePlan(question: string, choices?: readonly AnswerChoice[] | null): NativePlan | null {
-  return affineInvariantPlan(question) ?? quadraticRootFormPlan(question) ?? integerQuadraticRootMinimum(question) ?? integerQuadraticRootChoices(question, choices) ?? twoFactorFormsPlan(question) ?? radicalRoots(question) ?? minimumFactorProduct(question) ?? tangentVertex(question) ?? universalNoSolution(question) ?? vertexCoefficientSum(question) ?? pyramidHeight(question) ?? circleRadius(question) ?? linearSystemPlan(question);
+  question = unwrapMathDelimiters(question);
+  const parallel = parallelLinesPlan(question);
+  if (parallel) return parallel;
+  return integerMiddleMaximumPlan(question) ?? directEquationPlan(question) ?? conditionBoundaryPlan(question) ?? rootProductPlan(question) ?? proposedSolutionsPlan(question, choices) ?? affineInvariantPlan(question) ?? quadraticRootFormPlan(question) ?? integerQuadraticRootMinimum(question) ?? integerQuadraticRootChoices(question, choices) ?? twoFactorFormsPlan(question) ?? radicalRoots(question) ?? minimumFactorProduct(question) ?? tangentVertex(question) ?? universalNoSolution(question) ?? vertexCoefficientSum(question) ?? pyramidHeight(question) ?? circleRadius(question) ?? linearSystemPlan(question) ?? relativePositionPlan(question);
 }
 
 export function repairDesmosNativePlans(response: CandidatesResponse): CandidatesResponse {
@@ -353,13 +388,21 @@ export function repairDesmosNativePlans(response: CandidatesResponse): Candidate
   if (response.status !== "solved") return response;
   const plan = desmosNativePlan(response.question, response.choices);
   if (!plan || (response.choices?.length && !plan.supportsChoices)) return response;
-  if (response.choices?.length) {
+  if (response.choices?.length && !plan.choiceMapped) {
     const matches = response.choices.filter(choice => parseNumber(choice.text) === parseNumber(plan.candidate.answer));
     if (matches.length !== 1) return response;
     plan.candidate.result.choiceLabel = matches[0].label;
+    plan.alternatives?.forEach(item => { item.candidate.result.choiceLabel = matches[0].label; });
   }
   const expected = parseNumber(plan.candidate.answer)!;
   const alternatives = response.candidates.filter(other => {
+    if (plan.alternatives?.some(item => item.candidate.techniqueId === other.techniqueId)) return false;
+    if (plan.choiceMapped) {
+      // Preserve calculator alternatives for the proved statement set, then
+      // let the ordinary validation and effort comparator assess their rows.
+      return other.techniqueId !== plan.candidate.techniqueId &&
+        other.result.choiceLabel === plan.candidate.result.choiceLabel;
+    }
     if (plan.discardCalculatorAlternatives && other.rows.length > 0) return false;
     if (plan.preserveInvariantAlternatives && other.rows.length > 0 &&
         !isOriginalInvariantGraph(response.question, other) &&
@@ -382,7 +425,7 @@ export function repairDesmosNativePlans(response: CandidatesResponse): Candidate
     // to eliminate b; a direct function/derivative readout performs that work.
     return { ...other, cost: { ...other.cost, derivationSteps: Math.max(other.cost.derivationSteps, floor.derivationSteps + (reducedCoefficient ? 1 : 0)), oneOffFacts: Math.max(other.cost.oneOffFacts, floor.oneOffFacts) } };
   });
-  return { ...response, structure: plan.structure, candidates: [plan.candidate, ...alternatives].slice(0, 6), preferredTechniqueId: plan.candidate.techniqueId };
+  return { ...response, structure: plan.structure, candidates: [plan.candidate, ...(plan.alternatives ?? []).map(item=>item.candidate), ...alternatives].slice(0, 6), preferredTechniqueId: plan.candidate.techniqueId };
 }
 
 /** Fix existing recognized entries too, without a global cache reset or paid regeneration. */
@@ -390,7 +433,7 @@ export function repairCachedDesmosNativePlans(entry: CacheEntry): CacheEntry {
   entry = repairCachedTwoFactorForms(entry);
   const recognized = desmosNativePlan(entry.question, entry.choices);
   if (!recognized || (entry.choices?.length && !recognized.supportsChoices) || (entry.retryOf !== null && !recognized.repairRetriedEntries)) return entry;
-  if (entry.choices?.length && entry.choices.filter(choice => parseNumber(choice.text) === parseNumber(recognized.candidate.answer)).length !== 1) return entry;
+  if (!recognized.choiceMapped && entry.choices?.length && entry.choices.filter(choice => parseNumber(choice.text) === parseNumber(recognized.candidate.answer)).length !== 1) return entry;
   const selection = selectMethods(repairDesmosNativePlans({
     status: "solved", question: entry.question, choices: entry.choices, structure: entry.structure ?? "", clarification: null,
     library: { matched: [], skipped: [] }, preferredTechniqueId: null,
@@ -398,15 +441,16 @@ export function repairCachedDesmosNativePlans(entry: CacheEntry): CacheEntry {
       techniqueId: method.techniqueId, strategy: null, rung: method.rung, rows: method.rows.map(row => ({ ...row, copiesRow: null })),
       answer: method.answer, result: method.result, answerState: method.answerState, parameters: method.parameters,
       conditionType: method.conditionType, distinguishes: method.distinguishes, graphBounds: method.graphBounds, cost: method.cost,
+      studentWork: method.studentWork ?? null,
+      completion: method.completion ?? null,
     })),
   }));
   const plan = desmosNativePlan(entry.question, entry.choices)!;
   // Changed rows need a new verdict key: an old browser error or clean report
   // must not silently apply to a repaired calculator batch under the same name.
-  const suffix = createHash("sha256").update(JSON.stringify(plan.candidate.rows)).digest("hex").slice(0, 8);
-  const id = `${plan.candidate.techniqueId}-native-${suffix}`;
-  const methods = selection.methods.map(method => method.techniqueId === plan.candidate.techniqueId && !method.rejected ? { ...method, id } : method);
-  const winnerId = selection.winnerId === plan.candidate.techniqueId ? id : selection.winnerId;
+  const ids = new Map([plan, ...(plan.alternatives ?? [])].map(({candidate})=>[candidate.techniqueId, `${candidate.techniqueId}-native-${createHash("sha256").update(JSON.stringify(candidate.rows)).digest("hex").slice(0,8)}`]));
+  const methods = selection.methods.map(method => ids.has(method.techniqueId) && !method.rejected ? { ...method, id:ids.get(method.techniqueId)! } : method);
+  const winnerId = ids.get(selection.winnerId as Candidate["techniqueId"]) ?? selection.winnerId;
   return { ...entry, structure: selection.structure, methods, winnerId, modelPreference: selection.modelPreference };
 }
 
@@ -416,7 +460,7 @@ export function repairSavedNativeSolution(solution: Solution): Solution {
   if (solution.status !== "solved") return solution;
   const plan = desmosNativePlan(solution.question, solution.choices);
   if (!plan || (solution.choices?.length && !plan.supportsChoices)) return solution;
-  if (solution.choices?.length && solution.choices.filter(choice => parseNumber(choice.text) === parseNumber(plan.candidate.answer)).length !== 1) return solution;
+  if (!plan.choiceMapped && solution.choices?.length && solution.choices.filter(choice => parseNumber(choice.text) === parseNumber(plan.candidate.answer)).length !== 1) return solution;
   const badFactorFit = twoFactorFormsPlan(solution.question) && (solution.expressions.some(row => /~|\\sim/.test(row.latex)) || parseNumber(solution.answer) !== parseNumber(plan.candidate.answer));
   const badNoSolutionSlider = plan.discard?.includes("slider-condition") && solution.answerState?.param === "a";
   const oldRootFit = plan.supportsChoices && solution.expressions.some(row => /~|\\sim/.test(row.latex)) && solution.expressions.some(row => /^a\s*=\s*16$/.test(row.latex));
@@ -425,5 +469,6 @@ export function repairSavedNativeSolution(solution: Solution): Solution {
   if (!badFactorFit && !badNoSolutionSlider && !oldRootFit && !incompleteInvariant) return solution;
   const selected = selectMethods(repairDesmosNativePlans({ status: "solved", question: solution.question, choices: solution.choices, structure: plan.structure, clarification: null, library: { matched: [], skipped: [] }, candidates: [plan.candidate], preferredTechniqueId: null }));
   const method = selected.methods.find(method => method.id === selected.winnerId)!;
-  return presentMethod({ version: 1, cacheKey: "saved-native-repair", promptConfigVersion: "", question: solution.question, choices: solution.choices, structure: plan.structure, methods: selected.methods, winnerId: method.id, modelPreference: null, retryOf: null, createdAt: "" }, method, plan.explanation);
+  const authored = [plan, ...(plan.alternatives ?? [])].find(item=>item.candidate.techniqueId===method.techniqueId) ?? plan;
+  return presentMethod({ version: 1, cacheKey: "saved-native-repair", promptConfigVersion: "", question: solution.question, choices: solution.choices, structure: plan.structure, methods: selected.methods, winnerId: method.id, modelPreference: null, retryOf: null, createdAt: "" }, method, authored.explanation);
 }

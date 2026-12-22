@@ -19,6 +19,6 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
   if (index < 0) notFound();
   const update = PRODUCT_UPDATES[index];
   const older = PRODUCT_UPDATES[index + 1];
-  return <main className={`${styles.main} ${styles.single}`}><Link className={styles.back} href="/updates"><ArrowLeft size={16} />All updates</Link><UpdateArticle update={update} standalone />
+  return <main className={`${styles.main} ${styles.single}`}><Link className={styles.back} href="/updates"><ArrowLeft size={15} />All updates</Link><UpdateArticle update={update} standalone />
     <footer className={styles.footer}><Link href="/updates">Browse release notes</Link>{older && <Link href={`/updates/${older.id}`}>Older update <ArrowRight size={15} /></Link>}</footer></main>;
 }

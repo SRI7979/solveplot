@@ -5,7 +5,9 @@
  * would turn good solves into extra model calls. Each check mirrors the
  * explanation structure PHILOSOPHY.md asks for: THE IDEA, then per row what
  * the question supplied, what the row does, and why it helps, then READ THE
- * RESULT naming exactly what to look at.
+ * RESULT naming exactly what to look at. These are review signals, not proof
+ * that every token is justified, the calculator works, or the answer follows.
+ * Human review and real-engine checks still assess those separate questions.
  */
 import type { Solution } from "./solver-schema";
 
@@ -38,8 +40,10 @@ export type RubricCheck = { id: string; passed: boolean; detail: string };
 export type RubricScore = { score: number; checks: RubricCheck[]; unexplainedJargon: string[] };
 
 function sentences(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
+  return [...sentenceSegmenter.segment(text)].map(({ segment }) => segment.trim()).filter(Boolean);
 }
+
+const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
 
 function words(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
@@ -57,12 +61,22 @@ export function unexplainedJargon(texts: readonly string[]): string[] {
       else if (!explained.has(term)) missing.add(term);
     }
   }
-  return [...missing].filter((term) => !explained.has(term));
+  return [...missing];
 }
 
-function numbersIn(text: string): string[] {
-  return text.match(/-?\d+(?:\.\d+)?/g) ?? [];
+function isTeachingParagraph(text: string): boolean {
+  const count = sentences(text).length;
+  return count >= 2 && count <= 4 && !/\n\s*\n/.test(text);
 }
+
+// Broad offline cues deliberately stay out of production validation. They
+// identify prose worth reviewing; a keyword never certifies its meaning.
+const SOURCE = /\b(?:question|given|supplied|stated|original|printed|choices?|earlier|previous|above|from (?:line|row)|(?:line|row) \d+|choose|chosen|call|name|let)\b/i;
+const OPERATION = /\b(?:graphs?|draws?|plots?|calculates?|evaluates?|adjusts?|fits?|tests?|stores?|defines?|shows?|displays?|returns?|uses?|substitutes?|replaces?|computes?|tries|finds?|solves?|adds?|subtracts?|multiplies?|divides?|compares?|rounds?|creates?|makes?)\b/i;
+const PURPOSE = /\b(?:so|because|needed|lets?|helps?|gives?|keeps?|to (?:find|see|read|use|test|compare|match|solve|calculate|show|keep|try|watch|get))\b/i;
+const NEXT_ACTION = /\b(?:next|then|after|now|click|tap|drag|move|read|look|watch|copy|check|inspect)\b|\b(?:later|following)\s+(?:row|line)\b|\b(?:row|line)\s+\d+\s+(?:uses?|reads?|takes?)\b/i;
+const RESULT_LOCATION = /\b(?:line|row)\s*\d+\b|\b(?:intersection|vertex|slider|intercept|point|fitted value|list entry)\b/i;
+const ANSWER_BRIDGE = /\b(?:answer|means?|gives?|represents?|requested|choice|therefore|thus|so)\b/i;
 
 /**
  * Scores one explained solution in [0, 1] as the share of applicable checks
@@ -81,23 +95,32 @@ export function scoreExplanation(solution: Solution, question = solution.questio
     detail: `${ideaSentences} sentence(s), ${words(why)} words in THE IDEA`,
   });
   if (rows.length > 0) {
-    const thin = rows.flatMap((row, index) => (words(row.purpose) < 10 ? [index + 1] : []));
-    checks.push({ id: "row-depth", passed: thin.length === 0, detail: thin.length ? `thin purposes on line(s) ${thin.join(", ")}` : "every row explained" });
-    const questionNumbers = new Set(numbersIn(question));
-    const grounded = rows.filter((row) =>
-      /\b(?:question|given|problem|stated|table|choices?|points?|from line|line \d|the equation|the graph)\b/i.test(row.purpose) ||
-      numbersIn(row.purpose).some((number) => questionNumbers.has(number)),
-    ).length;
+    const thin = rows.flatMap((row, index) => (!isTeachingParagraph(row.purpose) ? [index + 1] : []));
+    checks.push({ id: "row-depth", passed: thin.length === 0, detail: thin.length ? `line(s) ${thin.join(", ")} miss the 2–4 sentence paragraph target` : "every row has a 2–4 sentence paragraph" });
+    const grounded = rows.filter((row) => SOURCE.test(row.purpose)).length;
     checks.push({
       id: "row-grounding",
-      passed: grounded >= Math.ceil(rows.length / 2),
-      detail: `${grounded}/${rows.length} purposes say where their information comes from`,
+      passed: grounded === rows.length,
+      detail: `${grounded}/${rows.length} purposes include a source cue; review each nonobvious token against ${question.trim() ? "the question and earlier rows" : "its original source (question unavailable)"}`,
     });
+    const operations = rows.filter((row) => OPERATION.test(row.purpose) && PURPOSE.test(row.purpose)).length;
+    checks.push({ id: "row-operation-purpose", passed: operations === rows.length, detail: `${operations}/${rows.length} purposes include operation and purpose cues` });
+    const nextActions = rows.filter((row) => NEXT_ACTION.test(row.purpose)).length;
+    checks.push({ id: "row-next-action", passed: nextActions === rows.length, detail: `${nextActions}/${rows.length} purposes include a next-action or later-row cue` });
     const readAnswer = solution.readAnswer ?? "";
     checks.push({
       id: "read-result",
-      passed: /\b(?:line|row)\s*\d+\b|\bintersection\b|\bvertex\b|\bslider\b|\bintercept\b|\bpoint\b/i.test(readAnswer) && words(readAnswer) >= 8,
-      detail: readAnswer ? `READ THE RESULT: ${words(readAnswer)} words` : "no READ THE RESULT",
+      passed: isTeachingParagraph(readAnswer) && RESULT_LOCATION.test(readAnswer) && NEXT_ACTION.test(readAnswer) && ANSWER_BRIDGE.test(readAnswer),
+      detail: readAnswer ? `READ THE RESULT: ${sentences(readAnswer).length} sentence(s); review location, action, displayed value, and bridge to the answer` : "no READ THE RESULT",
+    });
+    const disclosure = solution.handMath ?? "";
+    const categories = ["Concepts", "Manual algebra", "Manual calculations", "Desmos"];
+    const missing = categories.filter((label) => !new RegExp(`${label}:\\s*\\S`, "i").test(disclosure));
+    const noMathClaim = /\bno math(?:ematics)? (?:is )?required\b/i.test(disclosure);
+    checks.push({
+      id: "math-disclosure",
+      passed: missing.length === 0 && !noMathClaim,
+      detail: noMathClaim ? "equates no manual work with no mathematics" : missing.length ? `missing ${missing.join(", ")}` : "all work categories named; review student work versus calculator or internal checks",
     });
   } else {
     checks.push({

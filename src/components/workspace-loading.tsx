@@ -8,7 +8,7 @@ export default function WorkspaceLoading({
   title,
   variant = active,
 }: {
-  active: "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
+  active: "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
   title: string;
   variant?: WorkspaceLoadingView;
 }) {
@@ -18,7 +18,7 @@ export default function WorkspaceLoading({
         <AccountNav active={active} loading />
       </header>
       <main
-        className={`${workspace.main} ${workspace.historyMain}`}
+        className={`${workspace.main} ${workspace.historyMain} ${active === "question-bank" ? workspace.bankMain : ""}`}
         aria-label={title}
       >
         <WorkspacePlaceholder title={title} variant={variant} />

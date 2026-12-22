@@ -47,6 +47,9 @@ const namedBuiltins = [
 ] as const;
 // Words that may legitimately appear as bare letters inside LaTeX.
 const reservedWords = new Set([...namedBuiltins, "for", "with", "sin", "cos", "tan", "ln", "log", "exp"]);
+// Only recognizable helper names are repaired. Arbitrary letter sequences
+// (ay, ty, ab, abc) are products in Desmos, including on an equation's left.
+const helperNames = new Set(["diff", "match", "cost", "counts", "valid", "answer", "slope", "intercept", "area", "volume", "radius", "height", "width", "result"]);
 // diff=... or r2=...: names longer than one letter (r2 means r·2 to Desmos).
 const multiLetterDefinition = /^\s*([A-Za-z][A-Za-z0-9]+)\s*(?:\([^()]*\))?\s*=(?!=)/;
 const namedBuiltinPattern = new RegExp(
@@ -61,10 +64,11 @@ const namedBuiltinPattern = new RegExp(
  */
 function normalizeMultiLetterNames(latexRows: readonly string[]): string[] {
   const renames = new Map<string, string>();
+  const scalars = new Set(latexRows.flatMap(latex => latex.match(/^\s*([A-Za-z])\s*=(?!=)/)?.[1] ?? []));
   for (const latex of latexRows) {
     const name = latex.match(multiLetterDefinition)?.[1];
-    // xy=12 is the hyperbola x·y=12, not a name: the graph coordinates never form one.
-    if (name && !/^[xy]+$/.test(name) && !reservedWords.has(name as (typeof namedBuiltins)[number])) {
+    if (name && ![...name].filter(letter=>/[A-Za-z]/.test(letter)).every(letter=>scalars.has(letter)) &&
+        (helperNames.has(name.toLowerCase()) || /^[A-Za-z]\d+$/.test(name)) && !reservedWords.has(name as (typeof namedBuiltins)[number])) {
       renames.set(name, `${name[0]}_{${name.slice(1)}}`);
     }
   }
@@ -196,6 +200,10 @@ function removeRedundantMultiplication(
   latex: string,
   functionNames: ReadonlySet<string>,
 ): string {
+  // Never compact an explicit product into a word that the next normalization
+  // pass could interpret as a helper name. The pipeline normalizes repeatedly.
+  const compactLeft = latex.split("=")[0].replace(multiplicationOperator, "").replace(/\s/g, "");
+  if (helperNames.has(compactLeft.toLowerCase())) return latex;
   let result = "";
   let cursor = 0;
   for (const match of latex.matchAll(multiplicationOperator)) {

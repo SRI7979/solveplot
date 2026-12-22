@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { tableText, type DataTable } from "./desmos-data-table";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
@@ -26,6 +27,7 @@ import { cleanSelection, findGrounding, MAX_SELECTION_CHARS, type GroundingField
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const tutorSourceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("bank"), questionId: z.string().regex(/^qb-\d{3}$/) }).strict(),
   z.object({ kind: z.literal("solve"), cacheKey: z.string().min(1).max(240), methodId: z.string().min(1).max(80) }).strict(),
   z.object({ kind: z.literal("history"), problemId: z.string().regex(uuid) }).strict(),
 ]);
@@ -109,7 +111,7 @@ export type TutorContext = {
   techniqueId: string | null;
   techniqueName: string;
   answer: string;
-  rows: { latex: string; purpose: string | null; slider: SliderBounds | null }[];
+  rows: { latex: string; purpose: string | null; slider: SliderBounds | null; table?: DataTable }[];
   why: string | null;
   readAnswer: string | null;
   steps: string[];
@@ -144,7 +146,7 @@ export async function contextFromSolve(cache: SolveCache, cacheKey: string, meth
     techniqueId: method.techniqueId,
     techniqueName: method.name,
     answer: solution?.answer ?? method.answer,
-    rows: method.rows.map((row, index) => ({ latex: row.latex, purpose: solution?.expressions[index]?.purpose || null, slider: row.slider })),
+    rows: method.rows.map((row, index) => ({ latex: row.latex, ...(row.table ? { table: row.table } : {}), purpose: solution?.expressions[index]?.purpose || null, slider: row.slider })),
     why: solution?.why || null,
     readAnswer: solution?.readAnswer ?? null,
     steps: solution?.steps ?? [],
@@ -164,7 +166,7 @@ export function contextFromSolution(solution: Solution, problemId: string): Tuto
     techniqueId: technique?.id ?? null,
     techniqueName: solution.trick || (solution.expressions.length > 0 ? "Desmos" : METHOD_LABELS[solution.method]),
     answer: solution.answer,
-    rows: solution.expressions.map((row) => ({ latex: row.latex, purpose: row.purpose || null, slider: row.slider ?? null })),
+    rows: solution.expressions.map((row) => ({ latex: row.latex, ...(row.table ? { table: row.table } : {}), purpose: row.purpose || null, slider: row.slider ?? null })),
     why: solution.why || null,
     readAnswer: solution.readAnswer,
     steps: solution.steps,
@@ -183,7 +185,7 @@ export function groundingFields(context: TutorContext): GroundingField[] {
     { label: "the technique name", text: context.techniqueName },
     context.why ? { label: "the idea", text: context.why } : null,
     ...context.rows.flatMap((row, index) => [
-      { label: `calculator line ${index + 1}`, text: row.latex },
+      { label: `calculator line ${index + 1}`, text: row.table ? tableText(row.table) : row.latex },
       row.purpose ? { label: `the explanation of line ${index + 1}`, text: row.purpose } : null,
     ]),
     context.readAnswer ? { label: "how to read the result", text: context.readAnswer } : null,
@@ -206,7 +208,7 @@ export type VerifiedSelection =
 export function verifySelection(context: TutorContext, selection: z.infer<typeof tutorSelectionSchema>): VerifiedSelection | null {
   if (selection.kind === "row") {
     const row = context.rows[selection.row - 1];
-    return row ? { kind: "row", row: selection.row, latex: row.latex } : null;
+    return row ? { kind: "row", row: selection.row, latex: row.table ? `Table:\n${tableText(row.table)}` : row.latex } : null;
   }
   const grounding = findGrounding(selection.text, groundingFields(context));
   return grounding ? { kind: "text", field: grounding.field, excerpt: grounding.excerpt } : null;
@@ -219,7 +221,7 @@ export function tutorInput(context: TutorContext, selection: VerifiedSelection, 
     ? context.rows
         .map((row, index) => {
           const slider = row.slider ? ` [slider: min ${row.slider.min}, max ${row.slider.max}, step ${row.slider.step}]` : "";
-          return `${index + 1}. ${row.latex}${slider}${row.purpose ? `\n   Explained as: ${row.purpose}` : ""}`;
+          return `${index + 1}. ${row.table ? `Native table:\n${tableText(row.table)}` : row.latex}${slider}${row.purpose ? `\n   Explained as: ${row.purpose}` : ""}`;
         })
         .join("\n")
     : "(none: this is a written technique)";
@@ -252,7 +254,7 @@ function supportsReasoningControls(model: string) {
 }
 
 export function tutorModel(): string {
-  return process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
+  return process.env.OPENAI_MODEL?.trim() || "gpt-6.1-terra";
 }
 
 export function tutorRequest(input: string, practice: boolean, model = tutorModel()): Record<string, unknown> {
@@ -424,7 +426,7 @@ export type SavedTrickInput = {
   topic: string | null;
   question: string;
   answer: string;
-  expressions: { latex: string; purpose: string; slider?: SliderBounds }[];
+  expressions: { latex: string; purpose: string; slider?: SliderBounds; table?: DataTable }[];
   selection: string | null;
   problemId: string | null;
   cacheKey: string | null;
@@ -441,7 +443,7 @@ export function savedTrickFrom(context: TutorContext, selection: VerifiedSelecti
     topic: null,
     question: context.question,
     answer: context.answer,
-    expressions: context.rows.map((row) => ({ latex: row.latex, purpose: row.purpose ?? "", ...(row.slider ? { slider: row.slider } : {}) })),
+    expressions: context.rows.map((row) => ({ latex: row.latex, ...(row.table ? { table: row.table } : {}), purpose: row.purpose ?? "", ...(row.slider ? { slider: row.slider } : {}) })),
     selection: selection === null ? null : selection.kind === "row" ? selection.latex : selection.excerpt,
     problemId: context.problemId,
     cacheKey: context.cacheKey,

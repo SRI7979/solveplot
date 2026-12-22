@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import MathExpression from "@/components/math-expression";
+import { X } from "lucide-react";
+import { SolvePlotTutorIcon } from "@/components/product-icons";
+import TutorConversation from "./tutor-conversation";
 import MathText from "@/components/math-text";
 import PracticeActions from "@/components/practice-actions";
 import { useGuestAuth } from "@/components/guest-auth-provider";
@@ -35,6 +37,7 @@ type TutorView =
   | { status: "idle" }
   | { status: "draft"; ask: Ask }
   | { status: "loading"; ask: Ask }
+  | { status: "stopped"; ask: Ask }
   | { status: "ready"; ask: Ask; answer: TutorAnswer; practice: Practice }
   | { status: "error"; ask: Ask; message: string };
 
@@ -80,9 +83,10 @@ export type Tutor = {
   source?: TutorSource;
   enabled: boolean;
   view: TutorView;
-  openAt: "top" | null;
+  openAt: "top" | number | null;
   open(selection: TutorSelection, label: string): void;
   submit(question: string): void;
+  stop(): void;
   retry(): void;
   edit(preserveQuestion?: boolean): void;
   requestPractice(): void;
@@ -101,7 +105,7 @@ export function useTutor(source: TutorSource | null): Tutor {
   // The control that opened the panel gets focus back when it closes.
   const opener = useRef<HTMLElement | null>(null);
   // A switched technique or problem cancels a question about the old one.
-  useEffect(() => () => request.current?.abort(), [key]);
+  useEffect(() => () => { request.current?.abort(); request.current = null; }, [key]);
   const view = state.key === key ? state.view : IDLE;
 
   function start(): AbortController {
@@ -141,7 +145,7 @@ export function useTutor(source: TutorSource | null): Tutor {
       controller.signal,
     ).then(
       (answer) => {
-        if (request.current === controller)
+        if (request.current === controller && !controller.signal.aborted)
           setState({
             key,
             view: {
@@ -153,7 +157,7 @@ export function useTutor(source: TutorSource | null): Tutor {
           });
       },
       (error: unknown) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || request.current !== controller) return;
         if (error instanceof TutorSignInRequired) requestSignIn("tutor");
         setState({
           key,
@@ -171,16 +175,23 @@ export function useTutor(source: TutorSource | null): Tutor {
   }
 
   function submit(question: string) {
-    if (view.status !== "draft") return;
+    if (view.status !== "draft" && view.status !== "ready" && view.status !== "stopped" && view.status !== "error") return;
     send({ ...view.ask, question: question.trim() || null });
   }
 
+  function stop() {
+    if (view.status !== "loading") return;
+    request.current?.abort();
+    request.current = null;
+    setState({ key, view: { status: "stopped", ask: view.ask } });
+  }
+
   function retry() {
-    if (view.status === "error") send(view.ask);
+    if (view.status === "error" || view.status === "stopped") send(view.ask);
   }
 
   function edit(preserveQuestion = false) {
-    if (view.status !== "ready" && view.status !== "error") return;
+    if (view.status !== "ready" && view.status !== "error" && view.status !== "stopped") return;
     request.current?.abort();
     request.current = null;
     setState({
@@ -247,7 +258,7 @@ export function useTutor(source: TutorSource | null): Tutor {
     if (target?.isConnected) target.focus({ preventScroll: true });
   }
 
-  const openAt = view.status === "idle" ? null : "top";
+  const openAt = view.status === "idle" ? null : view.ask.selection.kind === "row" ? view.ask.selection.row : "top";
   return {
     source: source ?? undefined,
     enabled: source !== null,
@@ -255,6 +266,7 @@ export function useTutor(source: TutorSource | null): Tutor {
     openAt,
     open,
     submit,
+    stop,
     retry,
     edit,
     requestPractice,
@@ -434,22 +446,7 @@ export function SelectionAskTutor({
 }
 
 export function TutorIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="17"
-      height="17"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M3 17c5 0 4-10 9-10s4 10 9 10M3 12h18"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <SolvePlotTutorIcon size={17} />;
 }
 
 function Loading({ label }: { label: string }) {
@@ -465,163 +462,22 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-function TutorComposer({
-  initialQuestion,
-  onSubmit,
-}: {
-  initialQuestion: string;
-  onSubmit: (question: string) => void;
-}) {
-  const [question, setQuestion] = useState(initialQuestion);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const inputId = useId();
-  useEffect(() => {
-    input.current?.focus({ preventScroll: true });
-    input.current?.closest("[data-tutor-panel]")?.scrollIntoView({
-      block: "nearest",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-  }, []);
-  return (
-    <form
-      className={styles.composer}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit(question);
-      }}
-    >
-      <label htmlFor={inputId}>
-        Add a question <span>(optional)</span>
-      </label>
-      <textarea
-        className="appField"
-        ref={input}
-        id={inputId}
-        value={question}
-        onChange={(event) => setQuestion(event.target.value)}
-        maxLength={500}
-        rows={2}
-        placeholder="What would you like to understand?"
-      />
-      <div className={styles.composerActions}>
-        <span>Leave blank for an explanation of the highlighted text</span>
-        <button type="submit" className={`${styles.askButton} primaryButton`} data-motion="tutor">
-          <TutorIcon /> Ask AI Tutor
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/** The tutor's question and answer, inline in the solution card. */
+/** The same conversation layout is used in the solver and the question dock. */
 export function TutorPanel({ tutor }: { tutor: Tutor }) {
   const { view } = tutor;
   const titleId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const ask = view.status === "idle" ? null : view.ask;
-  // The composer focuses its input; a submitted question focuses its answer.
-  useEffect(() => {
-    if (!ask || view.status === "draft") return;
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [ask, view.status]);
   if (view.status === "idle") return null;
-  return (
-    <section
-      className={styles.panel}
-      aria-labelledby={titleId}
-      data-tutor-panel
-      data-testid="tutor-panel"
-    >
-      <div className={styles.heading}>
-        <h3 id={titleId} ref={heading} tabIndex={-1}>
-          {view.status === "ready" ? view.answer.title : "Ask AI Tutor"}
-        </h3>
-        <button
-          type="button"
-          className={`${shared.copyButton} secondaryButton`}
-          onClick={tutor.close}
-          aria-label="Close the tutor"
-        >
-          Close
-        </button>
-      </div>
-      <p className={styles.about}>About {view.ask.label}</p>
-      <div aria-live="polite">
-        {view.status === "draft" ? (
-          <TutorComposer
-            key={`${view.ask.selection.kind}:${view.ask.selection.kind === "text" ? view.ask.selection.text : view.ask.selection.row}`}
-            initialQuestion={view.ask.question ?? ""}
-            onSubmit={tutor.submit}
-          />
-        ) : view.status === "loading" ? (
-          <Loading label="The tutor is writing an answer…" />
-        ) : view.status === "error" ? (
-          <div className={styles.actions}>
-            <p className={styles.error} role="alert">
-              {view.message}
-            </p>
-            <div className={styles.actionButtons}>
-              <button
-                type="button"
-                className={`${shared.retryButton} secondaryButton`}
-                onClick={() => tutor.edit(true)}
-              >
-                Edit question
-              </button>
-              <button
-                type="button"
-                className={`${shared.retryButton} secondaryButton`}
-                onClick={tutor.retry}
-              >
-                Try again
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <p>
-              <MathText>{view.answer.meaning}</MathText>
-            </p>
-            <h4>Why it’s used here</h4>
-            <p>
-              <MathText>{view.answer.whyHere}</MathText>
-            </p>
-            {view.answer.example && (
-              <>
-                <h4>Example</h4>
-                <p>
-                  <MathText>{view.answer.example.description}</MathText>
-                </p>
-                {view.answer.example.rows.map((row, index) => (
-                  <div
-                    key={index}
-                    className={`${shared.equation} ${styles.exampleRow}`}
-                  >
-                    <MathExpression latex={row} />
-                  </div>
-                ))}
-              </>
-            )}
-            {tutor.source ? (
-              <PracticeActions source={tutor.source} techniqueName={null} />
-            ) : (
-              <PracticeSection practice={view.practice} onRequest={tutor.requestPractice} />
-            )}
-            <button
-              type="button"
-              className={`${styles.anotherButton} textControl`}
-              onClick={() => tutor.edit()}
-            >
-              Ask another question about this text
-            </button>
-          </>
-        )}
-      </div>
-    </section>
-  );
+  const selectionKey = view.ask.selection.kind === "row" ? `row:${view.ask.selection.row}` : `text:${view.ask.selection.text}`;
+  return <section className={styles.panel} aria-labelledby={titleId} data-tutor-anchor={view.ask.selection.kind}>
+    <div className={styles.heading}>
+      <h3 id={titleId}><TutorIcon />Ask AI</h3>
+      <button type="button" className={styles.closeButton} onClick={tutor.close} aria-label="Close the tutor"><X size={19} aria-hidden="true" /></button>
+    </div>
+    <TutorConversation key={`${JSON.stringify(tutor.source)}:${selectionKey}`} tutor={tutor}
+      footer={view.status === "ready" && tutor.source?.kind !== "bank" ? tutor.source
+        ? <PracticeActions source={tutor.source} techniqueName={null} compact />
+        : <PracticeSection practice={view.practice} onRequest={tutor.requestPractice} /> : undefined} />
+  </section>;
 }
 
 function PracticeSection({

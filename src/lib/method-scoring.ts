@@ -1,3 +1,4 @@
+import type { DataTable } from "./desmos-data-table";
 /**
  * Server-side arithmetic for candidate methods. The model reports judgment
  * (how many derivation steps, which one-off facts); the server derives
@@ -87,7 +88,7 @@ export function studentSteps(cost: Pick<Cost, "rows" | "derivationSteps" | "manu
   return cost.rows + cost.derivationSteps + cost.manualIterations;
 }
 
-type Row = { latex: string; slider?: unknown };
+type Row = { table?: DataTable; latex: string; slider?: unknown };
 
 /** The single most distinctive Desmos primitive a plan uses, for the shape line. */
 export function primaryPrimitive(rows: readonly Row[]): string | null {
@@ -151,7 +152,7 @@ export function methodFamily(techniqueId: TechniqueId, rows: readonly Row[]): Me
 
 /** The rows a student would type, whitespace-insensitive: two methods with the same signature are one method. */
 export function rowSignature(rows: readonly Row[]): string {
-  return rows.map((row) => row.latex.replace(/\\left|\\right|\s+/g, "")).join("\n");
+  return rows.map((row) => row.table ? JSON.stringify(row.table) : row.latex.replace(/\\left|\\right|\s+/g, "")).join("\n");
 }
 
 export type Rankable = {

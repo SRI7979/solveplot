@@ -1,0 +1,257 @@
+{
+  "source": "College Board SAT practice test 8, module 2 question 27",
+  "question": "The quadratic function g models the depth, in meters, below the surface of the water of a seal t minutes after the seal entered the water during a dive. The function estimates that the seal reached its maximum depth of 302.4 meters 6 minutes after it entered the water and then reached the surface of the water 12 minutes after it entered the water. Based on the function, what was the estimated depth, to the nearest meter, of the seal 10 minutes after it entered the water?",
+  "methods": [
+    {
+      "techniqueId": "three-point-regression",
+      "rung": 4,
+      "rows": [
+        {
+          "latex": "x_{1}=[0,6,12]",
+          "slider": null
+        },
+        {
+          "latex": "y_{1}=[0,302.4,0]",
+          "slider": null
+        },
+        {
+          "latex": "y_{1}\\sim ax_{1}^{2}+bx_{1}+c",
+          "slider": null
+        },
+        {
+          "latex": "g(x)=ax^{2}+bx+c",
+          "slider": null
+        },
+        {
+          "latex": "\\operatorname{round}(g(10))",
+          "slider": null
+        }
+      ],
+      "answer": "269",
+      "result": {
+        "row": 5,
+        "value": 269,
+        "listIndex": null,
+        "answerFrom": "value",
+        "choiceLabel": null,
+        "detail": "Depth in meters, rounded to the nearest meter",
+        "type": "numeric",
+        "relatedRows": []
+      },
+      "answerState": null,
+      "parameters": [],
+      "conditionType": null,
+      "distinguishes": null,
+      "graphBounds": null,
+      "studentWork": {
+        "algebraSteps": [],
+        "factsRequired": [
+          "The seal is at depth 0 when it enters the water."
+        ]
+      },
+      "completion": {
+        "answerBridge": "Read the rounded depth on row 5.",
+        "verification": "Internally checked that the three distinct points uniquely determine the quadratic and give depth 268.8 meters at 10 minutes.",
+        "witness": [],
+        "unresolved": []
+      },
+      "repairs": [
+        "Raised fact cost to include the student facts explicitly listed in this method's prerequisite report."
+      ],
+      "id": "three-point-regression",
+      "name": "Three-point regression",
+      "cost": {
+        "rows": 5,
+        "derivationSteps": 0,
+        "newPrimitives": 1,
+        "oneOffFacts": 1,
+        "setupConstructions": 0,
+        "manualIterations": 0
+      },
+      "total": 11,
+      "mathScore": 1,
+      "mathLevel": "medium",
+      "shape": "5 rows \u00b7 regression \u00b7 no algebra",
+      "family": "regression",
+      "approach": "desmos",
+      "badges": [
+        "Recommended"
+      ],
+      "rejected": null
+    },
+    {
+      "techniqueId": "parameter-regression",
+      "rung": 4,
+      "rows": [
+        {
+          "latex": "g(x)=a(x-6)^{2}+302.4",
+          "slider": null
+        },
+        {
+          "latex": "g(12)\\sim 0",
+          "slider": null
+        },
+        {
+          "latex": "\\operatorname{round}(g(10))",
+          "slider": null
+        }
+      ],
+      "answer": "269",
+      "result": {
+        "row": 3,
+        "value": 269,
+        "listIndex": null,
+        "answerFrom": "value",
+        "choiceLabel": null,
+        "detail": "Depth in meters, rounded to the nearest meter",
+        "type": "numeric",
+        "relatedRows": []
+      },
+      "answerState": null,
+      "parameters": [],
+      "conditionType": null,
+      "distinguishes": null,
+      "graphBounds": null,
+      "studentWork": {
+        "algebraSteps": [
+          "Construct vertex form from the given maximum."
+        ],
+        "factsRequired": [
+          "Quadratic vertex form"
+        ]
+      },
+      "completion": {
+        "answerBridge": "Read the rounded depth on row 3.",
+        "verification": "Internally checked that the surface condition uniquely determines the coefficient and gives depth 268.8 meters at 10 minutes.",
+        "witness": [],
+        "unresolved": []
+      },
+      "repairs": [
+        "Raised fact cost to include the student facts explicitly listed in this method's prerequisite report."
+      ],
+      "id": "parameter-regression",
+      "name": "Parameter regression",
+      "cost": {
+        "rows": 3,
+        "derivationSteps": 1,
+        "newPrimitives": 1,
+        "oneOffFacts": 1,
+        "setupConstructions": 0,
+        "manualIterations": 0
+      },
+      "total": 12,
+      "mathScore": 2,
+      "mathLevel": "medium",
+      "shape": "3 rows \u00b7 regression \u00b7 1 algebra step",
+      "family": "regression",
+      "approach": "desmos",
+      "badges": [],
+      "rejected": null
+    },
+    {
+      "techniqueId": "substitution",
+      "rung": 2,
+      "rows": [],
+      "answer": "269",
+      "result": {
+        "row": null,
+        "value": null,
+        "listIndex": null,
+        "answerFrom": "reasoning",
+        "choiceLabel": null,
+        "detail": "Depth rounded to the nearest meter",
+        "type": "written",
+        "relatedRows": []
+      },
+      "answerState": null,
+      "parameters": [],
+      "conditionType": null,
+      "distinguishes": null,
+      "graphBounds": null,
+      "studentWork": {
+        "algebraSteps": [
+          "Write vertex form using the maximum.",
+          "Substitute the surface condition and solve for the coefficient.",
+          "Substitute 10 and round the depth."
+        ],
+        "factsRequired": [
+          "Quadratic vertex form"
+        ]
+      },
+      "completion": {
+        "answerBridge": "The calculated depth is 268.8 meters, which rounds to 269 meters.",
+        "verification": "Internally checked the surface condition and the resulting depth.",
+        "witness": [],
+        "unresolved": []
+      },
+      "repairs": [
+        "Raised fact cost to include the student facts explicitly listed in this method's prerequisite report."
+      ],
+      "id": "substitution",
+      "name": "Substitution",
+      "cost": {
+        "rows": 0,
+        "derivationSteps": 3,
+        "newPrimitives": 0,
+        "oneOffFacts": 1,
+        "setupConstructions": 0,
+        "manualIterations": 0
+      },
+      "total": 13,
+      "mathScore": 4,
+      "mathLevel": "high",
+      "shape": "no calculator \u00b7 substitution \u00b7 3 algebra steps",
+      "family": "traditional",
+      "approach": "math",
+      "badges": [
+        "Fewest steps"
+      ],
+      "rejected": null
+    }
+  ],
+  "analysis": {
+    "row1": {
+      "isGraphable": false,
+      "isError": false,
+      "evaluation": {
+        "type": "ListOfNumber",
+        "value": [
+          0,
+          6,
+          12
+        ]
+      },
+      "evaluationDisplayed": false
+    },
+    "row2": {
+      "isGraphable": false,
+      "isError": false,
+      "evaluation": {
+        "type": "ListOfNumber",
+        "value": [
+          0,
+          302.4,
+          0
+        ]
+      },
+      "evaluationDisplayed": false
+    },
+    "row3": {
+      "isGraphable": true,
+      "isError": false
+    },
+    "row4": {
+      "isGraphable": true,
+      "isError": false
+    },
+    "row5": {
+      "isGraphable": false,
+      "isError": false,
+      "evaluation": {
+        "type": "Number",
+        "value": 168
+      },
+      "evaluationDisplayed": true
+    }
+  }
+}

@@ -134,6 +134,13 @@ test("Google OAuth preserves its existing flow",async()=>{
   assert.equal(fixture.calls[0].args[0].options.redirectTo,"https://solveplot.com/auth/callback?provider=google&next=%2Fhistory");
 });
 
+test("denied Google permission never exchanges a supplied code and preserves the safe return path",async()=>{
+  reset();
+  const response=await callback(request("provider=google&error=access_denied&code=ignored&next=%2Fquestion-bank"));
+  assert.equal(response.headers.get("location"),"https://solveplot.com/login?notice=google-cancelled&next=%2Fquestion-bank");
+  assert.deepEqual(fixture.calls,[]);
+});
+
 test("verification callback routes exchange credentials, sanitize next and handle expired links",async()=>{
   for(const [query,destination] of [["code=fixture&next=%2Fhistory","/history"],["code=fixture&next=https://evil.test","/solve"],["code=fixture&recovery=1","/auth/reset-password"],["code=fixture&provider=google&next=%2Fhistory","/history"]]){
     reset();const response=await callback(request(query));

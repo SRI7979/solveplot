@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { GuestSignInButton } from "@/components/guest-auth-provider";
 import { listProblems } from "@/lib/problem-history";
-import { History, Plus, ArrowLeft, ArrowRight } from "lucide-react";
+import { Plus, ArrowLeft, ArrowRight } from "lucide-react";
+import { HistoryIcon } from "@/components/product-icons";
 import HistoryList from "./history-list";
 import HistoryShell from "./history-shell";
 import styles from "@/components/library-ui.module.css";
@@ -46,7 +47,7 @@ export default async function HistoryPage({
         <header className={styles.heading}>
           <div className={styles.title}>
             <span className={styles.pageIcon}>
-              <History size={24} />
+              <HistoryIcon size={24} />
             </span>
             <div>
               <h1>History</h1>
@@ -59,7 +60,7 @@ export default async function HistoryPage({
         </header>
         {!user ? (
           <div className={styles.empty}>
-            <History size={28} aria-hidden="true" />
+            <HistoryIcon size={28} aria-hidden="true" />
             <h2>No saved questions</h2>
             <p>Sign in to save your solutions</p>
             <GuestSignInButton next="/history" />

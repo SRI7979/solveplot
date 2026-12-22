@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { guidesForLesson } from "@/lib/study-links";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, GraduationCap, Lightbulb, RotateCcw, ScanLine, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, RotateCcw, X } from "lucide-react";
+import { MathIcon, HintIcon, CalculatorIcon } from "@/components/product-icons";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
 import MathText from "@/components/math-text";
 import MathExpression from "@/components/math-expression";
@@ -109,7 +111,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
   return <WorkspaceAppearance className={styles.shell}>
     <header className={styles.topbar}>
       <Link href={backHref} className={styles.exit} aria-label="Back to lessons"><X size={21} /></Link>
-      <div className={styles.course}><span className={styles.courseIcon}><GraduationCap size={22} /></span><div><span>{path.title}</span><strong>{lesson.title}</strong></div></div>
+      <div className={styles.course}><span className={styles.courseIcon}><MathIcon size={22} /></span><div><span>{path.title}</span><strong>{lesson.title}</strong></div></div>
     </header>
     <div className={styles.progressRow}><div className={styles.progress} role="progressbar" aria-label="Lesson slides" aria-valuemin={0} aria-valuemax={journey.slides.length} aria-valuenow={step}><div style={{ width: `${step / journey.slides.length * 100}%` }} /></div><span>{complete ? <Check size={17} /> : `${step + 1} / ${journey.slides.length}`}</span></div>
     <LessonSplit className={styles.layout} calculatorId="lesson-calculator-panel">
@@ -124,7 +126,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
             <ul className={styles.recap}>{journey.summary.map((text) => <li key={text}><Check size={17} /><span><MathText>{text}</MathText></span></li>)}</ul>
             {assistedCount > 0 && <div className={styles.review}><h2 className={styles.smallHeading}>Try these again without the explanation</h2>{journey.slides.map((item, index) => answers[item.id]?.assisted && <button key={item.id} className="outlinedControl" onClick={() => review(index)}>{item.title}<ArrowRight size={15} /></button>)}</div>}
             {lesson.slug !== "circles" && <div className={styles.practice}><h2 className={styles.smallHeading}>Another problem</h2><PracticeActions source={{ kind: "lesson", slug: lesson.slug }} techniqueName={techniqueName(content.example.techniqueId)} /></div>}
-            <div className={styles.related}><h2 className={styles.smallHeading}>Next lessons</h2>{related.slice(0, 2).map((item) => <Link key={item.slug} href={getLessonHref(item)}>{item.title}<ArrowRight size={16} /></Link>)}</div>
+            <div className={styles.related}><h2 className={styles.smallHeading}>Next lessons and guides</h2>{guidesForLesson(lesson.slug).map(guide => <Link key={guide.guide} href={`/guides/${guide.guide}`}>{guide.title}<ArrowRight size={16} /></Link>)}{related.slice(0, 2).map((item) => <Link key={item.slug} href={getLessonHref(item)}>{item.title}<ArrowRight size={16} /></Link>)}</div>
             <details className={styles.sources}><summary>Reference guides<ChevronDown size={15} /></summary>{content.sources.map((source) => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">{source.title}<ArrowRight size={13} /></a>)}</details>
           </> : <>
             <div className={styles.intro}>{slide.body.map((paragraph) => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
@@ -135,28 +137,28 @@ export default function LessonReader({ lesson, content, journey, related, progre
               <input type="radio" name={`check-${slide.id}`} value={choice.id} checked={attempt.input === choice.id} disabled={finishedCheck} onChange={() => choose(choice.id)} aria-describedby={attempt.submitted ? "lesson-feedback" : undefined} />
               <span className={styles.choiceKey}>{attempt.input === choice.id ? <Check size={16} /> : String.fromCharCode(65 + index)}</span><span><MathText>{choice.text}</MathText></span>
             </label>)}</div></fieldset>}
-            {check?.kind === "number" && <form className={styles.numericForm} onSubmit={(event) => { event.preventDefault(); if (attempt.input.trim() && !attempt.submitted) advance(); }}><label htmlFor="lesson-answer">Your answer{check.unit ? ` (${check.unit})` : ""}</label><input id="lesson-answer" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} placeholder="Enter a number or fraction" value={attempt.input} disabled={finishedCheck} onChange={(event) => choose(event.target.value)} aria-invalid={attempt.invalid || (attempt.submitted && !attempt.correct)} aria-describedby={attempt.invalid || attempt.submitted ? "lesson-feedback" : undefined} /></form>}
-            {slide.note && <p className={styles.note}><Lightbulb size={17} /><span><MathText>{slide.note}</MathText></span></p>}
-            {check && attempt.hint && !attempt.assisted && <aside className={styles.tip} role="status"><Lightbulb size={18} /><p><MathText>{check.hint}</MathText></p></aside>}
+            {check?.kind === "number" && <form className={styles.numericForm} onSubmit={(event) => { event.preventDefault(); if (attempt.input.trim() && !attempt.submitted) advance(); }}><label htmlFor="lesson-answer">Your answer{check.unit ? ` (${check.unit})` : ""}</label><input data-textbox id="lesson-answer" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} placeholder="Enter a number or fraction" value={attempt.input} disabled={finishedCheck} onChange={(event) => choose(event.target.value)} aria-invalid={attempt.invalid || (attempt.submitted && !attempt.correct)} aria-describedby={attempt.invalid || attempt.submitted ? "lesson-feedback" : undefined} /></form>}
+            {slide.note && <p className={styles.note}><HintIcon size={17} /><span><MathText>{slide.note}</MathText></span></p>}
+            {check && attempt.hint && !attempt.assisted && <aside className={styles.tip} role="status"><HintIcon size={18} /><p><MathText>{check.hint}</MathText></p></aside>}
             {check && attempt.assisted && <aside className={styles.walkthrough} role="status"><h2>Let’s work through it</h2>{check.kind === "number" ? <ol>{check.solution.map((text) => <li key={text}><MathText>{text}</MathText></li>)}</ol> : <p><MathText>{check.choices.find((choice) => choice.id === check.correctId)!.text}</MathText></p>}<p><MathText>{check.explanation}</MathText></p><small>You can retry this check at the end.</small></aside>}
-            <button type="button" className={`textControl ${styles.mobileOpen}`} disabled={!hydrated} onClick={openCalculator}><ScanLine size={16} />Open calculator<ArrowRight size={14} /></button>
+            <button type="button" className={`textControl ${styles.mobileOpen}`} disabled={!hydrated} onClick={openCalculator}><CalculatorIcon size={16} />Open calculator<ArrowRight size={14} /></button>
           </>}
         </div>
         <footer className={styles.footer} data-feedback={attempt.submitted && !complete ? attempt.correct ? "correct" : "incorrect" : undefined}>
-          {check && (attempt.submitted || attempt.invalid) && !attempt.assisted && <div id="lesson-feedback" className={styles.feedback} role="status"><span>{attempt.correct ? <Check size={20} /> : <Lightbulb size={20} />}</span><div><strong>{attempt.correct ? "That’s right" : attempt.invalid ? "Check the format" : "Not quite yet"}</strong><p><MathText>{attempt.feedback}</MathText></p></div></div>}
+          {check && (attempt.submitted || attempt.invalid) && !attempt.assisted && <div id="lesson-feedback" className={styles.feedback} role="status"><span>{attempt.correct ? <Check size={20} /> : <HintIcon size={20} />}</span><div><strong>{attempt.correct ? "That’s right" : attempt.invalid ? "Check the format" : "Not quite yet"}</strong><p><MathText>{attempt.feedback}</MathText></p></div></div>}
           {check && !finishedCheck && attempt.attempts >= 2 && <button type="button" className={`textControl ${styles.help}`} onClick={() => updateAttempt({ assisted: true, submitted: false })}>Walk me through this<ArrowRight size={14} /></button>}
           <div className={styles.footerActions}>
             <button type="button" className={`outlinedControl ${styles.back}`} onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous slide"><ArrowLeft size={18} /></button>
-            {check && !finishedCheck && <button type="button" className={`textControl ${styles.hintButton}`} disabled={!hydrated} onClick={() => updateAttempt({ hint: !attempt.hint })}><Lightbulb size={16} />{attempt.hint ? "Hide hint" : "Need a hint?"}</button>}
+            {check && !finishedCheck && <button type="button" className={`textControl ${styles.hintButton}`} disabled={!hydrated} onClick={() => updateAttempt({ hint: !attempt.hint })}><HintIcon size={16} />{attempt.hint ? "Hide hint" : "Need a hint?"}</button>}
             {complete ? <Link href={backHref} className="primaryButton">Back to lessons<ArrowRight size={17} /></Link> : <button type="button" className="primaryButton" disabled={!hydrated || Boolean(check && !finishedCheck && (!attempt.input.trim() || attempt.submitted))} onClick={advance}>{check && !finishedCheck ? "Check answer" : step === 0 ? "Let’s begin" : step === journey.slides.length - 1 ? "Finish lesson" : "Continue"}<ArrowRight size={17} /></button>}
           </div>
           {complete && <button type="button" className={`textControl ${styles.restart}`} onClick={restart}><RotateCcw size={14} />Repeat this lesson</button>}
         </footer>
       </section>
       <aside ref={calculator} id="lesson-calculator-panel" className={styles.calculator} data-mobile-open={mobileCalculator} aria-label="Lesson calculator">
-        <button type="button" className={styles.mobileCalculatorToggle} disabled={!hydrated} onClick={() => setMobileCalculator((open) => !open)} aria-expanded={mobileCalculator} aria-controls="lesson-calculator"><ScanLine size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
+        <button type="button" className={styles.mobileCalculatorToggle} disabled={!hydrated} onClick={() => setMobileCalculator((open) => !open)} aria-expanded={mobileCalculator} aria-controls="lesson-calculator"><CalculatorIcon size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
         <div id="lesson-calculator" className={styles.calculatorContent}>
-          <div className={styles.calculatorBody}><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} /></CalculatorVerificationProvider></div>
+          <div className={styles.calculatorBody}><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} lightFooter /></CalculatorVerificationProvider></div>
           {setup.expressions.length === 0 && <div className={styles.calculatorNotes}>
             <button type="button" className={`textControl ${styles.clearCalculator}`} onClick={() => setRevision((value) => value + 1)}><RotateCcw size={14} />Clear calculator</button>
           </div>}

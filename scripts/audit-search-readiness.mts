@@ -15,7 +15,7 @@ const output = args.find(value => value.startsWith("--output="))?.slice(9) ?? ".
 const verify = args.includes("--verify");
 const production = args.includes("--production");
 const publicPaths = ["/", "/solve", "/faq", "/privacy", "/terms", "/updates", ...PRODUCT_UPDATES.map(update => `/updates/${update.id}`), "/guides", ...EDUCATIONAL_GUIDES.map(guideHref)];
-const privatePaths = ["/solve/audit-nonexistent", "/learn", "/learn/regression", "/learn/checkpoint/desmos-beginner", "/history", "/history/audit-nonexistent", "/tricks", "/settings", "/profile", "/login", "/auth/reset-password"];
+const privatePaths = ["/question-bank", "/question-bank?skill=linear-systems", "/question-bank/analytics", "/solve/audit-nonexistent", "/learn", "/learn/regression", "/learn/checkpoint/desmos-beginner", "/history", "/history/audit-nonexistent", "/tricks", "/settings", "/profile", "/login", "/auth/reset-password"];
 const entities = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 function attr(tag: string, name: string) { return entities(new RegExp(`\\b${name}=["']([^"']*)["']`, "i").exec(tag)?.[1] ?? ""); }
 const strip = (s: string) => entities(s.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();

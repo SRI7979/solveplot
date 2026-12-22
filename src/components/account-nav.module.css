@@ -309,44 +309,41 @@
   border-color: transparent;
   box-shadow: none;
 }
-:global(html[data-theme="light"])
-  :global(.solveplot-shell[data-palette="candy"][data-color-mode="light"])
-  .root {
-  --candy-nav-hover-fill: #eaf8ee;
-  --candy-nav-hover-ink: #285d40;
-  --candy-nav-hover-border: #bfe3cc;
-  --candy-nav-hover-halo: #d6f1df45;
-  --candy-nav-hover-light: #58a97815;
-  --candy-nav-hover-inset: #ffffff;
+/* Quiet blue hover remains distinct from the selected page in every palette. */
+.root {
+  --nav-hover-fill: #72bfee0d;
+  --nav-hover-border: #72bfee24;
+  --nav-hover-glow: #72bfee10;
 }
-:global(html[data-theme="dark"])
-  :global(.solveplot-shell[data-palette="candy"][data-color-mode="dark"])
-  .root {
-  --candy-nav-hover-fill: #20382c;
-  --candy-nav-hover-ink: #b9ebc9;
-  --candy-nav-hover-border: #4b8761;
-  --candy-nav-hover-halo: #48aa691e;
-  --candy-nav-hover-light: #53c77d1b;
-  --candy-nav-hover-inset: #ffffff14;
+:global(html[data-theme="dark"]) .root {
+  --nav-hover-fill: #9ad9ff0b;
+  --nav-hover-border: #9ad9ff20;
+  --nav-hover-glow: #9ad9ff0d;
 }
-:global(.solveplot-shell[data-palette="candy"])
+:global(.solveplot-shell[data-palette])
   .links a:is(:hover, :focus-visible):not([aria-current="page"]):not(:has([data-pending])) {
-  color: var(--candy-nav-hover-ink, var(--foreground));
-  border-color: var(--candy-nav-hover-border, transparent);
-  background: var(--candy-nav-hover-fill, var(--hover));
-  box-shadow:
-    0 0 0 1px var(--candy-nav-hover-halo, transparent),
-    0 2px 8px var(--candy-nav-hover-light, transparent),
-    inset 0 1px 0 var(--candy-nav-hover-inset, transparent);
+  color: var(--foreground);
+  border-color: var(--nav-hover-border);
+  background: var(--nav-hover-fill);
+  box-shadow: 0 0 8px var(--nav-hover-glow);
 }
-:global(.solveplot-shell[data-palette="candy"])
+:global(.solveplot-shell[data-palette])
   .profile:is(:hover, :focus-visible):not([aria-current="page"]) {
-  color: var(--candy-nav-hover-ink, var(--foreground));
-  background: var(--candy-nav-hover-fill, var(--hover));
-  box-shadow:
-    0 0 0 1px var(--candy-nav-hover-border, transparent),
-    0 0 0 2px var(--candy-nav-hover-halo, transparent),
-    0 2px 8px var(--candy-nav-hover-light, transparent);
+  color: var(--foreground);
+  background: var(--nav-hover-fill);
+  box-shadow: 0 0 8px var(--nav-hover-glow);
+}
+/* The frame stays still; only its inner chevron indicates the direction. */
+:global(.solveplot-shell[data-palette]) .collapse {
+  --press-travel: 0px !important;
+  --sidebar-arrow-travel: -2px;
+}
+:global(.solveplot-shell[data-palette]) .collapse[data-direction="expand"] {
+  --sidebar-arrow-travel: 2px;
+}
+:global(.solveplot-shell[data-palette]) .collapse > svg {
+  transform: none;
+  translate: none;
 }
 .links a {
   position: relative;
@@ -358,12 +355,13 @@
   .mobileNavigation[open] {
     animation: navigation-enter 180ms ease-out;
   }
-  .collapse > svg {
-    transition: transform 180ms ease;
+  .collapse:is(:hover, :focus-visible) .collapseArrow {
+    animation: sidebar-arrow-nudge 360ms ease-out;
   }
-  .collapse:hover > svg {
-    transform: translateX(-2px);
-  }
+}
+@keyframes sidebar-arrow-nudge {
+  45% { transform: translateX(var(--sidebar-arrow-travel)); }
+  100% { transform: translateX(0); }
 }
 @keyframes navigation-enter {
   from {

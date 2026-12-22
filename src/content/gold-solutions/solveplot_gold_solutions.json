@@ -317,5 +317,41 @@
     "why_preferred": "Two typed lines replace elimination: Desmos fits both equations at once, and the second line computes x + y + z from the fitted values. Three unknowns cannot be graphed in the 2D calculator, and with two equations the separate values are not unique, but every solution gives the same sum, so the fit answers the question. Scaling and subtracting the equations by hand (3x + 3y + 3z = 24), or typing (61-37)/3 into Desmos, is the math way.",
     "needs_review": false,
     "techniqueId": "bracket-regression"
+  },
+  {
+    "id": "017",
+    "question": "The table gives the coordinates of two points on a line in the xy-plane: (k, 13) and (k + 7, −15). The y-intercept of the line is (k − 5, b), where k and b are constants. What is the value of b?",
+    "answer_choices": {},
+    "correct_answer": "33",
+    "strategy_name": "Positions from one unknown offset: re-anchor at 0, fit the line, read a vertical line",
+    "trigger_pattern": "Points on a line are printed relative to the same unknown (k and k + 7) and the question asks for the height of another position printed the same way (k − 5). Only the distances between the positions matter, so do not solve for k: place the first point at x=0, keep the printed distances, fit the line, and read the requested position by its distance on a vertical line.",
+    "desmos_steps": [
+      "x_{1}=[0,7]",
+      "y_{1}=[13,-15]",
+      "y_{1}~mx_{1}+h",
+      "x=-5",
+      "The first point sits at x=0 and the second is 7 units to its right, so the x-list holds 0 and 7. Moving both points sideways by the same amount does not change the line's steepness or the height we want. The regression finds the slope m and the height h for us (h, not b, so the fitted letter is not confused with the b in the question). The requested position is 5 units to the left of the first point, so draw x=-5 and click where it meets the fitted line: (-5, 33). The second number is the height, so b=33."
+    ],
+    "why_preferred": "The student does not solve for k, compute a slope, or write the line formula over symbolic coordinates. The one idea is that only the distances between the positions matter; Desmos fits the line and a click reads the height. The packed bracket regression [mk+b,m(k+7)+b,k-5]~[13,-15,0] is correct and stays an alternative, but it makes the student write the line formula over unknown coordinates and read 'y-intercept' as x=0, so it is not the default here. Solving k=5 first and typing x_{1}=[5,12] hides that derivation.",
+    "needs_review": false,
+    "techniqueId": "linear-regression"
+  },
+  {
+    "id": "018",
+    "question": "(1/2)x+(1/3)y=1/6\nax+y=c\nThe system has infinitely many solutions. Find a.",
+    "answer_choices": {},
+    "correct_answer": "3/2",
+    "strategy_name": "Graph intercepts into a table; fit the copied equation",
+    "techniqueId": "parameter-regression",
+    "trigger_pattern": "Coincident straight lines: two distinct graph-provided points can be copied as paired data into the unchanged second equation. Compare this with constructing individual substitutions; two points do not establish a nonlinear identity.",
+    "desmos_steps": [
+      "(1/2)x+(1/3)y=1/6",
+      "x_{1}=[0,1/3]",
+      "y_{1}=[1/2,0]",
+      "ax_{1}+y_{1}~c",
+      "Click the first line’s two axis intercepts. The paired x/y columns encode one native Desmos table containing (0,1/2) and (1/3,0); SolvePlot verifies these exact fractions from the given equation. Copy ax+y=c with the table columns and replace = with ~, which tells Desmos to fit a and c to both points. Read a=1.5 below the fit; its checked exact value is 3/2."
+    ],
+    "why_preferred": "Human-approved: the student copies the given equation, clicks two intercepts, copies their coordinates into a table, and fits the original second equation. No coefficient ratios, rearrangement, manual slope calculation, or repeated coordinate substitution. The valid bracket [a(0)+1/2,a(1/3)+0]~[c,c] remains an alternative, but requires constructing substituted expressions. This preference is specific to the actual student work, not a universal table preference.",
+    "needs_review": false
   }
 ]

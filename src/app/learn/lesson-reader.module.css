@@ -43,7 +43,7 @@
 .entry > button:hover { color:var(--learn-accent); background:var(--learn-accent-soft); }.entry small { flex-basis:100%; color:var(--muted); font-size:12px; }
 .calculator { position:relative; height:clamp(380px,46vh,500px); overflow:hidden; margin-top:24px; border:1px solid var(--control-border); border-radius:17px; background:var(--paper); box-shadow:0 7px 22px color-mix(in srgb,var(--foreground) 4%,transparent); }
 .calculator > [data-testid="desmos-calculator"] { border:0; border-radius:0; padding:0; }
-.calculator > [data-testid="desmos-calculator"] > :has(> h2) { min-height:66px; height:66px; padding:12px 17px; flex-wrap:nowrap; }
+.calculator > [data-testid="desmos-calculator"] > :has(> h2) { min-height:66px; height:auto; padding:12px 17px; flex-wrap:wrap; }
 .calculator h2 { margin:0; font-size:14px; font-weight:600; letter-spacing:-.02em; }
 .calculator > [data-testid="desmos-calculator"] > :has(> [aria-label="Interactive Desmos graphing calculator"]) { min-height:0; border-inline:0; }
 .calculator > [data-testid="desmos-calculator"] > :has(> [data-testid="desmos-status"]) { min-height:43px; padding:7px 16px; font-size:12px; font-weight:500; line-height:1.5; color:var(--muted); }
@@ -51,6 +51,9 @@
 .shell .exercise .calculator :global(button.choiceControl) { --press-depth:0px; --press-padding:8px; --press-base:transparent; --press-face:var(--paper); --press-outline:var(--control-border); --press-ring:none; border-radius:999px; padding-inline:15px; min-height:38px; }
 .shell .exercise .calculator :global(button.choiceControl)[aria-pressed="true"] { --press-face:var(--learn-accent-soft); --press-outline:var(--learn-accent-border); --press-ring:0 0 12px var(--learn-glow); color:var(--learn-accent); background:transparent; border-color:transparent; box-shadow:none; }
 .calculator > [data-testid="desmos-calculator"]:has([aria-label="Exit full screen"]) { border-radius:0; }
+.prerequisite { display:flex; align-items:flex-start; gap:9px; margin:0 0 20px; color:var(--muted); font-size:13px; line-height:1.65; }
+.prerequisite > svg { flex-shrink:0; margin-top:3px; color:var(--learn-accent); }
+.prerequisite strong { display:block; margin-bottom:3px; color:var(--foreground); font-size:12px; }
 .note { display:flex; align-items:flex-start; gap:9px; margin:15px 2px 0; color:var(--muted); font-size:12px; line-height:1.7; }
 .note > svg { flex-shrink:0; margin-top:2px; color:var(--learn-accent); }
 .answers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:0; margin:28px 0 0; border:0; min-width:0; }

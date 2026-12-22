@@ -146,10 +146,10 @@ test("a math-way default asks once for a Desmos way, naming the library strategi
   assert.equal(requests.candidates.length, 2);
   assert.match(JSON.stringify(requests.candidates[1].input), /You listed no Desmos way/);
   assert.match(JSON.stringify(requests.candidates[1].input), /78 teach parameter-regression/);
-  assert.equal(result.solution.handMath, null);
+  assert.match(result.solution.handMath ?? "", /Concepts:/);
 });
 
-test("a Desmos way with a hand step names it; a pure-Desmos method shows no math line", () => {
+test("a Desmos way with a hand step names it; a calculator-only method still discloses concepts", () => {
   const selection = select(quadraticResponse([goldWay(), formula()]));
   const gold = selection.methods[0];
   const entry: CacheEntry = {
@@ -157,10 +157,10 @@ test("a Desmos way with a hand step names it; a pure-Desmos method shows no math
     methods: selection.methods, winnerId: selection.winnerId, modelPreference: null, retryOf: null, createdAt: new Date(0).toISOString(),
   };
   assert.equal(needsHandMath(gold), false);
-  assert.equal(presentMethod(entry, gold, explanation(3)).handMath, null);
+  assert.match(presentMethod(entry, gold, explanation(3)).handMath ?? "", /Concepts:/);
 
   const handWorked = { ...gold, cost: { ...gold.cost, derivationSteps: 1 } };
-  const without = explanation(3);
+  const without = explanation(3, { handMath: null });
   assert.throws(() => validateExplanationQuality(handWorked, without), (error: unknown) => error instanceof ExplanationError && /handMath must name each one/.test(error.message));
   const named = explanation(3, { handMath: "Choose the plus form for the larger root and the minus form for the smaller root." });
   validateExplanationQuality(handWorked, named);
@@ -171,7 +171,7 @@ test("a Desmos way with a hand step names it; a pure-Desmos method shows no math
   assert.equal(needsHandMath(pure), false);
   const pureEntry = { ...entry, question: "What is the positive solution to x² = 9?", choices: null, methods: [pure], winnerId: pure.id };
   assert.equal(presentMethod(pureEntry, pure, explanation(1, { handMath: "None." })).handMath, null, "Desmos does all of it");
-  assert.equal(presentMethod(pureEntry, pure, explanation(1)).handMath, null);
+  assert.match(presentMethod(pureEntry, pure, explanation(1)).handMath ?? "", /Concepts:/);
   assert.equal(presentMethod(pureEntry, pure, explanation(1, { handMath: "Type 9 from the equation." })).handMath, "Type 9 from the equation.", "a decision the student makes is still named");
 });
 
