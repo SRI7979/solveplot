@@ -5,9 +5,19 @@
   width: var(--study-width);
   margin: var(--study-inset) auto 0;
   border-radius: var(--radius-2xl);
+  --sky-base: var(--sky-day);
   color-scheme: inherit;
   color: var(--foreground);
   background: linear-gradient(110deg, var(--sky-base, var(--surface)), var(--surface) 90%);
+}
+/* Resolve the palette from the app theme, independent of the cloud layer's color scheme. */
+:global(html[data-theme="dark"]) .banner {
+  --sky-base: var(--sky-night);
+}
+@media (prefers-color-scheme: dark) {
+  :global(html:not([data-theme])) .banner {
+    --sky-base: var(--sky-night);
+  }
 }
 .banner::after {
   content: "";
@@ -30,14 +40,14 @@
   z-index: -1;
   mask-image: linear-gradient(105deg, transparent 3%, #0000000a 28%, #0003 46%, #000d 78%, #000 96%);
 }
-.banner[data-tone="azure"] { --sky-base: light-dark(#daf4fa, #16485f); --sky-hue: -32deg; }
-.banner[data-tone="violet"] { --sky-base: light-dark(#e3ebff, #323e73); --sky-hue: 15deg; }
-.banner[data-tone="mint"] { --sky-base: light-dark(#d7f5ef, #144b50); --sky-hue: -93deg; }
-.banner[data-tone="lagoon"] { --sky-base: light-dark(#d9ebff, #18446a); --sky-hue: -60deg; }
-.banner[data-tone="rose"] { --sky-base: light-dark(#fbe4da, #66374b); --sky-hue: 83deg; }
-.banner[data-tone="gold"] { --sky-base: light-dark(#ffead9, #694126); --sky-hue: 163deg; --sky-light: 1.65; }
-.banner[data-tone="coral"] { --sky-base: light-dark(#ffe2eb, #673651); --sky-hue: 125deg; --sky-light: 1.4; }
-.banner[data-tone="iris"] { --sky-base: light-dark(#e0f1ff, #264b6c); --sky-hue: 43deg; }
+.banner[data-tone="azure"] { --sky-day: #daf4fa; --sky-night: #16485f; --sky-hue: -32deg; }
+.banner[data-tone="violet"] { --sky-day: #e3ebff; --sky-night: #323e73; --sky-hue: 15deg; }
+.banner[data-tone="mint"] { --sky-day: #d7f5ef; --sky-night: #144b50; --sky-hue: -93deg; }
+.banner[data-tone="lagoon"] { --sky-day: #d9ebff; --sky-night: #18446a; --sky-hue: -60deg; }
+.banner[data-tone="rose"] { --sky-day: #fbe4da; --sky-night: #66374b; --sky-hue: 83deg; }
+.banner[data-tone="gold"] { --sky-day: #ffead9; --sky-night: #694126; --sky-hue: 163deg; --sky-light: 1.65; }
+.banner[data-tone="coral"] { --sky-day: #ffe2eb; --sky-night: #673651; --sky-hue: 125deg; --sky-light: 1.4; }
+.banner[data-tone="iris"] { --sky-day: #e0f1ff; --sky-night: #264b6c; --sky-hue: 43deg; }
 .intro {
   display: flex;
   align-items: center;
@@ -54,7 +64,7 @@
 .banner .copy p {
   max-width: 39em;
   margin: 9px 0 0;
-  color: color-mix(in srgb, var(--foreground) 79%, var(--paper));
+  color: color-mix(in srgb, var(--foreground) 90%, var(--paper));
   font-size: 15px;
   line-height: 1.55;
   text-wrap: balance;

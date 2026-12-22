@@ -9,10 +9,23 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "navigator" | "bank" | "practice-tests";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "headers" | "navigator" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "section-header-contrast-2026-12-22",
+    date: "2026-12-22",
+    category: "Workspace",
+    title: "Clearer section headers in dark mode",
+    summary: "Section titles and descriptions now sit on deeper colors when you use dark mode.",
+    changes: [
+      "Practice tests pairs plum with coral, and Vocabulary pairs deep blue with violet. Each section keeps its own cloud colors.",
+      "Descriptions have stronger contrast in both light and dark mode.",
+    ],
+    visual: "headers",
+    link: { href: "/vocab", label: "Open Vocabulary" },
+  },
   {
     id: "practice-navigation-2026-12-22",
     date: "2026-12-22",

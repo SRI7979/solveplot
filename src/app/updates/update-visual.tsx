@@ -3,6 +3,7 @@ import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import styles from "./updates.module.css";
 
 const screenshots = {
+  headers: { file: "headers-20261222", width: 1156, height: 213, alt: "Vocabulary header with light text over deep blue and violet clouds", caption: "The Vocabulary header in dark mode." },
   navigator: { file: "navigator-20261222", width: 460, height: 349, alt: "Question navigator with a color key and numbered tiles", caption: "Use the color key to spot questions to revisit. This example shows sample progress." },
   "practice-tests": {
     file: "practice-tests-20261209", width: 1152, height: 540,
