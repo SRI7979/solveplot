@@ -6,10 +6,12 @@ import {
   isApproximationQuestion,
   isWholeNumberQuestion,
   normalizeChoices,
+  parseNumber,
   ProseLatexError,
   sanitizeProse,
   validateAnswerState,
 } from "./answer-consistency";
+import { isVerifiedInvariantRows, verifiedConstraintInvariant } from "./constraint-invariant";
 import {
   findDerivedConstants,
   findDerivedDefinitions,
@@ -415,6 +417,10 @@ function reject(rule: string, reason: string, stage = "strategy_policy"): Reject
 function validateCandidate(candidate: Candidate, context: CandidateContext): Validated | Rejection {
   const { question, choices } = context;
   const repairs: string[] = [];
+  const invariant = verifiedConstraintInvariant(question);
+  if (invariant && parseNumber(candidate.answer) !== invariant.value) {
+    return reject("answer-consistency", `The expression is exactly ${invariant.answer} for every pair satisfying the stated equation; this candidate says ${candidate.answer}.`, "answer_consistency");
+  }
   // For a stated infinitely-many condition, b/d-style ratio questions ask
   // for the common scale factor itself. A direct computation need not prove
   // that a separate parameter makes two graphed lines coincide.
@@ -489,6 +495,18 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       "A short list stores given numbers only to read them back by fixed index. Enter the arithmetic directly.",
     );
   }
+  // Desmos will happily choose one of infinitely many x₁,y₁ pairs. Without
+  // an exact invariant proof, reading a target expression at that pair can
+  // give a plausible but arbitrary answer. Its syntax can be clean while the
+  // mathematical method is unsound, so this needs a semantic guard.
+  if (rows.length === 2 && candidate.result.row === 2 &&
+      /^\s*(?:if|given(?: that)?)\s+[^,?]+,\s*what is (?:the )?value of\b/i.test(question) &&
+      /x_\{1\}/.test(rows[0].latex) && /y_\{1\}/.test(rows[0].latex) &&
+      /\\sim|~/.test(rows[0].latex) &&
+      /x_\{1\}/.test(rows[1].latex) && /y_\{1\}/.test(rows[1].latex) &&
+      !isVerifiedInvariantRows(question, rows)) {
+    return reject("unproven-invariance", "One fitted coordinate pair cannot prove the target has the same value for every pair satisfying the given equation.");
+  }
   if (hasUnprovenSingleSample(question, rows, candidate.result.row)) {
     return reject(
       "unproven-invariance",
@@ -536,7 +554,7 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     );
   }
   const determinacy = findRegressionDeterminacyViolations(rows);
-  if (determinacy.length) {
+  if (determinacy.length && !isVerifiedInvariantRows(question, rows)) {
     return reject(
       "underdetermined-regression",
       determinacy
@@ -748,10 +766,35 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
     wholeNumber: isWholeNumberQuestion(question),
   };
 
+  // The model may omit this two-row route or call it underdetermined. Construct
+  // it only after an exact server-side polynomial identity proves that every
+  // satisfying pair gives the same requested value. Never trust a single
+  // arbitrary regression sample as proof of invariance.
+  const invariant = verifiedConstraintInvariant(question);
+  const invariantCandidate: Candidate | null = invariant ? {
+    techniqueId: "parameter-regression",
+    rung: 4,
+    rows: [invariant.constraintRow, invariant.valueRow].map((latex) => ({ latex, slider: null, copiesRow: null })),
+    answer: invariant.answer,
+    result: { type: "numeric", row: 2, relatedRows: [], value: invariant.value, listIndex: null, answerFrom: "value", choiceLabel: null, detail: "the value on line 2" },
+    answerState: null,
+    parameters: [],
+    conditionType: null,
+    distinguishes: null,
+    graphBounds: null,
+    cost: { derivationSteps: 0, newPrimitives: 0, oneOffFacts: 0, setupConstructions: 0, manualIterations: 0 },
+  } : null;
+  if (invariantCandidate && invariant?.identity) {
+    structure = `The expression stays fixed on the given line because ${invariant.identity}. Desmos can fit any point on that line.`;
+  }
+  const candidates = invariantCandidate
+    ? [...response.candidates.filter((candidate) => candidate.techniqueId !== "parameter-regression"), invariantCandidate]
+    : response.candidates;
+
   // Validate every candidate, then keep the best one per technique: two
   // candidates under one name (the model's, or one relabeled to it) list it
   // once, at its cheapest, rather than whichever came first.
-  const outcomes = response.candidates.map((original, index) => {
+  const outcomes = candidates.map((original, index) => {
     const { candidate, repair } = relabel(original, context.representation);
     const outcome = validateCandidate(candidate, context);
     return "rule" in outcome

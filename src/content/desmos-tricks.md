@@ -465,6 +465,16 @@ y_{1}~a(x_{1}-3)^2+5
 
 Desmos solves for a.
 
+**Fixed expression on a line.** If a problem gives one linear equation in
+two variables and asks for the value of a larger expression, first verify that
+the expression is constant for *every* pair on that line. For example,
+8x²+18x+8xy+9y+2y² = 2(2x+y)²+9(2x+y). When 2x+y=20, its value must be 980
+regardless of the particular x,y pair. Enter `2x_{1}+y_{1}\sim20` and then
+`8x_{1}^{2}+18x_{1}+8x_{1}y_{1}+9y_{1}+2y_{1}^{2}`. Desmos finds one pair and
+evaluates the original expression, avoiding substitution and expansion by
+hand. One fitted pair is not a proof by itself; use this only after verifying
+the expression really depends solely on the stated linear combination.
+
 Avoid manual substitution and rearrangement when regression can determine the
 parameter from the given data, even if the regression uses more entries.
 

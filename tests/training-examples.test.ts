@@ -28,10 +28,11 @@ const example: TrainingExample = {
 test("loads batch 001 as reviewed method-selection examples", async () => {
   const loaded = await loadTrainingExamples();
 
-  assert.equal(loaded.exampleCount, 14);
+  assert.equal(loaded.exampleCount, 15);
   assert.equal(loaded.skippedReviewCount, 0);
   assert.deepEqual(loaded.files, ["desmo_training_batch_001.json"]);
   assert.match(loaded.prompt, /Parameter regression using multiple x-values/);
+  assert.match(loaded.prompt, /Verify an invariant, then fit any valid pair/);
   assert.match(loaded.prompt, /Derivative regression to force equal slopes/);
   assert.match(
     loaded.prompt,

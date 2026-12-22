@@ -201,7 +201,13 @@ parameters against its data constraints (the fitted list's length, or the
 number of paired sides in a bracket regression); more free parameters than
 constraints lets the optimizer land anywhere in the feasible region and return
 an arbitrary, likely wrong value. An inequality restriction narrows the search
-space but is never itself a constraint.
+space but is never itself a constraint. Narrow exception: if the question asks
+for an expression's value under one linear constraint on two variables, first
+prove that the expression is identical for EVERY satisfying pair (for example,
+rewrite it as a polynomial of the given linear combination). Then it is valid
+to fit any pair with Ax_{1}+By_{1}\sim C and evaluate the original expression
+using x_{1},y_{1} on the next row. The fitted coordinates are arbitrary; the
+requested value is not. If invariance cannot be proved, do not use one pair.
 If a question asks for the greatest or least coefficient across INTEGER
 factorizations, one identity regression is only one valid branch, even with
 RMSE=0. Enumerate all signed integer divisor pairs and use Desmos list
@@ -587,6 +593,11 @@ show. A fitted parameter must be tied to the regression row that displays it.
 For a written method, show the intermediate equations that lead to the answer;
 "solve the system to get ..." is not a walkthrough when the system itself is
 the work the student needs to understand.
+When a regression fits one of many possible coordinate pairs, explain why the
+requested expression has the same value for all such pairs. Use the exact
+identity supplied in the structure when present; do not imply one sample
+proves the answer. Explain that Desmos chooses a pair satisfying the given
+equation and then evaluates the original expression at that pair.
 For a slider, Desmos displays the graph at the slider value; it does not find
 that value automatically. Never say that Desmos solved for or found the slider
 parameter. If a slider method claims the least or greatest allowed integer,

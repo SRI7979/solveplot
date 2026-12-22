@@ -278,5 +278,22 @@
     "why_preferred": "The condition is visual and the parameter range is small, so the student never reasons about the vertex (3, k) algebraically. The slider starts at 0, not at the answer, and the read instruction names the condition to watch for.",
     "needs_review": false,
     "techniqueId": "slider-condition"
+  },
+  {
+    "id": "015",
+    "question": "If 2x+y=20, what is the value of 8x^2+18x+8xy+9y+2y^2?",
+    "answer_choices": {},
+    "correct_answer": "980",
+    "strategy_name": "Verify an invariant, then fit any valid pair",
+    "trigger_pattern": "One linear equation links two unknowns and the question asks for a fixed value of a quadratic expression. First verify exactly that substituting the line cancels all free-variable terms, or recognize an identity in the given combination; only then let Desmos fit any satisfying pair and evaluate the original expression.",
+    "desmos_steps": [
+      "Verify 8x^2+18x+8xy+9y+2y^2=2(2x+y)^2+9(2x+y), so every pair with 2x+y=20 gives the same value.",
+      "2x_{1}+y_{1}\\sim20",
+      "8x_{1}^{2}+8x_{1}y_{1}+2y_{1}^{2}+18x_{1}+9y_{1}",
+      "Read 980 on the second calculator row. The fitted x_{1},y_{1} are just one valid pair; their individual values are not the answer."
+    ],
+    "why_preferred": "Two executable rows avoid hand substitution and expansion. An exact identity proves that Desmos's arbitrary fitted pair cannot change the result; merely testing one convenient pair would be insufficient.",
+    "needs_review": false,
+    "techniqueId": "parameter-regression"
   }
 ]
