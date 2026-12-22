@@ -3,6 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import { SHOW_CALCULATOR_EVENT } from "@/lib/workspace-events";
+import { tableText } from "@/lib/desmos-data-table";
+import CalculatorDataTable from "./calculator-data-table";
+import MathRequirements from "./math-requirements";
 import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
 import PracticeActions from "@/components/practice-actions";
@@ -44,6 +47,7 @@ export default function SolutionExplanation({
   onRetryExplanation,
   tutorSource,
   tutorController,
+  inlineTutor = true,
   saveControl,
   practiceControl,
   onShowCalculator,
@@ -63,6 +67,8 @@ export default function SolutionExplanation({
   tutorSource?: TutorSource;
   /** Optional local controller for an interactive example of this same UI. */
   tutorController?: Tutor;
+  /** A workspace may render its tutor in a separate, shared help panel. */
+  inlineTutor?: boolean;
   /** Optional local save interaction; omitted callers use their real source. */
   saveControl?: React.ReactNode;
   /** Public samples can offer sign-in without inventing a server-owned source. */
@@ -167,6 +173,9 @@ export default function SolutionExplanation({
   const readAnswer =
     check.status === "contradicted" ? check.readAnswer : solution.readAnswer;
   const formattedAnswer = splitAnswerLabel(answer);
+  // A sentence answer (an interpretation choice) reads as text, not a headline value.
+  const proseAnswer = formattedAnswer.text.replace(/\$[^$]*\$/g, "").split(/\s+/)
+    .filter(word => /[a-z]{2,}/i.test(word)).length >= 5;
 
   return (
     <div className={styles.solution} ref={card}>
@@ -177,7 +186,7 @@ export default function SolutionExplanation({
           </span>}
           <span className={styles.eyebrow}>Answer</span>
         </div>
-        <div className={styles.answerValue}>
+        <div className={styles.answerValue} data-prose={proseAnswer || undefined}>
           {/^-?\d+(?:\.\d+)?$/.test(formattedAnswer.text.trim()) ? (
             formattedAnswer.text
           ) : (
@@ -230,7 +239,7 @@ export default function SolutionExplanation({
           <MathText>{check.message}</MathText>
         </p>
       )}
-      {tutor.openAt === "top" && <TutorPanel tutor={tutor} />}
+      {inlineTutor && tutor.openAt === "top" && <TutorPanel tutor={tutor} />}
       {/* The idea is this technique's own, from its explanation: never the
           problem-level structure line, which reads the same for every technique. */}
       {pending ? (
@@ -300,14 +309,7 @@ export default function SolutionExplanation({
               </p>
             </details>
           )}
-          {solution.handMath && (
-            <div className={styles.handMath} data-testid="hand-math">
-              <h4>Math you do by hand</h4>
-              <p>
-                <MathText>{solution.handMath}</MathText>
-              </p>
-            </div>
-          )}
+          {solution.handMath && <MathRequirements text={solution.handMath} />}
         </section>
       ) : renderedSaveControl ? (
         <div className={`${styles.ideaHeading} ${styles.saveRow}`}>
@@ -370,21 +372,22 @@ export default function SolutionExplanation({
                 <div className={styles.lineHeading} data-tutor-ignore>
                   <button
                     type="button"
-                    className={`${styles.stepSelect} menuChoice`}
+                    className={styles.stepSelect}
+                    data-calculator-row-label
                     aria-pressed={tracedRow === index + 1}
                     aria-label={`Select step ${index + 1}: Enter line ${index + 1}`}
                     onClick={() =>
-                      select({
+                      select(tracedRow === index + 1 ? null : {
                         key: expressionsKey(solution.expressions),
                         row: index + 1,
                       })
                     }
                   >
-                    <span className={`${styles.stepNumber} stepIndicator`}>
+                    <span className={styles.stepNumber}>
                       {index + 1}
                     </span>
                     <span>
-                      <small>Type</small>
+                      <small>{expression.table ? "Table" : "Type"}</small>
                       <strong>Enter line {index + 1}</strong>
                     </span>
                   </button>
@@ -408,7 +411,7 @@ export default function SolutionExplanation({
                     <button
                       type="button"
                       className={`${styles.copyButton} copyButton`}
-                      onClick={() => copyLine(expression.latex, index)}
+                      onClick={() => copyLine(expression.table ? tableText(expression.table) : expression.latex, index)}
                       aria-label={`Copy line ${index + 1}`}
                       data-motion="copy"
                       data-copied={copyStatus?.row === index && copyStatus.ok || undefined}
@@ -447,15 +450,23 @@ export default function SolutionExplanation({
                 <div
                   className={styles.equation}
                   tabIndex={0}
-                  onFocus={() =>
-                    select({
+                  role="button"
+                  aria-pressed={tracedRow === index + 1}
+                  onClick={() =>
+                    select(tracedRow === index + 1 ? null : {
                       key: expressionsKey(solution.expressions),
                       row: index + 1,
                     })
                   }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      select(tracedRow === index + 1 ? null : { key: expressionsKey(solution.expressions), row: index + 1 });
+                    }
+                  }}
                   aria-label={`Desmos line ${index + 1}`}
                 >
-                  <MathExpression latex={expression.latex} />
+                  {expression.table ? <CalculatorDataTable table={expression.table} label={`Data for line ${index + 1}`} /> : <MathExpression latex={expression.latex} />}
                 </div>
                 {expression.purpose ? (
                   <p>
@@ -464,6 +475,7 @@ export default function SolutionExplanation({
                 ) : pending ? (
                   <span className={styles.purposeShimmer} aria-hidden="true" />
                 ) : null}
+                {inlineTutor && tutor.openAt === index + 1 && <TutorPanel tutor={tutor} />}
               </li>
             ))}
           </ol>
@@ -555,7 +567,7 @@ export default function SolutionExplanation({
           <span>Return to this method later</span>
         </div>
       )}
-      {gate.status !== "error" && (practiceControl ?? (tutorSource && !pending && !failed && (
+      {gate.status !== "error" && (practiceControl ?? (tutorSource && tutorSource.kind !== "bank" && !pending && !failed && (
         <PracticeActions
           key={tutorSource.kind === "solve" ? `${tutorSource.cacheKey}:${tutorSource.methodId}` : tutorSource.problemId}
           source={tutorSource}

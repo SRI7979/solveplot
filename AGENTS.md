@@ -20,3 +20,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Every production deployment with user-visible changes must include a dated entry in `src/content/product-updates.ts`, shown on the public updates page. Describe the actual shipped behavior in plain language; do not expose private questions, account data, credentials, or internal experiment traces.
 - Add or update the entry before deployment, run `npm run release:check`, and verify the public entry after deployment. Keep entries newest first and preserve prior releases. Several changes shipped together may share one entry; a later deployment needs its own entry or a clearly identified addition for that date.
 - Release notes are maintained manually as part of the release. Do not claim that future notes will be generated or published automatically. See `docs/releasing.md` for the short workflow. This requirement does not itself authorize a deployment.
+
+## GitHub backups and deployments
+
+- When the user requests a deployment, also commit and push the deployed source to GitHub as part of that release. Preserve unrelated work and never commit secrets, local environment files, or private debug traces.
+- A GitHub backup request alone does not authorize a production deployment.

@@ -7,14 +7,17 @@
   "choices": null,
   "correctAnswer": "2",
   "expectedResultType": "numeric",
-  "gold": ["integer-list-filter"],
-  "acceptable": ["shared-zero", "factoring"],
-  "bad": [
-    {
-      "technique": "identity-regression",
-      "why": "One unconstrained fit shows a single factorization and cannot prove that no smaller ab exists."
-    }
+  "gold": [
+    "integer-list-filter"
   ],
+  "acceptable": [
+    "shared-zero",
+    "intercept-read",
+    "graph-raw",
+    "factoring",
+    "identity-regression"
+  ],
+  "bad": [],
   "goldRows": [
     "f(x)=24x^{2}+60x+24",
     "L=[ab\\operatorname{for}a=[1...24],b=[1...24]]",
@@ -22,7 +25,10 @@
     "\\operatorname{min}(L[M=0])"
   ],
   "burden": {
-    "gold": {"manualMath": 1, "hiddenDerivation": 1},
+    "gold": {
+      "manualMath": 2,
+      "hiddenDerivation": 2
+    },
     "algebraFirst": {
       "manualMath": 3,
       "hiddenDerivation": 1,
@@ -32,13 +38,25 @@
   "routing": {
     "representation": false,
     "condition": null,
-    "integerParameters": ["k", "a", "b", "c", "d"],
+    "integerParameters": [
+      "k",
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
     "continuousInterval": false,
     "integerFactorExtremum": true
   },
   "explanationNotes": "Explain that ax^2+b is a factor exactly when its zero (x^2=-b/a) is also a zero of the quartic, and that a and b are at most 24 because each must divide 24. Desmos checks every pair, keeps those that work, and min picks the smallest ab, 2; one regression would show a single factorization, not that nothing smaller exists.",
   "intendedMethod": "integer-factor-optimization",
-  "acceptableMethods": ["factor-form-comparison"],
-  "forbiddenMethods": ["unconstrained-regression-as-proof-of-minimum"],
-  "notes": "Paraphrase of Bedrock Prep hard Problem 51, Factors of a Quartic. The identity 24x^4+60x^2+24=12(2x^2+1)(x^2+2) attains ab=2. ab=1 would force a=b=1; equal leading and constant coefficients then force c=d, making the middle coefficient 48 rather than 60. Therefore 2 is the minimum. Compare integer configurations, not one arbitrary regression fit. Category index: https://www.bedrockprep.com/problems"
+  "acceptableMethods": [
+    "factor-form-comparison",
+    "reduced-polynomial-roots-with-primitive-integer-factor-proof",
+    "original-factor-fit-with-checked-positive-integer-witness-and-global-exclusion"
+  ],
+  "forbiddenMethods": [
+    "unconstrained-regression-as-proof-of-minimum"
+  ],
+  "notes": "Paraphrase of Bedrock Prep hard Problem 51, Factors of a Quartic. The identity 24x^4+60x^2+24=12(2x^2+1)(x^2+2) attains ab=2. ab=1 would force a=b=1; equal leading and constant coefficients then force c=d, making the middle coefficient 48 rather than 60. Therefore 2 is the minimum. Compare integer configurations, not one arbitrary regression fit. Category index: https://www.bedrockprep.com/problems. November 6 agent review: a reduced quadratic graph is also acceptable ONLY with the repeated-power interpretation, exact rational roots, primitive positive-integer factors and a global minimum argument. It does not directly display ab. This alternative is agent-reviewed, not a newly human-approved gold method; the existing list reference is retained. Its burden includes replacing the repeated power and constructing the shared-zero test. This case is the same supplied polynomial, not independent generalization evidence. Completion follow-up: an original-factor fit with a fixed positive-integer slider is proposed/silver acceptable only with an independently checked integer witness and exclusion of every smaller ab. Identity regression is no longer categorically bad; an unconstrained or uncertified fit remains forbidden. No new human-approved gold method is claimed. The existing gold rows and provenance are unchanged."
 }

@@ -1,3 +1,6 @@
+import { hasReadoutConflict } from "./desmos-preflight";
+import { SIMPLICITY_REVIEW_VERSION, SIMPLICITY_REVIEW_INSTRUCTIONS, simplicityReviewSchema, agreesWithAnswer, acceptSimplicityMerge } from "./simplicity-review";
+import { repairCachedFitGraphs } from "./repair-fit-graphs";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { readFile } from "node:fs/promises";
@@ -104,6 +107,7 @@ export const CANDIDATE_CACHE_KEY = "solveplot-candidates-v1";
 export const EXPLANATION_CACHE_KEY = "solveplot-explanation-v1";
 
 const candidateFormat = zodTextFormat(candidatesResponseSchema, "solveplot_candidates");
+const simplicityFormat = zodTextFormat(simplicityReviewSchema, "solveplot_simplicity_review");
 const explanationFormat = zodTextFormat(explanationSchema, "solveplot_explanation");
 
 const reasoningEfforts = ["minimal", "low", "medium", "high"] as const;
@@ -151,14 +155,18 @@ export type SolveContext = {
   version: string;
   /** The numbered library strategies, for the development/eval library trace. */
   libraryIndex?: LibraryStrategy[];
+  /** Explicit in loaded contexts; omitted legacy/test contexts remain unchanged. */
+  simplicityReview?: boolean;
+  simplicityReasoningEffort?: "low" | "medium";
   discovery?: { mode: StrategyRetrievalMode; index: StrategyRetrievalIndex; prefix: string };
 };
 
 export type StrategyRetrievalMode = "off" | "hint" | "focused";
-/** Full-library hints preserve coverage; focused subsets remain experimental. */
+/** Keep the complete strategy catalog; expand relevant recipes in detail.
+ * Images, uncertain retrieval and correction retries retain the full library. */
 export function configuredStrategyRetrieval(): StrategyRetrievalMode {
   const value = process.env.SOLVEPLOT_STRATEGY_RETRIEVAL?.trim();
-  return value === "off" || value === "focused" ? value : "hint";
+  return value === "off" || value === "hint" ? value : "focused";
 }
 
 /**
@@ -167,7 +175,7 @@ export function configuredStrategyRetrieval(): StrategyRetrievalMode {
  * a Desmos way is held to, and the library is where the model searches for one.
  */
 export async function loadSolveContext(): Promise<SolveContext> {
-  const model = process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
+  const model = process.env.OPENAI_MODEL?.trim() || "gpt-6.1-terra";
   const [library, gold] = await Promise.all([
     readFile(path.join(process.cwd(), "src/content/desmos-tricks.md"), "utf8"),
     loadGoldSolutions(),
@@ -176,6 +184,8 @@ export async function loadSolveContext(): Promise<SolveContext> {
   const mode = configuredStrategyRetrieval();
   const index = mode === "off" ? undefined : buildRetrievalIndex(library, gold.solutions);
   const prefix = `${CANDIDATE_INSTRUCTIONS}\n\n${GOLD_SOLUTION_INSTRUCTIONS}\n\n${SHORTCUT_CHALLENGE_INSTRUCTIONS}`;
+  const simplicityReview = process.env.SOLVEPLOT_SIMPLICITY_REVIEW?.trim() !== "off";
+  const simplicityReasoningEffort = process.env.SOLVEPLOT_SIMPLICITY_REASONING_EFFORT === "medium" ? "medium" : "low";
   const version = promptConfigVersion({
     candidateInstructions: `${CANDIDATE_INSTRUCTIONS}\n${GOLD_SOLUTION_INSTRUCTIONS}${index ? `\n${RETRIEVAL_VERSION}:${mode}\n${SHORTCUT_CHALLENGE_INSTRUCTIONS}\n${JSON.stringify(index)}` : ""}`,
     explanationInstructions: EXPLANATION_INSTRUCTIONS,
@@ -184,13 +194,13 @@ export async function loadSolveContext(): Promise<SolveContext> {
     candidatePrompt: buildCandidatePrompt(),
     costWeights: COST_WEIGHTS,
     vocabulary: TECHNIQUES,
-    schemas: [candidateFormat, explanationFormat],
+    schemas: [candidateFormat, explanationFormat, simplicityFormat],
     model,
     candidateReasoningEffort: configuredReasoningEffort(),
     explanationReasoningEffort: configuredExplanationReasoningEffort(),
-    validationVersion: "2026-10-27-invariant-wording-v17",
+    validationVersion: `2026-11-17-student-work-v30:${SIMPLICITY_REVIEW_VERSION}:${simplicityReview}:${simplicityReasoningEffort}:${SIMPLICITY_REVIEW_INSTRUCTIONS}`,
   });
-  return { model, candidateInstructions, version, libraryIndex: parseLibraryIndex(library), ...(index ? { discovery: { mode, index, prefix } } : {}) };
+  return { model, candidateInstructions, version, simplicityReview, simplicityReasoningEffort, libraryIndex: parseLibraryIndex(library), ...(index ? { discovery: { mode, index, prefix } } : {}) };
 }
 
 export type SolveInput =
@@ -247,7 +257,8 @@ export type CoverageTrace = {
   recovery: RescueOutcome | "not-needed" | "disabled" | "deadline" | "attempt-limit" | "cache";
   matchedStrategies: number[];
 };
-export type SolveTrace = { coverage?: CoverageTrace; stages: StageTiming[]; candidateOutputs: CandidateOutput[]; library?: LibraryTrace; retrieval?: RetrievalTrace };
+export type SimplicityTrace = { outcome: "applied" | "kept" | "failed" | "deadline" | "disabled"; before: string; after: string; reason?: string; audit?: unknown };
+export type SolveTrace = { simplicity?: SimplicityTrace; coverage?: CoverageTrace; stages: StageTiming[]; candidateOutputs: CandidateOutput[]; library?: LibraryTrace; retrieval?: RetrievalTrace };
 
 export function createTrace(): SolveTrace {
   return { stages: [], candidateOutputs: [] };
@@ -326,7 +337,7 @@ export class PreflightFailedError extends Error {
  * method errored, the entry's Desmos retry (if it ran) takes its place.
  */
 export async function resolveEntry(cache: SolveCache, entry: CacheEntry, options: { fresh?: boolean } = {}): Promise<ResolvedEntry> {
-  entry = repairCachedDesmosNativePlans(entry);
+  entry = repairCachedFitGraphs(repairCachedDesmosNativePlans(entry));
   const verdicts = options.fresh ? {} : { ...await cache.getPreflight(entry.cacheKey) };
   // Recheck old saved claims against necessary source conditions, without
   // rewriting their answers or caching this as an expression syntax error.
@@ -335,7 +346,9 @@ export async function resolveEntry(cache: SolveCache, entry: CacheEntry, options
     const conflict = value === null ? null : similarityReadoutConflict(entry.question, value);
     if (conflict) verdicts[method.id] = { status: "error", errors: [{ row: method.result.row ?? 1, message: `Source-condition check: ${conflict}`.slice(0, 300) }] };
   }
-  const surviving = eligibleMethods(entry).filter((method) => verdicts[method.id]?.status !== "error");
+  const contradicted = Object.values(verdicts).some(hasReadoutConflict);
+  const passing = eligibleMethods(entry).filter((method) => verdicts[method.id]?.status !== "error" && !(contradicted && method.rows.length === 0));
+  const surviving = passing.filter(method => !method.fallbackFor || !passing.some(parent => parent.id === method.fallbackFor));
   if (surviving.length > 0) {
     const badges = assignBadges(surviving);
     const methods = surviving.map((method) => ({ ...method, badges: badges.get(method.id) ?? [] }));
@@ -365,7 +378,7 @@ function desmosRejection(entry: CacheEntry, verdicts: Record<string, PreflightRe
       "letter the regression leaves undefined, never a one-element list, and Desmos has no nested lists.",
     previous: JSON.stringify({
       question: entry.question,
-      candidates: methods.map((method) => ({ techniqueId: method.techniqueId, rows: method.rows.map((row) => row.latex) })),
+      candidates: methods.map((method) => ({ techniqueId: method.techniqueId, rows: method.rows.map((row) => row.table ? { table: row.table } : row.latex) })),
     }),
   };
 }
@@ -402,9 +415,10 @@ export async function retryAfterDesmosErrors(
     const { parsed } = validateCandidatesResponse(response);
     if (parsed.status !== "solved") throw new StrategySelectionError("The retry asked for clarification instead of candidates.");
     const repaired = repairQuadraticRationalIntercept({ ...parsed, question: entry.question, choices: entry.choices });
-    const selection = selectMethods(repaired);
     const knownExtremum = expectedIntegerFactorExtremumAnswer(entry.question);
-    if (knownExtremum !== null && selection.methods.some((method) =>
+    // Preserve the existing retry contradiction check BEFORE native repairs
+    // can replace a wrong integer-factor claim with a different candidate.
+    if (knownExtremum !== null && selectMethods(repaired).methods.some((method) =>
       method.rejected === null &&
       (parseNumber(method.answer) !== knownExtremum ||
         (method.result.value !== null && method.result.value !== knownExtremum))
@@ -414,6 +428,7 @@ export async function retryAfterDesmosErrors(
         "answer_consistency",
       );
     }
+    const selection = selectMethods(repairDesmosNativePlans(repairIntegerFactorExtremum(repaired)));
     recordCandidateOutput(deps, "desmos_retry", 1, response, null);
     return await deps.cache.putEntry({
       ...base,
@@ -492,12 +507,13 @@ async function callModel(
   deps: PipelineDeps,
   body: Record<string, unknown>,
   call: ModelCall,
+  timeoutCap = Infinity,
 ): Promise<OpenAI.Responses.Response> {
   const configured = call === "explanation" ? modelTimeouts().explanationMs : modelTimeouts().candidatesMs;
   const remaining = deps.deadline ? deps.deadline - Date.now() : Infinity;
   // Not enough time left before the deadline to be worth a paid request: fail now, before sending.
   if (remaining < MIN_CALL_MS) throw new ModelTimeoutError(call, Math.max(0, Math.round(remaining)));
-  const timeoutMs = Math.min(configured, remaining);
+  const timeoutMs = Math.min(configured, remaining, timeoutCap);
   const model = String(body.model);
   let tier = configuredServiceTier(deps.tier);
   let priorityFallback = false;
@@ -737,7 +753,12 @@ export async function explainMethod(
   calls: CallCounts = { candidates: 0, explanation: 0 },
 ): Promise<{ solution: Solution; source: "cache" | "model" | "fallback"; failure?: unknown }> {
   deps.meter?.setCacheKey(entry.cacheKey);
-  const factorPlan = desmosNativePlan(entry.question, entry.choices);
+  const invalidateMethod = async (error: ExplanationError | SolveValidationError): Promise<never> => {
+    await deps.cache.putPreflight(entry.cacheKey, method.id, {status:"error",errors:[{row:1,message:`Method validation: ${error.message}`.slice(0,300)}]});
+    throw new SolveValidationError("method_invalid",error.message);
+  };
+  const native = desmosNativePlan(entry.question, entry.choices);
+  const factorPlan = native && [native, ...(native.alternatives ?? [])].find(plan=>plan.candidate.techniqueId === method.techniqueId);
   if (factorPlan && method.techniqueId === factorPlan.candidate.techniqueId &&
       JSON.stringify(method.rows.map(row => row.latex)) === JSON.stringify(factorPlan.candidate.rows.map(row => row.latex))) {
     validateExplanationQuality(method, factorPlan.explanation);
@@ -749,7 +770,8 @@ export async function explainMethod(
     try {
       validateExplanationQuality(method, cached);
       return { solution: presentMethod(entry, method, cached), source: "cache" };
-    } catch {
+    } catch (error) {
+      if (error instanceof ExplanationError && error.stage === "method_invalid") return invalidateMethod(error);
       // A cached explanation that no longer matches its method is regenerated.
     }
   }
@@ -768,7 +790,7 @@ export async function explainMethod(
     }
     try {
       const explanation = validateExplanationResponse(response);
-      validateExplanationQuality(method, explanation);
+      validateExplanationQuality(method, explanation, true);
       presentMethod(entry, method, explanation);
       const stored = await deps.cache.putExplanation(entry.cacheKey, method.id, explanation);
       return { solution: presentMethod(entry, method, stored), source: "model" };
@@ -776,6 +798,7 @@ export async function explainMethod(
       const rejected = error instanceof ExplanationError ? new SolveValidationError(error.stage, error.message) : error;
       if (!(rejected instanceof SolveValidationError)) throw error;
       await logSolveRejection(`${deps.diagnosticId}-explanation`, attempt, response, rejected);
+      if (rejected.stage === "method_invalid") return invalidateMethod(rejected);
       rejection = { stage: rejected.stage, reason: rejected.message, previous: modelOutputText(response) };
     }
   }
@@ -852,6 +875,55 @@ async function rescueDesmosCandidate(
     recordCandidateOutput(deps, "candidates", 2, retried, failure);
     await logSolveRejection(`${deps.diagnosticId}-rescue`, 2, retried, failure);
     return { selection, outcome: "failed" };
+  }
+}
+
+/** A bounded, independent optimization pass on fresh solves, including those
+ * that already have a valid Desmos method. Failure never discards that result.
+ * Uses the existing metered candidate category; no unmetered secondary client. */
+async function reviewSimplicity(deps: PipelineDeps, selection: MethodSelection, calls: CallCounts): Promise<MethodSelection> {
+  const before = selection.methods.find(method => method.id === selection.winnerId && !method.rejected);
+  const finish = (outcome: SimplicityTrace["outcome"], result = selection, reason?: string, audit?: unknown) => {
+    if (deps.trace) deps.trace.simplicity = { outcome, before: selection.winnerId, after: result.winnerId, reason, audit };
+    return result;
+  };
+  if (!deps.context.simplicityReview || !before) return finish("disabled");
+  const timeout = 30_000;
+  const remaining = deps.deadline ? deps.deadline - Date.now() : Infinity;
+  if (remaining < timeout + modelTimeouts().explanationMs || deps.signal?.aborted) return finish("deadline");
+  try {
+    await deps.meter?.authorizeRetry();
+    calls.candidates += 1;
+    const model = deps.context.model;
+    const response = await callModel(deps, {
+      model,
+      prompt_cache_key: "solveplot-simplicity-v1",
+      instructions: `${CANDIDATE_INSTRUCTIONS}\n\n${SIMPLICITY_REVIEW_INSTRUCTIONS}`,
+      input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({
+        question: selection.question, choices: selection.choices,
+        currentMethods: selection.methods.filter(method => !method.rejected).map(method => ({
+          techniqueId: method.techniqueId, rows: method.rows, result: method.result, answer: method.answer,
+          cost: method.cost, studentWork: method.studentWork, completion: method.completion,
+        })),
+      }) }] }],
+      text: { format: simplicityFormat, ...(supportsReasoningControls(model) ? { verbosity: "low" } : {}) },
+      ...(supportsReasoningControls(model) ? { reasoning: { effort: effortFor(undefined, deps.context.simplicityReasoningEffort ?? "low", model) } } : {}),
+      max_output_tokens: 6000, store: false,
+    }, "candidates", timeout);
+    const audit = simplicityReviewSchema.parse(JSON.parse(modelOutputText(response)));
+    if (!audit.candidates.length) return finish("kept", selection, "No simpler complete candidate proposed.", audit);
+    const proposals = audit.candidates.filter(candidate => agreesWithAnswer(before, candidate));
+    if (!proposals.length) return finish("kept", selection, "Challenger answers disagreed with the existing result.", audit);
+    // Lock the original problem; run every existing safety/condition/answer
+    // validator and compiler. The reviewer cannot self-certify its proposals.
+    const reviewed = selectMethods({ status: "solved", question: selection.question, choices: selection.choices,
+      clarification: null, structure: selection.structure ?? "", library: { matched: [], skipped: [] },
+      preferredTechniqueId: null, candidates: proposals });
+    const result = acceptSimplicityMerge(selection, mergeSelections(selection, reviewed));
+    return finish(result === selection ? "kept" : "applied", result, undefined, audit);
+  } catch (error) {
+    if (deps.signal?.aborted) throw error;
+    return finish("failed", selection, error instanceof Error ? error.name : "Review failed");
   }
 }
 
@@ -946,6 +1018,7 @@ export async function solveProblem(
             coverageRecovery = rescue ?? "deadline";
           }
         }
+        selection = await timed(deps.trace, "simplicity_review", () => reviewSimplicity(deps, selection, calls));
         repairs = metadataRepairs;
         entry = await timed(deps.trace, "cache_write", () => deps.cache.putEntry({
           version: CACHE_ENTRY_VERSION,

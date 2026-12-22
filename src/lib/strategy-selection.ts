@@ -1,7 +1,22 @@
+import { repeatedConstructionBurden, sharedInputAlternative } from "./workflow-simplification";
+import { certifyGraphPointData, copiedTableAlternative, pointSubstitutionBurden } from "./graph-point-data";
+import { checkFixedGraphChoices, fixedLine, hasGraphChoiceCue } from "./fixed-graph-comparison";
+import { dataTableSchema, packDataTables } from "./desmos-data-table";
+import { toNumber } from "./linear-forms";
+import { compactGraphRows } from "./compact-graph-rows";
+import { parallelLinesPlan, proveParallelLines } from "./parallel-lines-plan";
+import { proveRootRelationship } from "./root-relationship-proof";
+import { constructedRootFactors, rootProductQuotientRows } from "./root-construction-burden";
 import { sliderDiscoveryRows } from "./desmos-preflight";
 import { factorConstructionBurden, identityInsightBurden, identityPlanIssue } from "./polynomial-identity";
 import { z } from "zod";
+import { conditionGraphBurden, proveConditionBoundary } from "./condition-boundary-plan";
+import { matchesProposedResidualList, proposedGraphReadCount, proveProposedSolutions } from "./proposed-solutions-plan";
 import { constrainedRewriteBurden } from "./constrained-polynomial";
+import { reciprocalFactorConstruction } from "./representation-discovery";
+import { calculatorConstructionBurden } from "./calculator-construction-burden";
+import { completionIssue, completionSchema } from "./workflow-completion";
+import { integerFactorMinimumProblem, matchesOriginalFactorFit, matchesReducedFactorGraph, verifyFactorMinimum } from "./factor-minimum-verification";
 
 import {
   AnswerConsistencyError,
@@ -45,6 +60,7 @@ import {
 import { hasUnnecessaryCoefficientLists } from "./regression-workflow";
 import { scalarAffineXIntercept } from "./affine-intercept";
 import { similarityReadoutConflict } from "./similarity-validation";
+import { relativeLineConstruction } from "./relative-positions";
 import { exactLinearTableIntercept, graphsExactLinearTableFit, plottedLinearTableInterceptRow, type LinearTableIntercept } from "./linear-table-intercept";
 import { exactQuadraticProductTable, fitsExactQuadraticProductTable, type QuadraticProductTable } from "./quadratic-product-table";
 import {
@@ -71,10 +87,7 @@ import {
 import { getTechnique, LIBRARY_STRATEGY_COUNT, TECHNIQUE_IDS, techniqueName, type TechniqueId } from "./technique-vocabulary";
 
 /**
- * Every technique that validly solves the problem, up to six: the dropdown is
- * for picking a technique the student already knows, so it lists all real
- * options, not just the best two. More than six grows output tokens for
- * options no student scrolls to.
+ * A small set of useful, distinct workflows. Six is a ceiling, not a quota.
  */
 export const MAX_CANDIDATES = 6;
 
@@ -103,6 +116,15 @@ const candidateRowSchema = z
 
 const strategyNumber = z.number().int().min(1).max(LIBRARY_STRATEGY_COUNT);
 
+/** Observable prerequisites for reproducing a method, not internal reasoning.
+ * Older captures and code-authored methods may omit this report. An empty
+ * report is a model claim, not proof that the method requires no hand work.
+ */
+export const studentWorkSchema = z.object({
+  algebraSteps: z.array(z.string().trim().min(1).max(180)).max(8),
+  factsRequired: z.array(z.string().trim().min(1).max(180)).max(8),
+}).strict();
+
 /**
  * The library search, written after the structure and before any candidate
  * (the schema's field order makes it come first): the numbered strategies
@@ -117,7 +139,7 @@ export const libraryReportSchema = z
   .strict();
 export type LibraryReport = z.infer<typeof libraryReportSchema>;
 
-/** One terse candidate technique: rows, readout, and cost components. No prose. */
+/** One terse candidate: rows, readout, reproduction prerequisites, and costs. */
 export const candidateSchema = z
   .object({
     techniqueId: z.enum(TECHNIQUE_IDS),
@@ -132,6 +154,8 @@ export const candidateSchema = z
     conditionType: z.enum(CONDITION_TYPES).nullable().default(null),
     distinguishes: z.enum(DISTINGUISH_METHODS).nullable().default(null),
     graphBounds: graphBoundsSchema.nullable(),
+    studentWork: studentWorkSchema.nullable().optional(),
+    completion: completionSchema.nullable().optional(),
     cost: reportedCostSchema,
   })
   .strict();
@@ -161,7 +185,7 @@ export const methodSchema = z.object({
   techniqueId: z.enum(TECHNIQUE_IDS),
   name: z.string().min(1),
   rung: z.number().int().min(0).max(4),
-  rows: z.array(z.object({ latex: z.string(), slider: sliderSchema.nullable() })),
+  rows: z.array(z.object({ latex: z.string(), slider: sliderSchema.nullable(), table: dataTableSchema.optional() })),
   answer: z.string(),
   result: typedResultSchema,
   answerState: answerStateSchema,
@@ -181,6 +205,13 @@ export const methodSchema = z.object({
   badges: z.array(z.enum(BADGES)),
   rejected: z.object({ rule: z.string(), reason: z.string() }).nullable(),
   repairs: z.array(z.string()),
+  studentWork: studentWorkSchema.nullable().optional(),
+  completion: completionSchema.nullable().optional(),
+  // Set only by exact server verification, never accepted from the candidate.
+  verifiedCompletion: z.string().optional(),
+  // A previously validated representation, exposed only if its replacement
+  // fails the calculator/explanation gate. Never supplied by the model.
+  fallbackFor: z.string().optional(),
 });
 export type Method = z.infer<typeof methodSchema>;
 
@@ -213,6 +244,7 @@ export function isRepresentationQuestion(question: string): boolean {
   return (
     /\bwhich\b[^?]{0,120}?\b(?:equations?|expressions?|inequalit(?:y|ies)|systems?|functions?|models?)\b[^?]{0,120}?\b(?:represents?|models?|could be used|can be used|describes?)\b/i.test(text) &&
     !/\b(?:graph|table|scatter ?plot|figure|shown|equivalent)\b/i.test(text) &&
+    !hasGraphChoiceCue(text) &&
     // "Which expression represents a solution to <equation>" asks for a solution, not a model.
     !/\brepresents?\s+(?:(?:one|a|the|all|each)\s+)?(?:possible\s+)?(?:solutions?|roots?|zeros?|values?\s+of)\b/i.test(text)
   );
@@ -482,7 +514,11 @@ const isLinearFit = (latex: string) => /^\s*[A-Za-z](?:_\{[^{}]*\}|_[A-Za-z0-9])
 function relabel(candidate: Candidate, representation: boolean, interpretation = false): { candidate: Candidate; repair: string | null } {
   const rows = candidate.rows;
   let techniqueId: TechniqueId | null = null;
-  if (candidate.techniqueId === "translate-the-words" && !representation && !interpretation) {
+  if (["slider-condition", "slider-parallel"].includes(candidate.techniqueId) && rows.length > 1 &&
+      !rows.some(row => row.slider) && candidate.answerState === null &&
+      candidate.result.type === "visual_choice" && rows.every(row => fixedLine(row.latex))) {
+    techniqueId = "graph-each-choice";
+  } else if (candidate.techniqueId === "translate-the-words" && !representation && !interpretation) {
     techniqueId = rows.length ? "calculator-arithmetic" : "direct-arithmetic";
   } else if (candidate.techniqueId === "function-evaluation" && rows.length > 0 && !rows.some((row) => FUNCTION_DEFINITION.test(row.latex))) {
     techniqueId = "calculator-arithmetic";
@@ -624,7 +660,7 @@ export function isIntegerFactorExtremumQuestion(question: string): boolean {
   // A factorization may be named ("factor") or just written: k(ax^2+b)(cx^2+d).
   const factorization = /\bfactor(?:s|ed|ization)?\b/i.test(question) ||
     /\([^()]*[a-z][^()]*[+-][^()]*\)\s*\([^()]*[a-z][^()]*[+-][^()]*\)/i.test(question.replace(/\s+/g, ""));
-  return /\b(?:maximum|minimum|greatest|least)\b/i.test(question) &&
+  return /\b(?:maximum|minimum|greatest|least|smallest|largest)\b/i.test(question) &&
     factorization &&
     /\bintegers?\b/i.test(question);
 }
@@ -697,6 +733,7 @@ type Validated = Omit<Method, "id" | "badges" | "rejected" | "total" | "mathScor
   factFloor: number;
   /** Hand derivation the plan itself shows, whatever the model reported. */
   derivationFloor: number;
+  packTables: boolean;
 };
 
 function reject(rule: string, reason: string, stage = "strategy_policy"): Rejection {
@@ -707,6 +744,8 @@ function reject(rule: string, reason: string, stage = "strategy_policy"): Reject
 function validateCandidate(candidate: Candidate, context: CandidateContext): Validated | Rejection {
   const { question, choices } = context;
   const repairs: string[] = [];
+  const incomplete = completionIssue(candidate.completion);
+  if (incomplete) return reject("incomplete-workflow", incomplete);
   if (context.exactParallelSystem) {
     const exact = context.exactParallelSystem;
     if (!exact.distinct) {
@@ -744,6 +783,9 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     : candidate.conditionType ?? context.condition;
   const declared = new Set(candidate.parameters.map((parameter) => parameter.name));
   const parameters = [...candidate.parameters, ...context.integers.filter((parameter) => !declared.has(parameter.name))];
+  const graphData = certifyGraphPointData(question, candidate);
+  if (graphData.issue) return reject("incorrect-graph-data-answer", graphData.issue, "answer_consistency");
+  candidate = graphData.candidate;
   const rows = normalizeDesmosExpressions(
     candidate.rows.map((row) => ({
       latex: row.latex,
@@ -784,12 +826,19 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       "The question asks which equation or expression represents the situation; calculator rows solve or graph it instead of identifying the model.",
     );
   }
-  if (context.integerFactorExtremum &&
-      rows.some((row) => /\\sim(?![A-Za-z])|~/.test(row.latex)) &&
+  const factorProof = verifyFactorMinimum(question, candidate.completion, parseNumber(candidate.answer));
+  const checkedFactorFit = !!factorProof && matchesOriginalFactorFit(factorProof, rows, candidate.answerState, candidate.result.row);
+  const factorGraph = context.integerFactorExtremum && integerFactorMinimumProblem(question) &&
+    ["visual_choice", "intersection"].includes(candidate.result.type);
+  if (factorGraph && (!factorProof || !matchesReducedFactorGraph(factorProof, rows))) {
+    return reject("incomplete-workflow", "The graph's roots are not the requested integer-factor minimum. Supply the full root-to-integer-factor bridge, an attainable positive-integer witness, and a valid exclusion of smaller products. Count any work left to the student after reading the roots.");
+  }
+  if (context.integerFactorExtremum && !checkedFactorFit &&
+      (rows.some((row) => /\\sim(?![A-Za-z])|~/.test(row.latex)) || candidate.result.type === "list_entry") &&
       !rows.some((row) => /\\operatorname\{(?:max|min)\}|\\(?:max|min)\b/.test(row.latex))) {
     return reject(
       "unproven-extremum",
-      "A regression gives one factorization, not the greatest or least value. Enumerate the allowed integer factors and take max or min of every resulting coefficient.",
+      "One continuous factor fit or the first feasible list entry does not prove an integer extremum. Compare a complete justified search or a graph/factor representation with an exact global minimum/maximum argument; do not use one fitted assignment as the proof.",
     );
   }
   if (context.universalSymbolicInteger &&
@@ -853,14 +902,48 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       "The given equation permits many x,y pairs. Evaluating the requested expression at one convenient x does not show every pair gives the same value. Add a row such as E(x)-E(0) that visibly stays at zero, or show an exact identity in a written method.",
     );
   }
-  const derived = findDerivedConstants(rows, question, choices);
+  const proposedProof = proveProposedSolutions(question, choices);
+  if (proposedProof && candidate.result.choiceLabel !== proposedProof.choice.label) {
+    return reject("answers-different-question", "The selected statement combination contradicts the exact original-equation check over the allowed parameter domain.");
+  }
+  const rootProof = proveRootRelationship(question, rows);
+  const parallelProof = proveParallelLines(question);
+  if (parallelProof) {
+    const stated = parseNumber(candidate.answer) ?? parseNumber(choices?.find(choice=>choice.label===candidate.result.choiceLabel)?.text ?? "");
+    if (!parallelProof.distinct || typeof stated !== "number" || !numbersMatch(stated,toNumber(parallelProof.value))) {
+      return reject("linear-system-answer-mismatch", "The no-solution claim contradicts the exact determinant and intercept check on the original equations.", "answer_consistency");
+    }
+  }
+  const parallelPlan = parallelProof && parallelLinesPlan(question);
+  const provedRearrangement = parallelPlan && [parallelPlan, ...(parallelPlan.alternatives ?? [])].find(plan =>
+    plan.candidate.techniqueId === candidate.techniqueId &&
+    candidate.cost.derivationSteps >= plan.candidate.cost.derivationSteps &&
+    JSON.stringify(rows.map(row=>row.latex)) === JSON.stringify(plan.candidate.rows.map(row=>row.latex)));
+  const boundaryProof = proveConditionBoundary(question);
+  if (boundaryProof) {
+    const stated = parseNumber(candidate.answer) ?? choices?.filter(choice => choice.label === candidate.result.choiceLabel).map(choice => parseNumber(choice.text))[0];
+    if (stated !== boundaryProof.answer) return reject("answers-different-question", "The claimed extremum contradicts the exact intercept, sign and asymptote conditions.");
+  }
+  if (rootProof && (candidate.result.type !== "numeric" || candidate.result.row !== 7 || candidate.result.value === null || Math.abs(candidate.result.value - toNumber(rootProof.exact)) > 1e-7)) {
+    return reject("answers-different-question", "The readout must be the fitted constant and agree with the exact original root-product relationship.");
+  }
+  const derived = findDerivedConstants(rows, question, choices).filter(item => {
+    if (graphData.verifiedRows?.includes(item.row)) return false;
+    // Exact source proof plus an explicit algebra cost, not a model assertion.
+    // The authored explanation discloses collecting terms and isolating y.
+    if (provedRearrangement) return false;
+    if (rootProof?.exemptRows.has(item.row)) return false;
+    // This one fixed parameter is a proved display sample, not an inferred
+    // coefficient or answer. Every other derived constant is still checked.
+    return !proposedProof || rows[item.row - 1]?.latex.replace(/\s+/g, "") !== `${proposedProof.parameter}=${proposedProof.sample}`;
+  });
   if (derived.length) {
     return reject(
       "hidden-derivation",
       `Line ${derived.map((item) => `${item.row} uses ${item.constants.join(", ")}`).join("; ")}: those numbers are not in the question, so the plan was derived by hand.`,
     );
   }
-  const untranscribed = findUntranscribedListValues(rows, question, choices);
+  const untranscribed = findUntranscribedListValues(rows, question, choices).filter(item => !graphData.verifiedRows?.includes(item.row));
   if (untranscribed.length) {
     return reject(
       "hidden-derivation",
@@ -868,6 +951,14 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     );
   }
   let result = candidate.result;
+  if (proposedProof && result.type === "list_entry" && result.row === 3 &&
+      result.answerFrom === "reasoning" && result.value === 0 &&
+      result.listIndex !== null && proposedProof.works[result.listIndex - 1] &&
+      matchesProposedResidualList(proposedProof, rows)) {
+    result = { ...result, type: "visual_choice", value: null, listIndex: null,
+      detail: `Read every zero position in the original residual list, then select ${proposedProof.choice.label}) ${proposedProof.choice.text}.` };
+    repairs.push("Corrected the readout metadata to a statement combination after proving the original emitted list and its full-domain zero pattern; calculator rows are unchanged.");
+  }
   if (result.type === "slider_condition" && result.row === null && candidate.answerState) {
     const sliderRow = rows.findIndex((row) => row.slider !== null &&
       row.latex.replace(/\s+/g, "").startsWith(`${candidate.answerState!.param}=`));
@@ -923,7 +1014,7 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     fixedValuesAllowed: !DRAGGED_SLIDER_TECHNIQUES.has(candidate.techniqueId) && candidate.cost.manualIterations === 0,
     determinedValue: asksForDeterminedValue(question),
   });
-  if (integerViolations.length) {
+  if (integerViolations.length && !checkedFactorFit) {
     return reject(
       "integer-not-encoded",
       integerViolations
@@ -1101,7 +1192,11 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
   if (rows.length === 0 && "type" in consistent.result && consistent.result.type !== "written") {
     return reject("answer-consistency", "A technique without calculator rows must use the written result type.", "result_contract");
   }
+  const choiceGraph = checkFixedGraphChoices(question, choices, { rows, result: consistent.result });
+  if (choiceGraph && "error" in choiceGraph) return reject("condition-incomplete", choiceGraph.error);
   const condition = checkConditionCompleteness({
+    fixedLineComparison: choiceGraph && "verified" in choiceGraph ? choiceGraph.verified : undefined,
+    coincidentFitVerified: graphData.coincidentFitVerified,
     conditionType,
     distinguishes: candidate.distinguishes,
     result: consistent.result,
@@ -1116,7 +1211,7 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     if (error instanceof ProseLatexError) return reject("prose-latex", error.message, "prose_text");
     throw error;
   }
-  const bounds = candidate.graphBounds;
+  const bounds = rootProof?.graphBounds ?? candidate.graphBounds;
   const validBounds = bounds && bounds.left < bounds.right && bounds.bottom < bounds.top;
   // Definitional floors the model's own report cannot lower.
   let factFloor = 0;
@@ -1133,7 +1228,29 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     repairs.push("Counted one memorized fact: a row types the quadratic formula's b^2-4ac over the given coefficients.");
   }
   let derivationFloor = constrainedRewriteBurden(question, rows);
+  if (factorGraph) {
+    derivationFloor = Math.max(derivationFloor, 2);
+    factFloor = Math.max(factFloor, 1);
+    repairs.push("Counted replacing a repeated power and interpreting graph roots as positive integer factors. A correct minimum alone is not a complete graph workflow.");
+  }
   if (derivationFloor) repairs.push(`Counted at least ${derivationFloor} construction steps: this function replaces original unknowns with derived expressions before Desmos evaluates the target.`);
+  if (reciprocalFactorConstruction(question, rows)) {
+    derivationFloor = Math.max(derivationFloor, 2);
+    factFloor = Math.max(factFloor, 1);
+    repairs.push("Counted matching polynomial coefficients and eliminating factor coefficients to construct the reciprocal-ratio condition. Automatic lists do not remove those prerequisite steps.");
+  }
+  const symbolicLine = relativeLineConstruction(question, rows);
+  if (symbolicLine) {
+    derivationFloor = Math.max(derivationFloor, symbolicLine.derivationFloor);
+    factFloor = Math.max(factFloor, symbolicLine.factFloor);
+    if (symbolicLine.derivationFloor) repairs.push("Counted writing the line equation over symbolic coordinates (a fitted slope times the unknown offset, plus the fitted intercept). A row that builds those expressions is student reasoning, even when Desmos solves it.");
+    if (symbolicLine.factFloor) repairs.push("Counted one memorized fact: reading the intercept clause as this position equals 0.");
+  }
+  const ratioGraphBurden = conditionGraphBurden(question, rows);
+  if (ratioGraphBurden) {
+    derivationFloor = Math.max(derivationFloor, ratioGraphBurden);
+    repairs.push("Counted eliminating the denominator constant, deriving the coefficient sign, and rearranging the intercept into a ratio-coordinate graph. One graph row does not remove those construction steps.");
+  }
   // A fitted line does not make the root formula -intercept/slope a given.
   // Charge this construction even when its row is labeled ordinary evaluation.
   const readout = result.row ? rows[result.row - 1]?.latex.replace(/\\(?:left|right)/g, "").replace(/\s+/g, "") : "";
@@ -1148,6 +1265,18 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
       derivationFloor = Math.max(derivationFloor, 1);
       repairs.push("Counted the root-formula construction from the line’s slope and intercept. A clicked graph root does not require that algebra.");
     }
+  }
+  const rootFactorConstruction = constructedRootFactors(question, rows).length > 0;
+  const rootProductRearrangement = rootProductQuotientRows(question, rows).length > 0;
+  // Writing a root-factor form and dividing the requested root relationship
+  // are separate student operations, even when Desmos fits the root letters.
+  derivationFloor = Math.max(derivationFloor, Number(rootFactorConstruction) + Number(rootProductRearrangement));
+  if (rootFactorConstruction) {
+    factFloor = Math.max(factFloor, 1);
+    repairs.push("Counted constructing a factored polynomial from its roots. Fitting the letters does not remove the factor-form insight required to write the row.");
+  }
+  if (rootProductRearrangement) {
+    repairs.push("Counted rearranging the stated root-product relationship into a quotient. Fitting the original relationship can delegate that algebra to Desmos.");
   }
   const cofactorBurden = factorConstructionBurden(question, rows);
   if (cofactorBurden) {
@@ -1166,7 +1295,32 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     derivationFloor = Math.max(derivationFloor, 1);
     repairs.push("Counted one derivation step: the list looks up a value its own row computes from the question's numbers, the setup calculator arithmetic carries.");
   }
+  const substitutions = pointSubstitutionBurden(rows);
+  if (substitutions > derivationFloor) {
+    derivationFloor = substitutions;
+    repairs.push("Counted construction of repeated coordinate substitutions inside a bracket fit; copying paired graph data avoids that construction.");
+  }
+  // A model cannot list student prerequisites and then price them at zero.
+  // This only raises existing floors; it never certifies an empty report or
+  // replaces syntax, source-condition, or mathematical validation.
+  const uniqueSteps = (steps: readonly string[]) => new Set(steps.map(step => step.toLowerCase().replace(/\s+/g, " ").trim())).size;
+  const reportedAlgebra = uniqueSteps(candidate.studentWork?.algebraSteps ?? []);
+  const reportedFacts = uniqueSteps(candidate.studentWork?.factsRequired ?? []);
+  if (reportedAlgebra > Math.max(candidate.cost.derivationSteps, derivationFloor)) {
+    repairs.push("Raised derivation cost to include the student algebra explicitly listed in this method's prerequisite report.");
+  }
+  if (reportedFacts > Math.max(candidate.cost.oneOffFacts, factFloor)) {
+    repairs.push("Raised fact cost to include the student facts explicitly listed in this method's prerequisite report.");
+  }
+  derivationFloor = Math.max(derivationFloor, reportedAlgebra);
+  factFloor = Math.max(factFloor, reportedFacts);
+  const construction = calculatorConstructionBurden(question, rows);
+  if (construction.setupConstructions > candidate.cost.setupConstructions ||
+      construction.newPrimitives > candidate.cost.newPrimitives) {
+    repairs.push("Counted constructed list selectors and composed calculator operations in the workflow effort; automatic calculation does not remove the student's setup work.");
+  }
   return {
+    packTables: !!graphData.evidence,
     techniqueId: candidate.techniqueId,
     rung: candidate.rung,
     rows: rows.map(({ latex, slider }) => ({ latex, slider: slider ?? null })),
@@ -1177,7 +1331,18 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
     conditionType,
     distinguishes: condition ? condition.distinguishes : candidate.distinguishes,
     graphBounds: validBounds ? bounds : null,
-    rawCost: candidate.cost,
+    rawCost: { ...candidate.cost,
+      setupConstructions: Math.max(candidate.cost.setupConstructions, construction.setupConstructions, repeatedConstructionBurden(rows)),
+      newPrimitives: Math.max(candidate.cost.newPrimitives, construction.newPrimitives),
+      // workflowEffort already counts one graph read. Add only further
+      // distinct matching coordinates in this fully recognized comparison.
+      manualIterations: Math.max(candidate.cost.manualIterations,
+        proposedProof && result.type === "intersection" ? proposedGraphReadCount(proposedProof, rows) - 1 : 0),
+    },
+    studentWork: candidate.studentWork,
+    completion: candidate.completion,
+    ...(graphData.evidence ? { verifiedCompletion: graphData.evidence } : {}),
+    ...((checkedFactorFit || factorGraph) && factorProof ? { verifiedCompletion: factorProof.summary } : {}),
     factFloor,
     derivationFloor,
     // The generated read instruction is replaced by the explanation call.
@@ -1186,6 +1351,19 @@ function validateCandidate(candidate: Candidate, context: CandidateContext): Val
 }
 
 function scored(id: string, validated: Validated): Omit<Method, "badges" | "rejected"> {
+  const packed = validated.packTables ? packDataTables(validated.rows, validated.result) : { rows: validated.rows, result: validated.result, remapText: (text: string) => text };
+  validated = { ...validated, rows: packed.rows, result: packed.result,
+    repairs: validated.repairs.map(packed.remapText),
+    ...(validated.completion ? { completion: { ...validated.completion,
+      answerBridge: packed.remapText(validated.completion.answerBridge),
+      verification: packed.remapText(validated.completion.verification),
+      unresolved: validated.completion.unresolved.map(packed.remapText),
+    } } : {}),
+    ...(validated.studentWork ? { studentWork: {
+      algebraSteps: validated.studentWork.algebraSteps.map(packed.remapText),
+      factsRequired: validated.studentWork.factsRequired.map(packed.remapText),
+    } } : {}),
+  };
   const derived = deriveCost(validated.rawCost, validated.rows.length, validated.techniqueId);
   const cost = {
     ...derived,
@@ -1194,7 +1372,8 @@ function scored(id: string, validated: Validated): Omit<Method, "badges" | "reje
     oneOffFacts: Math.max(derived.oneOffFacts, validated.factFloor),
   };
   const score = mathScore(cost);
-  const { rawCost, factFloor, derivationFloor, ...rest } = validated;
+  const { rawCost, factFloor, derivationFloor, packTables, ...rest } = validated;
+  void packTables;
   void rawCost;
   void factFloor;
   void derivationFloor;
@@ -1229,6 +1408,8 @@ function rejectedMethod(id: string, candidate: Candidate, rejection: Rejection):
     conditionType: candidate.conditionType,
     distinguishes: candidate.distinguishes,
     graphBounds: candidate.graphBounds,
+    studentWork: candidate.studentWork,
+    completion: candidate.completion,
     cost,
     total: totalCost(cost),
     mathScore: score,
@@ -1359,8 +1540,16 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
   // Validate every candidate, then keep the best one per technique: two
   // candidates under one name (the model's, or one relabeled to it) list it
   // once, at its cheapest, rather than whichever came first.
-  const outcomes = response.candidates.map((original, index) => {
-    const vertexRepair = repairExactTangentVertex(original, question);
+  const tableAlternatives = response.candidates.flatMap(candidate => {
+    const alternative = copiedTableAlternative(question, candidate);
+    return alternative ? [alternative] : [];
+  });
+  const sharedInputAlternatives = response.candidates.flatMap(candidate => {
+    const alternative = sharedInputAlternative(candidate);
+    return alternative ? [alternative] : [];
+  });
+  const outcomes = [...response.candidates, ...tableAlternatives, ...sharedInputAlternatives].map((original, index) => {
+    const vertexRepair = repairExactTangentVertex(compactGraphRows(original), question);
     const parallelRepair = repairExactParallelSlider(vertexRepair.candidate, context.exactParallelSystem);
     const { candidate, repair } = relabel(parallelRepair.candidate, context.representation, isInterpretationQuestion(question));
     const outcome = validateCandidate(candidate, context);
@@ -1430,6 +1619,11 @@ export function selectMethods(response: CandidatesResponse): MethodSelection {
     structure,
     methods: [
       ...ranked.map((method) => ({ ...method, badges: badges.get(method.id) ?? [], rejected: null })),
+      ...outcomes.flatMap(({ index, candidate, method }) => {
+        if (!method || index >= response.candidates.length || best.get(method.techniqueId) === method || !sharedInputAlternative(candidate)) return [];
+        const replacement = ranked.find(item => item.techniqueId === method.techniqueId);
+        return replacement ? [{ ...method, id: `${method.id}-original`, fallbackFor: replacement.id, badges: [], rejected: null }] : [];
+      }),
       ...rejected.map(({ stage, ...method }) => {
         void stage;
         return method;
@@ -1460,12 +1654,15 @@ export const RESCUABLE_RULES: ReadonlySet<string> = new Set([
   "discrete-sampling",
   "unproven-extremum",
   "unproven-invariance",
+  "incomplete-workflow",
 ]);
 
 /** A default at or above this math score asks real algebra or memorization of the student. */
 export const MATH_HEAVY_SCORE = 2;
 
 export type RescueTarget = {
+  /** Targeted search from the original structure, not a request for filler. */
+  graphChoices?: boolean;
   /** The math way that would be the default as things stand. */
   winner: Method;
   /** Rejected Desmos techniques that would rank ahead of it had they passed (may be empty). */
@@ -1507,7 +1704,7 @@ export function desmosRescueTarget(selection: MethodSelection): RescueTarget | n
       winner.result.type === "numeric" && winner.result.row === 1 &&
       winner.result.answerFrom === "value" && Number.isFinite(winner.result.value) &&
       winner.cost.derivationSteps <= 1 && winner.cost.oneOffFacts === 0) return null;
-  return { winner, candidates };
+  return { winner, candidates, graphChoices: hasGraphChoiceCue(selection.question) };
 }
 
 /** Server acceptance is not browser execution or a mathematical proof. */
@@ -1546,7 +1743,8 @@ export function rescueReason(target: RescueTarget, hints = ""): string {
   const fix = target.candidates.length
     ? `${target.candidates.map((method) => `${method.techniqueId} (${method.name}) was rejected [${method.rejected!.rule}]: ${method.rejected!.reason}`).join(" | ")}. Correct those Desmos candidates so every rule passes (same technique, fixed rows or readout). If a rejected technique genuinely cannot solve this problem, drop it instead; never invent filler. `
     : `You listed no Desmos way. Search <gold_solutions> and the numbered library strategies for the Desmos angle on this structure${hints ? ` (${hints})` : ""}: graph the given relation and click a feature, regress an unknown against the givens or a clicked value, drag a slider until a condition appears, or filter a list. If the math way plugs the givens into a formula or rearranges one, graph that relationship with the unknown as x against the given value as a horizontal line and click where they meet. Add every Desmos way that genuinely solves it. `;
-  return `${problem}${fix}Keep every candidate that already passed unchanged, including the math way.`;
+  const choiceSearch = target.graphChoices ? "Compare graphing the original equation and every answer choice unchanged. Bind the selected label to its actual graph row, compare that graph with the original, and internally check intersections versus overlap. Fixed equations do not need an artificial slider or regression. If a rejected formulation cannot be repaired, try a genuinely different relevant representation before returning only paper math. " : "";
+  return `${problem}${fix}${choiceSearch}Keep every candidate that already passed unchanged, including the math way.`;
 }
 
 /**

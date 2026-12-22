@@ -10,7 +10,7 @@ import { WorkspaceAppearance } from "./appearance-provider";
 import styles from "./guest-auth-provider.module.css";
 import authStyles from "@/app/login/page.module.css";
 
-export type SignInReason = "solve" | "save" | "practice" | "lesson" | "tutor" | "account";
+export type SignInReason = "solve" | "save" | "practice" | "bank" | "lesson" | "tutor" | "account";
 type BeforeSignIn = () => void | Promise<void>;
 type SignInRequest = { reason: SignInReason; next: string; beforeRedirect?: BeforeSignIn };
 type OpenSignIn = (reason: SignInReason, next?: string, beforeRedirect?: BeforeSignIn) => void;
@@ -21,6 +21,7 @@ const descriptions: Record<SignInReason, string> = {
   solve: "Sign in to solve your question and keep the solution in History.",
   save: "Sign in to keep this technique in Saved tricks.",
   practice: "Sign in to practice this technique with a new question.",
+  bank: "Sign in to practice the full question bank and sync your progress.",
   lesson: "Sign in to start lessons and checkpoints.",
   tutor: "Sign in to ask the AI Tutor about this step.",
   account: "Sign in to see your saved questions and account.",

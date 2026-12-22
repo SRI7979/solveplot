@@ -75,6 +75,7 @@ export function createPracticeHandler(dependencies: PracticeDependencies) {
         if (body.previousToken && !previous) return failure("This practice session has expired. Start practice again from your solution.", 410, { kind: "expired" });
         if (previous && JSON.stringify(previous.source) !== JSON.stringify(body.source)) return failure("Start practice again from the selected solution.", 400);
         const source = body.source;
+        if (source.kind === "bank") return failure("Choose another question from the question bank.", 422, { kind: "unsupported" });
         const context = source.kind === "solve"
           ? await contextFromSolve(dependencies.getCache(), source.cacheKey, source.methodId)
           : source.kind === "lesson" ? await dependencies.getLessonContext?.(source.slug)

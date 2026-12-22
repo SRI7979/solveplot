@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { guidesForLesson } from "@/lib/study-links";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Copy, Lightbulb, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Copy, RotateCcw, X } from "lucide-react";
+import { HintIcon } from "@/components/product-icons";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
 import { LearnTheme } from "@/components/learn-theme";
 import MathText from "@/components/math-text";
@@ -178,13 +180,14 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             {stats.assisted > 0 && <p className={styles.assistedNote}>{stats.assisted} {stats.assisted === 1 ? "exercise reviewed" : "exercises reviewed"} with help</p>}
             <ul className={styles.takeaways}>{journey.summary.map(text => <li key={text}><Check size={18} /><span><MathText>{text}</MathText></span></li>)}</ul>
             {next && <Link href={next.href} className={styles.nextLesson} onClick={persist}><span>{next.checkpoint ? "Put it together" : "Up next"}<strong>{next.title}</strong></span><ArrowRight size={22} /></Link>}
-            <button type="button" className={styles.textButton} onClick={restart}><RotateCcw size={16} />Practise this lesson again</button>
+            {guidesForLesson(sessionId).map(guide => <Link key={guide.guide} href={`/guides/${guide.guide}`} className={styles.textButton} onClick={persist}>Read the guide: {guide.title}</Link>)}
+            <button type="button" className={styles.textButton} onClick={restart}><RotateCcw size={16} />Practice this lesson again</button>
           </div> : <>
             <div className={styles.teaching}>{slide.body.map(paragraph => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
             {showExplorer ? <FunctionExplorer /> : slide.visual && <TeachingVisual visual={slide.visual} />}
             {slide.entries && <div className={styles.entries}>{slide.entries.map(entry => <Entry key={entry.latex} {...entry} />)}</div>}
-            {showCalculator && <div className={styles.calculator} data-testid="lesson-calculator"><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} stateKey={calculatorKey} initialExpressionsOpen showStepTrace={false} /></CalculatorVerificationProvider></div>}
-            {slide.note && <p className={styles.note}><Lightbulb size={16} /><MathText>{slide.note}</MathText></p>}
+            {showCalculator && <div className={styles.calculator} data-testid="lesson-calculator"><CalculatorVerificationProvider><DesmosCalculator expressions={setup.expressions} bounds={setup.bounds} revision={revision} stateKey={calculatorKey} initialExpressionsOpen showStepTrace={false} lightFooter /></CalculatorVerificationProvider></div>}
+            {slide.note && <p className={styles.note}><HintIcon size={16} /><MathText>{slide.note}</MathText></p>}
             {check?.kind === "choice" && <fieldset className={styles.answers} disabled={resolved} data-count={check.choices.length}>
               <legend className={styles.srOnly}>{slide.title}</legend>
               {choices.map((choice, index) => <label key={choice.id} data-selected={attempt.input === choice.id} data-correct={attempt.submitted && attempt.correct && attempt.input === choice.id} data-wrong={attempt.submitted && !attempt.correct && attempt.input === choice.id}><input type="radio" name={`${sessionId}-${slide.id}`} value={choice.id} checked={attempt.input === choice.id} onChange={() => choose(choice.id)} aria-describedby={attempt.submitted || attempt.invalid ? feedbackId : undefined} /><span className={styles.answerKey}>{attempt.submitted && attempt.correct && attempt.input === choice.id ? <Check size={16} /> : index + 1}</span><span><MathText>{choice.text}</MathText></span></label>)}
@@ -207,7 +210,7 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             if (resolved) setHelp(attempt.assisted ? "solution" : "explanation");
             else { update({ assisted: true, submitted: false, invalid: false, firstTryCorrect: false, feedback: check.explanation, hint: false }); setHelp("solution"); }
           }}><span>{resolved ? attempt.assisted ? "Explanation" : "Why?" : "Show me how"}<CircleHelp size={16} /></span></button>}
-          {check && !resolved && attempt.tries < 2 && <button type="button" className={styles.hintButton} aria-haspopup="dialog" onClick={() => { update({ hint: false, usedHint: true }); setHelp("hint"); }}><Lightbulb size={18} /><span>Get a hint</span></button>}
+          {check && !resolved && attempt.tries < 2 && <button type="button" className={styles.hintButton} aria-haspopup="dialog" onClick={() => { update({ hint: false, usedHint: true }); setHelp("hint"); }}><HintIcon size={18} /><span>Get a hint</span></button>}
           {complete ? <Link href={backHref} className={styles.primary} onClick={persist}><span>Back to lessons<ArrowRight size={18} /></span></Link> : <button type="button" className={styles.primary} disabled={!hydrated || Boolean(check && !resolved && !attempt.submitted && !attempt.input.trim())} onClick={advance}><span>{primaryLabel}{primaryLabel === "Continue" && <ArrowRight size={18} />}</span></button>}
         </div>
       </footer>

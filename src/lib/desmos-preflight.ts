@@ -1,3 +1,4 @@
+import type { DataTable } from "./desmos-data-table";
 import { applyAnswerState, numbersMatch, type RowEvaluation } from "./answer-consistency";
 import { normalizeDesmosExpressions } from "./desmos-latex";
 import type { AnswerState, SolutionResult } from "./solver-schema";
@@ -25,12 +26,14 @@ export type CalculatorItem = {
   latex: string;
   color: string;
   sliderBounds?: SliderBounds;
+  type?: "table";
+  columns?: Array<{ id: string; latex: string; values: string[]; color: string }>;
 };
 
 /** A setExpressions batch plus a key identifying its content (not its colors). */
 export type CalculatorPayload = { key: string; items: CalculatorItem[] };
 
-type RowInput = { latex: string; slider?: SliderBounds | null };
+type RowInput = { latex: string; table?: DataTable; slider?: SliderBounds | null };
 
 /** Build an explicitly selected state. Hidden verification may use the answer
  * state; visible teaching starts at the authored discovery state. */
@@ -47,16 +50,19 @@ export function sliderDiscoveryRows<T extends RowInput>(rows: readonly T[], stat
 }
 
 export function calculatorPayload(rows: readonly RowInput[], answerState: AnswerState | null | undefined, mode: "answer" | "discovery" = "answer"): CalculatorPayload {
-  const normalized = normalizeDesmosExpressions(rows.map(({ latex, slider }) => ({ latex, purpose: "", ...(slider ? { slider } : {}) })));
+  const normalized = normalizeDesmosExpressions(rows.map(({ latex, slider, table }) => ({ latex, table, purpose: "", ...(slider ? { slider } : {}) })));
   const loaded = mode === "answer" ? applyAnswerState(normalized, answerState) : sliderDiscoveryRows(normalized, answerState);
   const items = loaded.map((row, index) => ({
     id: `${ROW_ID_PREFIX}${index + 1}`,
     latex: row.latex,
+    ...(row.table ? { type: "table" as const, columns: row.table.columns.map((column, c) => ({ ...column,
+      id: `${ROW_ID_PREFIX}${index + 1}_column${c + 1}`, color: EXPRESSION_COLORS[index % EXPRESSION_COLORS.length],
+    })) } : {}),
     color: EXPRESSION_COLORS[index % EXPRESSION_COLORS.length],
     ...(row.slider && row.slider.min < row.slider.max && row.slider.step > 0 ? { sliderBounds: row.slider } : {}),
   }));
   return {
-    key: JSON.stringify(items.map(({ latex, sliderBounds }) => [latex, sliderBounds ?? null])),
+    key: JSON.stringify(items.map(({ latex, sliderBounds, columns }) => [latex, sliderBounds ?? null, columns ?? null])),
     items,
   };
 }
@@ -134,6 +140,13 @@ export function checkMethodReadout(result: SolutionResult | null | undefined, ve
   };
 }
 
+/** An observed calculator disagreement needs correction, not an unchecked
+ * math-only fallback repeating the same model answer. Syntax errors alone do
+ * not trigger this guard. */
+export function hasReadoutConflict(verdict: { status: string; errors?: RowError[] } | undefined): boolean {
+  return verdict?.status === "error" && Boolean(verdict.errors?.some(error => error.message.startsWith("The calculator readout ")));
+}
+
 export type PreflightRun<M> = {
   verdicts: Map<string, PreflightVerdict>;
   /** The first method in rank order the engine reported clean, or null when none was. */
@@ -170,7 +183,9 @@ export async function preflightInRankOrder<M extends Checkable>(
       : trusted
         ? ({ status: "clean", rows: method.rows.length, evaluations: {} } as const)
         : await check(calculatorPayload(method.rows, method.answerState));
-    const verdict = checkMethodReadout(method.result, engineVerdict);
+    const verdict: PreflightVerdict = method.rows.length === 0 && [...verdicts.values()].some(hasReadoutConflict)
+      ? { status: "error", rows: 0, errors: [{ row: 1, message: "A calculator readout contradicted this solve. Recheck the answer before offering a math-only fallback." }] }
+      : checkMethodReadout(method.result, engineVerdict);
     if (options.isCancelled?.()) break;
     verdicts.set(method.id, verdict);
     options.onVerdict?.(method, verdict, !trusted);

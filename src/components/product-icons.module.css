@@ -1,0 +1,15 @@
+.icon {
+  --icon-blue:#137ca9; --icon-blue-soft:#dceff8;
+  --icon-teal:#278679; --icon-teal-soft:#dcf0ea;
+  --icon-violet:#7960b1; --icon-violet-soft:#eee7fa;
+  --icon-amber:#ac741b; --icon-amber-soft:#fff0c9;
+  --icon-ink:#405467;
+  flex-shrink:0; vertical-align:middle;
+}
+:global(html[data-theme="dark"]) .icon {
+  --icon-blue:#9bdcff; --icon-blue-soft:#29434f;
+  --icon-teal:#8ed4c4; --icon-teal-soft:#29483f;
+  --icon-violet:#c6b3ef; --icon-violet-soft:#3d354e;
+  --icon-amber:#f0c777; --icon-amber-soft:#4a402b;
+  --icon-ink:#dce6ec;
+}

@@ -11,8 +11,8 @@ export default function LearnHelp({ path }: { path: LearnPathId }) {
   const id = useId();
   const title = path === "sat" ? "SAT math topics" : "Desmos skills";
   const description = path === "sat"
-    ? "Build the math behind SAT questions, from algebra and advanced math to data, geometry, and trigonometry. Guided examples and short checks help you practise each idea and see why an answer works. You’ll also use Desmos where it can make the work clearer or faster. Start with a topic you need, then use its checkpoint to see what needs another look."
-    : "Learn to use Desmos for SAT Math, starting with expressions, graphs, and tables, then moving into sliders, lists, and regression. You’ll try the calculator as you go and practise spotting which approach fits a question. Short checks and section checkpoints help you check your understanding before moving on to a new problem.";
+    ? "Practice the math tested on the SAT: algebra, advanced math, data, geometry, and trigonometry. Each lesson pairs worked examples with exercises and uses Desmos when it helps. Choose a topic you need, then take its four-question checkpoint to check your understanding."
+    : "Learn what to type in Desmos and how to read its answers. Start with expressions and graphs, then practice tables, sliders, lists, and fitting unknown values with regression. Use the calculator inside each lesson, answer short exercises, and finish each level with a four-question checkpoint.";
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };

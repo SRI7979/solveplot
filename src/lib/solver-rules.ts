@@ -1,4 +1,5 @@
 import { analyzePlan } from "./desmos-latex";
+import { fixedLineRelation, type LineRelation } from "./fixed-graph-comparison";
 import { affineForm, affineSolutionSpace, determinedValue, differenceForm, parseDecimal, type AffineForm, type NameRole, type Rational } from "./linear-forms";
 import { isScalarPolynomial, polynomialReadoutValue } from "./polynomial-invariants";
 import type { ConditionType, DistinguishMethod, Parameter, Solution } from "./solver-schema";
@@ -592,6 +593,10 @@ export function findListShapeViolations(expressions: ReadonlyArray<{ latex: stri
  */
 
 function isGraphableEquation(latex: string): boolean {
+  // Desmos draws scalar f(x)=... definitions themselves; asking for y=f(x)
+  // or a second y=... row adds no visual evidence.
+  if (/^\s*[a-z](?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9])?\s*\(\s*x\s*\)\s*=\s*[^=]+$/.test(latex) &&
+      !REGRESSION_OP.test(latex) && !/[\[\]]/.test(latex)) return true;
   // Once TeX commands (\max) and subscripted list names (x_{1}) are removed,
   // every remaining x or y is a coordinate, including a juxtaposed one such
   // as the y in "7x=py" or the x in "7x".
@@ -602,6 +607,10 @@ function isGraphableEquation(latex: string): boolean {
 }
 
 export function checkConditionCompleteness(input: {
+  /** Independently proved from exact source points, never a model claim. */
+  coincidentFitVerified?: boolean;
+  /** Exact comparison of source-matched graphs and all transcribed choices. */
+  fixedLineComparison?: LineRelation;
   conditionType: ConditionType | null;
   distinguishes: DistinguishMethod | null;
   result: Solution["result"];
@@ -609,6 +618,12 @@ export function checkConditionCompleteness(input: {
   expressions: ReadonlyArray<{ latex: string }>;
 }): { distinguishes: DistinguishMethod } | { error: string } | null {
   if (input.conditionType === null) return null;
+  if (input.fixedLineComparison) {
+    const required = input.conditionType === "no-solution" ? "parallel-distinct" : "coincident";
+    return input.fixedLineComparison === required ? { distinguishes: "visual-parallel-vs-overlap" } :
+      { error: "The verified fixed-graph relationship disagrees with the declared solution-count condition." };
+  }
+  if (input.conditionType === "infinitely-many" && input.coincidentFitVerified) return { distinguishes: "two-point-fit-checked" };
 
   const result = input.result;
   const plan = analyzePlan(input.expressions);
@@ -619,13 +634,26 @@ export function checkConditionCompleteness(input: {
     input.answerState !== null &&
     rows.some((row) => plan.rows[row - 1]?.names.has(input.answerState!.param));
   const graphRows =
-    result && "type" in result && (result.type === "graph_overlap" || result.type === "intersection")
+    result && "type" in result && (result.type === "graph_overlap" || result.type === "intersection" || result.type === "visual_choice")
       ? [result.row, ...result.relatedRows].filter((row): row is number => row !== null)
       : result && "type" in result && result.type === "slider_condition"
         // Listing the slider itself among relatedRows does not make it a graph.
         ? ((graphs) => (sliderMovesGraphs(graphs) ? graphs : []))(result.relatedRows.filter((row) => row !== result.row))
         : [];
   const distinctGraphRows = [...new Set(graphRows)];
+  // Fixed equations need no slider or fitted parameter. Prove their complete
+  // relationship instead of trusting a visual label or a finite graph window.
+  if (distinctGraphRows.length === 2) {
+    const relation = fixedLineRelation(
+      input.expressions[distinctGraphRows[0] - 1]?.latex ?? "",
+      input.expressions[distinctGraphRows[1] - 1]?.latex ?? "",
+    );
+    if (relation) {
+      const required = input.conditionType === "no-solution" ? "parallel-distinct" : "coincident";
+      return relation === required ? { distinguishes: "visual-parallel-vs-overlap" } :
+        { error: `The two fixed equations are ${relation}, which does not establish ${input.conditionType}.` };
+    }
+  }
   // The graphs show the answer value when a slider opens there (answerState)
   // or when the parameter is one a regression row fits: Desmos then draws
   // every row that uses it at the fitted value, with no slider to position.
@@ -649,10 +677,10 @@ export function checkConditionCompleteness(input: {
   const conditionLabel = input.conditionType === "no-solution" ? "no solution" : "infinitely many solutions";
   return {
     error:
-      `This question asks for a parameter value that makes the system have ${conditionLabel}. Matching slopes ` +
+      `This question requires a system with ${conditionLabel}. Matching slopes ` +
       "or coefficient ratios alone is necessary but not sufficient: it is equally satisfied by the OPPOSITE " +
-      "condition (two coincident lines vs. two distinct parallel lines). Make the distinction observable: graph " +
-      "BOTH original equations with the parameter set to the answer value (set answerState so the slider opens " +
+      "condition (two coincident lines vs. two distinct parallel lines). For fixed-equation choices, copy the original equation and every choice unchanged, bind the chosen graph to its answer label, and name both compared graph rows in the visual readout. Do not invent a parameter. For a parameter-dependent system, make the distinction observable: graph " +
+      "BOTH original equations with the parameter set to the answer value. Scalar f(x)=... and g(x)=... definitions already graph both sides; reuse their row numbers without adding duplicate y=... rows. (Set answerState so the slider opens " +
       "there, or let a regression row fit the parameter so both graphs use its fitted value) and set result.type " +
       "to graph_overlap naming both rows (or slider_condition with both graphed rows as relatedRows), so a parallel-but-distinct pair looks " +
       'visibly different from one line drawn twice, then set distinguishes to "visual-parallel-vs-overlap". ' +

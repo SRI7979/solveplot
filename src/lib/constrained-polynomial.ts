@@ -1,5 +1,6 @@
 import { affineForm, affineSolutionSpace, differenceForm, toNumber, type NameRole } from "./linear-forms";
 import { isScalarPolynomial, polynomialReadoutValue } from "./polynomial-invariants";
+import { unwrapMathDelimiters } from "./math-delimiters";
 
 const REQUEST = String.raw`(?:What\s+is\s+(?:the\s+)?value\s+of|Find(?:\s+the\s+value\s+of)?|Evaluate)`;
 const DECLARED = new RegExp(String.raw`^Real\s+numbers\s+(.+?)\s+satisfy\s+(.+?)\.\s*${REQUEST}\s*:?\s+(.+?)\s*[?.]?$`, "i");
@@ -9,7 +10,7 @@ const SYMBOL = /\\[A-Za-z]+|[A-Za-z](?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9])?/g;
 
 function normalize(text: string) {
   const powers: Record<string, string> = { "²": "^2", "³": "^3", "⁴": "^4", "⁵": "^5", "⁶": "^6" };
-  return text.replace(/[²³⁴⁵⁶]/g, power => powers[power]).replace(/[−–]/g, "-").replace(/\$/g, "").replace(/\s+/g, " ").trim();
+  return unwrapMathDelimiters(text).replace(/[²³⁴⁵⁶]/g, power => powers[power]).replace(/[−–]/g, "-").replace(/\s+/g, " ").trim();
 }
 
 /** Complete, bounded language grammar, not extraction of a convenient equation

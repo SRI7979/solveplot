@@ -92,7 +92,9 @@ test("every candidates prompt carries the SolvePlot standard, the gold solutions
   assert.ok(instructions.indexOf("\n<gold_solutions>\n") < instructions.indexOf("\n<strategy_library>\n"), "the standard comes before the catalog");
   assert.match(instructions, /Search the numbered strategies in <strategy_library> BEFORE doing any\s+ordinary math/);
   assert.match(instructions, /is there a strategy in the library that avoids\s+this\?/);
-  assert.match(instructions, /e\. traditional algebra, last/);
+  assert.match(instructions, /List the math way as well/);
+  assert.match(instructions, /There is no required technique order/);
+  assert.match(instructions, /Have we found the easiest Desmos representation/);
   assert.match(instructions, /Measure the student's effort\s+BEFORE the calculator row/);
   const gold = instructions.slice(instructions.indexOf("\n<gold_solutions>\n"), instructions.indexOf("</gold_solutions>"));
   assert.match(gold, /"id": "015"/);

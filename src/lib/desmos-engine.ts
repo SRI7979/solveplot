@@ -1,3 +1,4 @@
+import { dataTableSchema } from "./desmos-data-table";
 import {
   verdictFromAnalysis,
   type CalculatorItem,
@@ -13,7 +14,7 @@ import {
  */
 export type DesmosCalculatorInstance = {
   expressionAnalysis: DesmosAnalysis;
-  getExpressions: () => Array<{ id?: string; latex?: string }>;
+  getExpressions: () => Array<{ id?: string; latex?: string; columns?: Array<{ latex?: string; values?: string[] }> }>;
   observe: (name: string, callback: () => void) => void;
   unobserve: (name: string) => void;
   observeEvent: (name: string, callback: () => void) => void;
@@ -159,6 +160,11 @@ export function createPreflightEngine(
 
   return {
     check(payload) {
+      // Desmos's public analysis can mark the table container clean despite a
+      // bad cell. Only our validated literal paired-data subset is insertable.
+      const invalidTables = payload.items.flatMap((item, index) => item.type === "table" && !dataTableSchema.safeParse({ columns: item.columns }).success
+        ? [{ row: index + 1, message: "Invalid table data: use matching columns of finite numbers or fractions." }] : []);
+      if (invalidTables.length) return Promise.resolve({ status: "error", rows: payload.items.length, errors: invalidTables } as const);
       if (payload.items.length === 0)
         return Promise.resolve({ status: "clean", rows: 0, evaluations: {} });
       const next = queue.then(() => run(payload));

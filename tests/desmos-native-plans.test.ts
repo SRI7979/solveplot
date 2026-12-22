@@ -5,7 +5,7 @@ import { desmosNativePlan, repairDesmosNativePlans, repairSavedNativeSolution } 
 import { candidatesResponse, graphCandidate, paperCandidate, providerBody } from "./method-fixtures";
 import { candidatesResponseSchema, selectMethods } from "../src/lib/strategy-selection";
 import { validateExplanationQuality } from "../src/lib/method-presentation";
-import { createMemorySolveCache, type CacheEntry } from "../src/lib/solve-cache";
+import { createMemorySolveCache, explanationSchema, type CacheEntry } from "../src/lib/solve-cache";
 import { explainMethod, resolveEntry, solveProblem, type PipelineDeps } from "../src/lib/solve-pipeline";
 
 // Publicly reusable structures, with coefficients distinct from the private audit captures.
@@ -72,8 +72,49 @@ test("line-parabola intersection wording recognizes a general tangent family and
     assert.equal(selected.methods.find(method => method.id === selected.winnerId)?.techniqueId, "vertex-of-difference");
   }
   assert.equal(desmosNativePlan(INTERSECTION_QUESTION.replace("3x^2", "3x²"))?.candidate.answer, "25/12");
-  assert.equal(desmosNativePlan(INTERSECTION_QUESTION.replace("6x - k", "6x + k"))?.explanation.handMath, null);
-  assert.match(desmosNativePlan(INTERSECTION_QUESTION)!.explanation.handMath!, /change the sign/);
+  assert.match(desmosNativePlan(INTERSECTION_QUESTION.replace("6x - k", "6x + k"))?.explanation.handMath ?? "", /Concepts:.*Manual algebra: None\. Manual calculations: None\. Desmos:/);
+  assert.match(desmosNativePlan(INTERSECTION_QUESTION)!.explanation.handMath!, /height you click equals -k/);
+  assert.match(desmosNativePlan(INTERSECTION_QUESTION)!.explanation.handMath!, /multiply both sides by -1/i);
+});
+
+test("authored graph, regression, slider, and list explanations disclose their setup and next actions", () => {
+  const listQuestion = "A quadratic function f is defined by f(x) = ax^2 + bx + c, where a is an integer greater than 1. The graph of y = f(x) in the xy-plane has x-intercepts at (-2, 0) and (8, 0). Which of the following could be the value of a + b?";
+  const choices = ["-11", "-12", "-13", "-15"].map((text, i) => ({ label: "ABCD"[i], text }));
+  const cases = [
+    { question: nativeCases[0].question, choices: null },
+    { question: INTERSECTION_QUESTION, choices: null },
+    { question: nativeCases[3].question, choices: null },
+    { question: nativeCases[4].question, choices: null },
+    { question: nativeCases[6].question, choices: null },
+    { question: listQuestion, choices },
+  ];
+  const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+  for (const { question, choices } of cases) {
+    const plan = desmosNativePlan(question, choices)!;
+    assert.ok(plan, question);
+    assert.doesNotThrow(() => explanationSchema.parse(plan.explanation), question);
+    const selected = selectMethods(candidatesResponseSchema.parse(candidatesResponse([plan.candidate], { question, choices })));
+    const method = selected.methods.find((method) => !method.rejected)!;
+    assert.doesNotThrow(() => validateExplanationQuality(method, plan.explanation, true), question);
+    for (const paragraph of [...plan.explanation.purposes, plan.explanation.readAnswer!]) {
+      const count = [...segmenter.segment(paragraph)].length;
+      assert.ok(count >= 2 && count <= 4, `${count} sentences: ${paragraph}`);
+    }
+  }
+  const radical = desmosNativePlan(nativeCases[0].question)!.explanation;
+  assert.match(radical.purposes[1], /square gives f\(0\)=30/);
+  assert.match(radical.purposes[1], /brackets pair.*same order/);
+  const slider = desmosNativePlan(nativeCases[3].question)!.explanation;
+  assert.match(slider.purposes[0], /Multiplying 2.*4\+2a and -2b/);
+  assert.match(slider.purposes[0], /t for the overlap value of b/);
+  assert.match(slider.purposes[2], /0 is only a starting setting/);
+  const transformed = desmosNativePlan(nativeCases[4].question)!.explanation;
+  assert.match(transformed.purposes[0], /horizontal x stands for a/);
+  assert.match(transformed.purposes[0], /original input 1/);
+  const circle = desmosNativePlan(nativeCases[6].question)!.explanation;
+  assert.match(circle.purposes[1], /expanding each squared bracket gives the -2 terms/);
+  assert.match(circle.purposes[2], /r value comes from the fit in row 2/);
+  assert.match(desmosNativePlan(INTERSECTION_QUESTION)!.explanation.readAnswer!, /SolvePlot's exact check.*clicked decimal is an approximation/);
 });
 
 test("intersection tangency declines negation, extra conditions, nonnumeric curves and unsupported coefficient bounds", () => {

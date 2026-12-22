@@ -67,17 +67,17 @@ export function twoFactorFormsPlan(question: string): { candidate: Candidate; ex
       cost: { derivationSteps: 1, newPrimitives: 0, oneOffFacts: 0, setupConstructions: 0, manualIterations: 0 },
     },
     explanation: {
-      why: `Use x for the first factor's constant and y for the second factor's constant. The constant term of their product is xy, so it must equal ${constant}. At the original polynomial's variable equal to 1, the same product must equal ${leading}+${middle}+${constant}. Each intersection satisfies both conditions, so clicking both points reveals the two possible factor pairs.`,
+      why: `Use x and y for the two unknown numbers being added in the factors. They must multiply to ${constant}, the number with no variable attached in the original expression. Using 1 for the original expression's variable gives a second condition: the factors must multiply to ${leading}+${middle}+${constant}. Where the two graphs cross, both conditions are true, so those points give the two possible pairs.`,
       handMath: `Read k=${integerPair.y} from the whole-number point and l=${Number(nonintegerPair.x.toPrecision(12))} from the other point. Add these two displayed coordinates to get ${answer}.`,
       readAnswer: `Click both intersections of lines 1 and 2. The point ${point(integerPair)} has two whole-number coordinates, so its y-coordinate is k=${integerPair.y}. The point ${point(nonintegerPair)} has two noninteger coordinates, so its x-coordinate is l=${Number(nonintegerPair.x.toPrecision(12))}. Add k+l=${answer}.`,
       steps: [
-        "Enter both graph lines and click each intersection to reveal its coordinates",
-        `Label the whole-number point ${point(integerPair)} as (j,k) and the other point ${point(nonintegerPair)} as (l,m)`,
-        `Add the whole-number point's y-coordinate and the other point's x-coordinate: ${integerPair.y}+${Number(nonintegerPair.x.toPrecision(12))}=${answer}`,
+        "Enter both graph lines and click each place where the graphs cross. Each point gives a pair of numbers that meets both conditions.",
+        `The point ${point(integerPair)} has no fraction or decimal part in either coordinate, so it is the integer pair (j,k). The other point, ${point(nonintegerPair)}, has two noninteger coordinates, so label it (l,m).`,
+        `The question asks for k+l, so add the integer pair's y-value to the other point's x-value: ${integerPair.y}+${Number(nonintegerPair.x.toPrecision(12))}=${answer}.`,
       ],
       purposes: [
-        `The problem's constant term is ${constant}. The two factor constants multiply to that value, so xy=${constant} graphs the first condition with the first constant as x and the second as y.`,
-        `Set the original polynomial's variable to 1. The printed polynomial gives ${leading}+${middle}+${constant}, while the printed factors give (${p}+x)(${q}+y). Graphing this second condition with line 1 finds both factor assignments; the integer conditions tell you which point is (j,k) and which is (l,m).`,
+        `The number with no variable attached in the problem is ${constant}. It comes from multiplying the two unknown numbers in the factors, so call them x and y and graph xy=${constant} to show this first condition.`,
+        `Set the variable in the original expression to 1; the x and y in this graph still stand for the two unknown numbers in the factors. This gives ${leading}+${middle}+${constant} for the original expression and (${p}+x)(${q}+y) for the factors. Graph this second condition so its crossings with line 1 give both possible pairs, then use the whole-number pair for (j,k) and the other pair for (l,m).`,
       ],
     },
   };

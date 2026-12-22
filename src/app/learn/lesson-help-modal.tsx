@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { CircleHelp, Lightbulb, X } from "lucide-react";
+import { CircleHelp, X } from "lucide-react";
+import { HintIcon } from "@/components/product-icons";
 import styles from "./lesson-help-modal.module.css";
 
 /** A native dialog keeps focus and calculator interaction inside the active help. */
@@ -49,7 +50,7 @@ export default function LessonHelpModal({ title, hint = false, children, onClose
     onPointerDown={event => { backdropPointer.current = event.target === event.currentTarget && isOutside(event.clientX, event.clientY); }}
     onClick={event => { if (backdropPointer.current && event.target === event.currentTarget && isOutside(event.clientX, event.clientY)) onClose(); backdropPointer.current = false; }}>
     <header className={styles.header}>
-      <span className={styles.icon} aria-hidden="true">{hint ? <Lightbulb size={21} /> : <CircleHelp size={21} />}</span>
+      <span className={styles.icon} aria-hidden="true">{hint ? <HintIcon size={21} /> : <CircleHelp size={21} />}</span>
       <h2 id={titleId}>{title}</h2>
       <button type="button" className={styles.close} aria-label={`Close ${title.toLowerCase()}`} autoFocus onClick={onClose}><X size={21} /></button>
     </header>

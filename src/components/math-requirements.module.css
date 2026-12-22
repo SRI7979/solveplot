@@ -1,0 +1,74 @@
+.card {
+  container-type: inline-size;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--raised);
+}
+.heading {
+  margin: 0 0 16px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+  margin: 0;
+}
+.item {
+  min-width: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.item:last-child { padding-bottom: 0; }
+.label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 5px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+.icon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--selection-accent);
+  background: var(--selection-soft);
+}
+.detail {
+  margin: 0 0 0 38px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.none {
+  display: inline-flex;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+@container (min-width: 410px) {
+  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item { grid-column: 1 / -1; }
+  .item[data-kind="algebra"],
+  .item[data-kind="calculations"] { grid-column: auto; }
+}
+@media (max-width: 520px) {
+  .card { padding: 16px; border-radius: 16px; }
+}

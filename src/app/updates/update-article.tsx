@@ -1,25 +1,22 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronDown, Cpu, Layers3, Tag } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Cpu, Layers3 } from "lucide-react";
 import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import { UpdateVisual } from "./update-visual";
 import styles from "./updates.module.css";
 
 export function UpdateArticle({ update, standalone = false }: { update: ProductUpdate; standalone?: boolean }) {
   const Icon = update.category === "Learn" ? BookOpen : update.category === "Solver" ? Cpu : Layers3;
-  return <article id={update.id} className={styles.entry} data-category={update.category} aria-labelledby={`update-${update.id}`}>
-    {standalone ? <>
-      <div className={styles.documentIcon} aria-hidden="true"><Icon size={48} strokeWidth={1.4} /></div>
-      <h1 id={`update-${update.id}`} className={styles.articleTitle}>{update.title}</h1>
-      <dl className={`${styles.pageProperties} ${styles.articleProperties}`}><div><dt><Tag size={14} />Type</dt><dd><span className={styles.directoryTag} data-category={update.category}>{update.category}</span></dd></div><div><dt><CalendarDays size={14} />Released</dt><dd><time dateTime={update.date}>{new Date(`${update.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</time></dd></div></dl>
-    </> : <>
-      <div className={styles.category}><Icon size={15} />{update.category}<span className={styles.published}><time dateTime={update.date}>{new Date(`${update.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</time></span></div>
-      <h3 id={`update-${update.id}`}><Link href={`/updates/${update.id}`}>{update.title}</Link></h3>
-    </>}
+  const date = new Date(`${update.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return <article id={update.id} className={styles.entry} data-category={update.category} data-spot={standalone ? undefined : ""} aria-labelledby={`update-${update.id}`}>
+    <div className={styles.category}><span className={styles.tag} data-category={update.category}><Icon size={13} />{update.category}</span>{standalone ? <time dateTime={update.date}>{date}</time> : null}</div>
+    {standalone
+      ? <h1 id={`update-${update.id}`} className={styles.articleTitle}>{update.title}</h1>
+      : <h3 id={`update-${update.id}`}><Link href={`/updates/${update.id}`}>{update.title}</Link></h3>}
     <p className={styles.summary}>{update.summary}</p>
     <UpdateVisual kind={update.visual} />
     {update.metrics && <dl className={styles.metrics}>{update.metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>}
-    <ul className={styles.changes}>{update.changes.map(change => <li key={change}><Check size={15} /><span>{change}</span></li>)}</ul>
-    {update.link && <Link href={update.link.href} className={styles.entryLink}>{update.link.label}<ArrowRight size={16} /></Link>}
+    <ul className={styles.changes}>{update.changes.map(change => <li key={change}><Check size={14} /><span>{change}</span></li>)}</ul>
+    {update.link && <Link href={update.link.href} className={styles.entryLink}>{update.link.label}<ArrowRight size={15} /></Link>}
     {update.comparison && <ModelComparison />}
     {!standalone && <Link className={styles.permalink} href={`/updates/${update.id}`}>Read update <ArrowUpRight size={14} /></Link>}
   </article>;

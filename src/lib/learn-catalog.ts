@@ -29,17 +29,17 @@ export const LEARN_PATHS = [
 
 /** Lightweight catalog metadata; authored content is loaded only on a lesson page. */
 export const LESSONS = [
-  { slug: "introduction-to-desmos", title: "Introduction to Desmos", description: "Functions, inputs, and graph points", path: "desmos", category: "Getting started", difficulty: "Beginner", status: "available" },
+  { slug: "introduction-to-desmos", title: "Introduction to Desmos", description: "Enter a function and read its values", path: "desmos", category: "Getting started", difficulty: "Beginner", status: "available" },
   { slug: "graphing-equations", title: "Graphing equations", description: "Graph equations and read solutions", path: "desmos", category: "Getting started", difficulty: "Beginner", status: "available" },
-  { slug: "tables", title: "Tables", description: "Data entry and function tables", path: "desmos", category: "Getting started", difficulty: "Beginner", status: "available" },
+  { slug: "tables", title: "Tables", description: "Enter data and read values in a table", path: "desmos", category: "Getting started", difficulty: "Beginner", status: "available" },
   { slug: "intersections-and-intercepts", title: "Intersections and intercepts", description: "Crossing points and axis intercepts", path: "desmos", category: "Working with graphs", difficulty: "Beginner", status: "available" },
   { slug: "sliders", title: "Sliders", description: "Parameters and changing graphs", path: "desmos", category: "Working with graphs", difficulty: "Intermediate", status: "available" },
-  { slug: "lists", title: "Lists", description: "Calculations and list filters", path: "desmos", category: "Working with data", difficulty: "Intermediate", status: "available" },
-  { slug: "regression", title: "Regression", description: "Quadratic regression with three points", path: "desmos", category: "Fitting models", difficulty: "Intermediate", status: "available" },
+  { slug: "lists", title: "Lists", description: "Calculate with lists and filter results", path: "desmos", category: "Working with data", difficulty: "Intermediate", status: "available" },
+  { slug: "regression", title: "Regression", description: "Fit a quadratic curve to three points", path: "desmos", category: "Fitting models", difficulty: "Intermediate", status: "available" },
   { slug: "functions-and-transformations", title: "Functions and transformations", description: "Function values and graph shifts", path: "desmos", category: "Working with graphs", difficulty: "Intermediate", status: "available" },
   { slug: "restrictions", title: "Restrictions", description: "Domain limits and minimum values", path: "desmos", category: "Working with graphs", difficulty: "Intermediate", status: "available" },
   { slug: "answer-choice-testing", title: "Answer-choice testing", description: "Test several choices at once", path: "desmos", category: "Testing answers", difficulty: "Intermediate", status: "available" },
-  { slug: "bracket-regression", title: "Advanced and bracket regression", description: "Fit several conditions at once", path: "desmos", category: "Fitting models", difficulty: "Advanced", status: "available" },
+  { slug: "bracket-regression", title: "Advanced and bracket regression", description: "Let Desmos fit unknowns to several conditions", path: "desmos", category: "Fitting models", difficulty: "Advanced", status: "available" },
   { slug: "advanced-desmos-shortcuts", title: "Advanced Desmos shortcuts", description: "Distance and midpoint tools", path: "desmos", category: "Calculator tools", difficulty: "Advanced", status: "available" },
   { slug: "linear-equations", title: "Linear equations", description: "Solve equations and interpret constants in context.", path: "sat", category: "Algebra", difficulty: "Beginner", status: "available" },
   { slug: "linear-functions", title: "Linear functions", description: "Connect slope and intercepts to equations, tables, and graphs.", path: "sat", category: "Algebra", difficulty: "Beginner", status: "available" },

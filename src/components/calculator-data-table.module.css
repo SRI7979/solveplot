@@ -1,0 +1,11 @@
+.table {
+  border-collapse: collapse;
+  min-width: 12rem;
+  text-align: center;
+}
+.table th,
+.table td {
+  padding: .5rem 1.2rem;
+  border: 1px solid var(--border);
+}
+.table th { font-weight: 500; }

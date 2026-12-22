@@ -8,9 +8,27 @@ import { buildRetrievalIndex, retrieveStrategies, SHORTCUT_CHALLENGE_INSTRUCTION
 const library = readFileSync(new URL("../src/content/desmos-tricks.md", import.meta.url), "utf8");
 const index = buildRetrievalIndex(library);
 
-test("indexes only the 79 annotated strategies, preserving examples and cross-cutting rules", () => {
-  assert.equal(index.strategies.length, 79);
-  assert.deepEqual(index.strategies.map(strategy => strategy.number), Array.from({ length: 79 }, (_, i) => i + 1));
+test("condition-boundary retrieval is a search hypothesis with global and domain checks", () => {
+  for (const question of [
+    "The constants define a rational function with a vertical asymptote and an intercept. Find the greatest coefficient ratio.",
+    "A polynomial with unknown coefficients is tangent to a line. Find the minimum permitted parameter.",
+  ]) {
+    const result = retrieveStrategies(index, question);
+    assert.ok(result.structures.includes("function-conditions-boundary"));
+    assert.ok(result.strategyIds.includes(73));
+    assert.match(result.focusHint, /Search hypothesis only/);
+    assert.match(result.focusHint, /global extremum/);
+    assert.match(result.focusHint, /strict inequalities/);
+    assert.match(result.focusHint, /Normalize a coefficient only if/);
+    assert.match(result.focusHint, /Count deriving a ratio-coordinate graph/);
+    assert.doesNotMatch(result.focusHint, /a=-1|c=0|=-2/);
+  }
+  assert.ok(!retrieveStrategies(index, "Graph the vertical asymptote of 1/(x-3).").structures.includes("function-conditions-boundary"));
+});
+
+test("indexes only the 80 annotated strategies, preserving examples and cross-cutting rules", () => {
+  assert.equal(index.strategies.length, 80);
+  assert.deepEqual(index.strategies.map(strategy => strategy.number), Array.from({ length: 80 }, (_, i) => i + 1));
   assert.match(index.strategies[60].body, /1\. x_\{1\}=\[-6,0\]/);
   assert.ok(!index.strategies[78].body.includes("REGRESSION SAFETY"));
   for (const heading of ["REGRESSION SAFETY", "DESMOS-FIRST ROUTING", "WRITTEN FALLBACKS", "OUTPUT CONTRACT"]) assert.ok(index.footer.includes(heading));

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardCheck, Lightbulb, RotateCcw, ScanLine, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, RotateCcw, X } from "lucide-react";
+import { QuestionBankIcon, HintIcon, CalculatorIcon } from "@/components/product-icons";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
 import MathText from "@/components/math-text";
 import DesmosCalculator from "@/components/desmos-calculator";
@@ -117,7 +118,7 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
     <header className={base.topbar}>
       <Link href={backHref} className={base.exit} aria-label="Back to lessons"><X size={21} /></Link>
       <div className={base.course}>
-        <span className={base.courseIcon}><ClipboardCheck size={21} /></span>
+        <span className={base.courseIcon}><QuestionBankIcon size={21} /></span>
         <div><span>{checkpoint.path === "sat" ? "SAT math topics" : "Desmos skills"}</span><strong>{checkpoint.title}</strong></div>
       </div>
     </header>
@@ -140,7 +141,7 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
                 return <li key={question.id} data-assisted={result?.assisted}>
                   <span className={styles.resultNumber}>{index + 1}</span>
                   <div><strong>{question.title}</strong><span>{result?.assisted ? "Reviewed with the explanation" : result?.firstTryCorrect ? "Correct on first try" : "Correct after retrying"}{result?.hintUsed ? " · Used a hint" : ""}</span></div>
-                  {result?.assisted ? <Lightbulb size={18} /> : <Check size={18} />}
+                  {result?.assisted ? <HintIcon size={18} /> : <Check size={18} />}
                 </li>;
               })}
             </ol>
@@ -174,7 +175,7 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
                 aria-invalid={attempt.invalid || (attempt.submitted && !attempt.correct)}
                 aria-describedby={attempt.invalid || attempt.submitted ? "checkpoint-feedback" : undefined} />
             </form>}
-            {attempt.hintOpen && !attempt.assisted && <aside className={base.tip} role="status"><Lightbulb size={18} /><p><MathText>{check.hint}</MathText></p></aside>}
+            {attempt.hintOpen && !attempt.assisted && <aside className={base.tip} role="status"><HintIcon size={18} /><p><MathText>{check.hint}</MathText></p></aside>}
             {attempt.assisted && <aside className={base.walkthrough} role="status">
               <h2>Work through the solution</h2>
               {check.kind === "number" ? <ol>{check.solution.map((line) => <li key={line}><MathText>{line}</MathText></li>)}</ol>
@@ -182,12 +183,12 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
               <p><MathText>{check.explanation}</MathText></p>
               <small>This question is marked as reviewed with help.</small>
             </aside>}
-            <button type="button" className={"textControl " + base.mobileOpen} disabled={!hydrated} onClick={openCalculator}><ScanLine size={16} />Open calculator<ArrowRight size={14} /></button>
+            <button type="button" className={"textControl " + base.mobileOpen} disabled={!hydrated} onClick={openCalculator}><CalculatorIcon size={16} />Open calculator<ArrowRight size={14} /></button>
           </>}
         </div>
         {!complete && <footer className={base.footer} data-feedback={attempt.submitted ? attempt.correct ? "correct" : "incorrect" : undefined}>
           {(attempt.submitted || attempt.invalid) && !attempt.assisted && <div id="checkpoint-feedback" className={base.feedback} role="status">
-            <span>{attempt.correct ? <Check size={20} /> : <Lightbulb size={20} />}</span>
+            <span>{attempt.correct ? <Check size={20} /> : <HintIcon size={20} />}</span>
             <div><strong>{attempt.correct ? "That’s right" : attempt.invalid ? "Check the format" : "Try another answer"}</strong><p><MathText>{attempt.feedback}</MathText></p></div>
           </div>}
           {!finishedQuestion && attempt.attempts >= 2 && <button type="button" className={"textControl " + base.help}
@@ -195,7 +196,7 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
           <div className={base.footerActions}>
             <button type="button" className={"outlinedControl " + base.back} onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous question"><ArrowLeft size={18} /></button>
             {!finishedQuestion && <button type="button" className={"textControl " + base.hintButton} disabled={!hydrated}
-              onClick={() => updateAttempt({ hintOpen: !attempt.hintOpen, hintUsed: true })}><Lightbulb size={16} />{attempt.hintOpen ? "Hide hint" : "Need a hint?"}</button>}
+              onClick={() => updateAttempt({ hintOpen: !attempt.hintOpen, hintUsed: true })}><HintIcon size={16} />{attempt.hintOpen ? "Hide hint" : "Need a hint?"}</button>}
             <button type="button" className="primaryButton" onClick={advance}
               disabled={!hydrated || !finishedQuestion && (!attempt.input.trim() || attempt.submitted)}>
               {finishedQuestion ? step === total - 1 ? "See results" : "Next question" : "Check answer"}<ArrowRight size={17} />
@@ -205,10 +206,10 @@ export default function CheckpointReader({ checkpoint, progressScope }: { checkp
       </section>
       {!complete && <aside ref={calculator} id="checkpoint-calculator-panel" className={base.calculator} data-mobile-open={mobileCalculator} aria-label="Checkpoint calculator">
         <button type="button" className={base.mobileCalculatorToggle} disabled={!hydrated} onClick={() => setMobileCalculator((open) => !open)}
-          aria-expanded={mobileCalculator} aria-controls="checkpoint-calculator"><ScanLine size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
+          aria-expanded={mobileCalculator} aria-controls="checkpoint-calculator"><CalculatorIcon size={19} /><span>Calculator</span><ChevronDown size={18} /></button>
         <div id="checkpoint-calculator" className={base.calculatorContent}>
           <div className={base.calculatorBody}><CalculatorVerificationProvider>
-            <DesmosCalculator expressions={item.calculator.expressions} bounds={item.calculator.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} />
+            <DesmosCalculator expressions={item.calculator.expressions} bounds={item.calculator.bounds} revision={revision} initialExpressionsOpen showStepTrace={false} lightFooter />
           </CalculatorVerificationProvider></div>
           {item.calculator.expressions.length === 0 && <div className={base.calculatorNotes}>
             <button type="button" className={"textControl " + base.clearCalculator} onClick={() => setRevision((value) => value + 1)}><RotateCcw size={14} />Clear calculator</button>

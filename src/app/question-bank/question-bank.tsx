@@ -1,0 +1,130 @@
+"use client";
+import { guidesForSkills } from "@/lib/study-links";
+
+import Link from "next/link";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { ArrowRight, CircleCheck, CircleX, LockKeyhole, BarChart3, Bookmark, Search, Shuffle, X } from "lucide-react";
+import { useGuestAuth } from "@/components/guest-auth-provider";
+import { useQuestionBankProgress, resumeOrStartBankAttempt, saveBankResume, getBankMetrics } from "@/components/use-question-bank-progress";
+import type { BankQuestionSummary, BankSkill, QuestionBankQuestion } from "@/lib/question-bank-types";
+import { saveBankSession, type BankPracticeSession } from "@/lib/question-bank-session";
+import BankMenu from "./bank-menu";
+import BankSubjects from "./bank-subjects";
+import BankDifficultyFilter from "./bank-difficulty-filter";
+import { defaultBankFilters, linkedBankFilters, filterBankCatalog, type BankFilters } from "@/lib/question-bank-filters";
+import BankPracticeLoading from "./bank-practice-loading";
+import BankStats, { BankActivity } from "./bank-stats";
+import DifficultyMeter from "./difficulty-meter";
+import { bankStatuses } from "./bank-status";
+import BankDiagram from "./bank-diagram";
+import { domainDetails, skillDescriptions } from "./bank-catalog-content";
+import styles from "./bank-catalog.module.css";
+
+const BankExercise = lazy(() => import("./bank-exercise"));
+
+export type BankProps = { questions: QuestionBankQuestion[]; catalog: BankQuestionSummary[]; skills: BankSkill[]; scope: string; reviewOnly?: boolean; initialSkillId?: string };
+type Session = BankPracticeSession;
+
+const PROGRESS = ["All questions", "Unanswered", "Previously answered", "Previously incorrect", "Bookmarked"];
+
+function shuffledIds(ids: string[]) {
+  const shuffled = [...ids];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+function plural(count: number, word: string) { return `${count} ${word}${count === 1 ? "" : "s"}`; }
+
+
+
+export default function QuestionBank({ questions, catalog, skills, scope, reviewOnly = false, initialSkillId }: BankProps) {
+  const { requireSignIn, isGuest } = useGuestAuth();
+  const { progress } = useQuestionBankProgress(scope);
+  const catalogIds = useMemo(() => catalog.map(q => q.id), [catalog]);
+  const [filters, setFilters] = useState<BankFilters>(() => linkedBankFilters(skills, initialSkillId, reviewOnly));
+  const { selectedSkills: selected, difficulties, completion, search } = filters;
+  const [order, setOrder] = useState("Topic order");
+  function updateFilter<K extends keyof BankFilters>(key: K, value: BankFilters[K]) {
+    setFilters(current => ({ ...current, [key]: value }));
+  }
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const metrics = getBankMetrics(progress);
+  const statuses = bankStatuses(progress);
+  const skillTitle = (id: string) => skills.find(s => s.id === id)?.title ?? "";
+  const available = filterBankCatalog(catalog, skills, progress, filters);
+
+  function open(ids: string[], index = 0, attempts: Record<string, string> = {}, resumeId?: string, stopwatchEnabled = session?.stopwatchEnabled ?? false) {
+    const id = ids[index];
+    if (!id) return;
+    if (!questions.some(q => q.id === id)) { requireSignIn("bank", "/question-bank"); return; }
+    // Keep an in-progress answer and timer when returning after closing or reloading practice.
+    const existingId = resumeId ?? attempts[id];
+    const attemptId = existingId && progress.attempts[existingId]?.questionId === id ? existingId : resumeOrStartBankAttempt(scope, id);
+    saveBankResume(scope, { questionId: id, attemptId });
+    const next = { ids, index, attempts: { ...attempts, [id]: attemptId }, stopwatchEnabled };
+    saveBankSession(scope, next, catalogIds);
+    setSession(next);
+  }
+  function start(rows: BankQuestionSummary[] = available, first?: string, random = false) {
+    const orderedIds = rows.map(q => q.id);
+    const ids = (random || order === "Random") && !first ? shuffledIds(orderedIds) : orderedIds;
+    if (isGuest && !first && ids.includes("qb-001")) { ids.splice(ids.indexOf("qb-001"), 1); ids.unshift("qb-001"); }
+    open(ids, first ? Math.max(0, ids.indexOf(first)) : 0);
+  }
+  function reset() { setFilters(defaultBankFilters()); setOrder("Topic order"); }
+
+  const question = session ? questions.find(q => q.id === session.ids[session.index]) : null;
+  if (session && question) return <Suspense fallback={<BankPracticeLoading onExit={() => setSession(null)} />}><BankExercise key={`${scope}:${session.attempts[question.id]}`} question={question} skillTitle={skillTitle(question.skillId)} scope={scope}
+    attemptId={session.attempts[question.id]} position={session.index + 1} total={session.ids.length}
+    items={session.ids.map(id => ({ id, locked: !questions.some(q => q.id === id), attemptId: session.attempts[id] }))}
+    stopwatchEnabled={session.stopwatchEnabled} onStopwatchEnabledChange={enabled => {
+      const next = { ...session, stopwatchEnabled: enabled };
+      saveBankSession(scope, next, catalogIds); setSession(next);
+    }}
+    onJump={index => open(session.ids, index, session.attempts)} onExit={() => setSession(null)}
+    onBack={session.index > 0 ? () => open(session.ids, session.index - 1, session.attempts) : undefined}
+    onNext={session.index + 1 < session.ids.length ? () => open(session.ids, session.index + 1, session.attempts) : undefined} /></Suspense>;
+  return <div className={styles.page}>
+    <header className={styles.heading}>
+      <div><p className={styles.eyebrow}>SAT Math</p><h1>{reviewOnly ? "Saved questions" : "Question bank"}</h1><p className={styles.intro}>{catalog.length} questions across {skills.length} skills</p></div>
+      <Link href="/question-bank/analytics" className={styles.secondaryButton}><BarChart3 size={17} />Your progress</Link>
+    </header>
+
+    <section className={styles.library} aria-labelledby="bank-library-heading">
+      <div className={styles.sectionHeading}><div><h2 id="bank-library-heading">Questions</h2><p>{selected.length ? [...new Set(skills.filter(skill => selected.includes(skill.id)).map(skill => domainDetails[skill.domain].title))].join(" · ") : "All math subjects"}</p></div><button className={styles.secondaryButton} disabled={!available.length} onClick={() => start(available, undefined, true)}><Shuffle size={17} />Random practice</button></div>
+      <div className={styles.filters}>
+        <div className={styles.search}><Search size={19} aria-hidden="true" /><input ref={searchInput} type="search" value={search} onChange={event => updateFilter("search", event.target.value)} placeholder="Search questions or skills" aria-label="Search questions or skills" />
+          {search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { updateFilter("search", ""); searchInput.current?.focus(); }}><X size={17} /></button>}
+        </div>
+        <BankDifficultyFilter value={difficulties} onChange={value => updateFilter("difficulties", value)} />
+        <div className={styles.filterMenus}>
+          <BankMenu icon={null} label="Status" displayLabel={completion} value={completion} options={PROGRESS.map(value => ({ value }))} onSelect={value => updateFilter("completion", value)} />
+          <BankMenu icon={null} label="Practice order" displayLabel={order} value={order} options={[{ value: "Topic order" }, { value: "Random" }]} onSelect={setOrder} />
+        </div>
+      </div>
+      <div className={styles.resultBar}><p role="status">{plural(available.length, "question")} {available.length === catalog.length ? "available" : "match your filters"}</p><div>{(selected.length > 0 || difficulties.length > 0 || search || completion !== "All questions" || order !== "Topic order") && <button className={styles.reset} onClick={reset}>Clear filters<X size={14} /></button>}<button className={styles.primaryButton} disabled={!available.length} onClick={() => start()}>Practice these<ArrowRight size={17} /></button></div></div>
+      {guidesForSkills(selected).length > 0 && <p className={styles.intro}>Review the method: {guidesForSkills(selected).map((guide, index) => <span key={guide.guide}>{index > 0 && " · "}<Link href={`/guides/${guide.guide}`}>{guide.title}</Link></span>)}</p>}
+      <BankSubjects skills={skills} catalog={catalog} progress={progress} selected={selected} onChange={value => updateFilter("selectedSkills", value)} />
+      <div className={styles.questionList} aria-label="Matching questions">
+        {available.map(q => {
+          const skill = skills.find(skill => skill.id === q.skillId);
+          if (!skill) return null;
+          const status = statuses.get(q.id);
+          const locked = !questions.some(question => question.id === q.id);
+          const bookmarked = Boolean(progress.annotations[q.id]?.review);
+          return <article key={q.id} className={styles.questionCard}>
+            <div className={styles.questionArt} data-tone={domainDetails[skill.domain].tone}><BankDiagram domain={skill.domain} skill={skill.id} /></div>
+            <div className={styles.questionCopy}><p className={styles.questionMeta}>{domainDetails[skill.domain].title}<span aria-hidden="true">·</span>{skill.title}</p><h3>{q.title}</h3><p className={styles.questionDescription}>{skillDescriptions[q.skillId] ?? `Practice ${skill.title.toLowerCase()}.`}</p><div className={styles.questionTags}><span className={styles.difficulty}><DifficultyMeter difficulty={q.difficulty} /></span><span className={styles.status} data-status={status ?? "new"}>{status === "correct" ? <CircleCheck size={14} /> : status === "incorrect" ? <CircleX size={14} /> : null}{status === "correct" ? "Answered correctly" : status === "incorrect" ? "Try again" : "Not attempted"}</span>{bookmarked && <span className={styles.status}><Bookmark size={14} />Saved</span>}</div></div>
+            <button className={styles.practiceButton} onClick={() => start(available, q.id)} aria-label={`${locked ? "Sign in to practice" : "Practice"}: ${q.title}`}>{locked ? <LockKeyhole size={15} /> : null}{status ? "Review" : "Practice"}<ArrowRight size={17} /></button>
+          </article>;
+        })}
+        {!available.length && <div className={styles.empty}><Search size={25} /><h3>No matching questions</h3><p>Try another search or clear your filters.</p><button className={styles.secondaryButton} onClick={reset}>Clear filters</button></div>}
+      </div>
+    </section>
+    <section className={styles.activity} aria-label="Practice progress"><div className={styles.sectionHeading}><h2>Your practice</h2><Link href="/question-bank/analytics">View analytics<ArrowRight size={16} /></Link></div><BankStats metrics={metrics} compact />{metrics.attempted ? <BankActivity progress={progress} /> : <p className={styles.emptyActivity}>Check your first answer to start your activity trend.</p>}</section>
+    <p className={styles.reviewNote}>Original SolvePlot practice questions · Batch 1 is awaiting review</p>
+  </div>;
+}

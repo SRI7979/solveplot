@@ -23,7 +23,7 @@ export function affineInvariantPlan(question: string): {
   const answer = formatRational(value);
   const renameNote = names.every((name, index) => name === fittedNames[index])
     ? "Keep the question's letters."
-    : `Use ${names.map((name, index) => `${fittedNames[index]} for ${name}`).join(", ")}, so Desmos treats them as fitted numbers rather than graph coordinates.`;
+    : `Use ${names.map((name, index) => `${fittedNames[index]} for ${name}`).join(", ")}, so Desmos treats them as numbers to find rather than positions on the graph.`;
   return {
     candidate: {
       techniqueId: "parameter-regression", strategy: null, rung: 4,
@@ -40,13 +40,13 @@ export function affineInvariantPlan(question: string): {
     preserveInvariantAlternatives: true,
     structure: "The original constraints fix the requested expression. Fit those constraints and evaluate the original target directly.",
     explanation: {
-      why: "The original conditions fix the value of the whole expression, even when they leave individual numbers free. Reducing the expression with those conditions cancels every free variable. That is why any exact fit gives the same answer; a zero regression error alone would not prove this. Let Desmos fit the conditions and evaluate the original expression without rearranging or substituting by hand.",
+      why: "The whole expression has the same value for every set of numbers that meets the given conditions, even when the individual numbers can change. Desmos can therefore find one matching set and use it in the original expression. You do not need to rearrange the expression or replace any letters by hand. A matching fit alone would not prove this for an expression whose value can change.",
       handMath: null,
       readAnswer: `Read row 2: ${answer}. You do not need particular values of ${names.join(" and ")}; every solution of the original conditions gives this result.`,
       steps: [],
       purposes: [
-        `${renameNote} ${equations.length === 1 ? "Replace the original equation's equals sign with ~" : "Put the original left sides in one list and the matching right sides in another, joined by ~"} and leave ${fittedNames.join(" and ")} undefined. Desmos fits values satisfying the original conditions; they need not be unique.`,
-        "Enter the expression exactly as asked, using the same renamed letters. It has the same value for every allowed solution, so the result is independent of which solution the regression finds.",
+        `${renameNote} ${equations.length === 1 ? "Replace the original equation's equals sign with ~" : "Put the original left sides in one list and the matching right sides in another, joined by ~"} and leave ${fittedNames.join(" and ")} without fixed values, so Desmos can find numbers that make the given conditions true.`,
+        "Enter the expression exactly as asked, using the same renamed letters, to calculate it with the numbers Desmos found. Every set of numbers that meets the conditions gives this same result, so it is the answer even if Desmos could have chosen a different set.",
       ],
     },
   };

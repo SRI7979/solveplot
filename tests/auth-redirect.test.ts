@@ -4,6 +4,7 @@ import { safeAuthRedirect } from "../src/lib/auth-redirect";
 import { LESSONS } from "../src/lib/learn-catalog";
 import { LEARNING_UNITS } from "../src/lib/learning-path";
 import { getSiteOrigin, getSupabaseConfig } from "../src/lib/supabase/config";
+import { authCallbackDestination, googleAuthorizationUrl } from "../src/lib/google-oauth";
 
 test("auth redirects allow only known local destinations", () => {
   const history = "/history/11111111-1111-4111-8111-111111111111";
@@ -27,6 +28,28 @@ test("sign-in returns to a known lesson or checkpoint without accepting arbitrar
     "/learn/not-a-lesson", "/learn/checkpoint/not-a-checkpoint", "/learn/checkpoint/desmos-beginner/extra",
     "/learn/regression?next=https://evil.test", "/learn/../api/solve", "/learn/%2f%2fevil.test",
     "/learn/checkpoint/desmos-beginner#https://evil.test", "/learn?open=https://evil.test",
+  ]) assert.equal(safeAuthRedirect(path), "/solve");
+});
+
+test("question bank sign-in preserves exact practice, review, and analytics destinations", async () => {
+  for (const path of ["/question-bank", "/question-bank/analytics", "/question-bank?review=1"]) {
+    assert.equal(safeAuthRedirect(path), path);
+    assert.equal(authCallbackDestination(new URLSearchParams({ provider: "google", next: path }), true), path);
+    assert.equal(authCallbackDestination(new URLSearchParams({ next: path }), true), path);
+    let callback: URL | undefined;
+    await googleAuthorizationUrl({
+      signInWithOAuth: async ({ options }) => {
+        callback = new URL(options.redirectTo);
+        return { data: { url: "https://example.supabase.co/auth/v1/authorize?provider=google" }, error: null };
+      },
+    }, "https://solveplot.com", "https://example.supabase.co", path);
+    assert.equal(callback?.searchParams.get("next"), path);
+  }
+  for (const path of [
+    "/question-bank/qb-002", "/question-bank/analytics/extra", "/question-bank/../api/solve",
+    "/question-bank?next=https://evil.test", "/question-bank?review=1&next=//evil.test",
+    "/question-bank?review=0", "/question-bank?review=1&review=0", "/question-bank#//evil.test",
+    "/question-bank/%2f%2fevil.test", "/question-bank/analytics?next=//evil.test",
   ]) assert.equal(safeAuthRedirect(path), "/solve");
 });
 

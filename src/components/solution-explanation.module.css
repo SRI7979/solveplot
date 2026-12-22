@@ -50,6 +50,12 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
+.answerValue[data-prose] {
+  flex-basis: 100%;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+}
 .answerChoice {
   color: var(--muted);
   font-size: 11px;
@@ -92,22 +98,6 @@
 .ideaHeading h3 {
   margin: 0;
 }
-.handMath {
-  margin-top: 14px;
-  padding: 12px 15px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--raised);
-}
-.handMath h4 {
-  margin: 0 0 4px;
-  font-size: 12px;
-  color: var(--foreground);
-}
-.handMath p {
-  margin: 0;
-  font-size: 14px;
-}
 .sectionHeading {
   display: flex;
   align-items: center;
@@ -136,11 +126,6 @@
   border-bottom: 1px solid var(--border);
   outline: none;
 }
-.expressionSteps > li[data-active="true"] .stepNumber {
-  color: var(--primary-foreground);
-  background: var(--brand);
-  border-color: var(--brand);
-}
 .expressionSteps > li:nth-child(3n + 2) {
   --step-color: var(--secondary-accent);
   --step-soft: var(--secondary-soft);
@@ -168,6 +153,7 @@
   gap: 12px;
   padding: 0;
   border: 0;
+  border-radius: 12px;
   background: transparent;
   color: var(--foreground);
   text-align: left;
@@ -226,6 +212,7 @@
   color: var(--brand);
 }
 .equation {
+  cursor: pointer;
   margin-left: 44px;
   padding: 14px 13px;
   border: 1px solid var(--border);
@@ -239,7 +226,7 @@
   outline: 2px solid var(--selection-border);
   outline-offset: 3px;
 }
-.expressionSteps > li[data-active="true"] .equation {
+.expressionSteps > li[data-active="true"] > .equation {
   border-color: var(--selection-border);
   background: var(--selection-soft);
 }

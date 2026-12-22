@@ -299,7 +299,7 @@ html[data-theme="dark"] .solveplot-shell {
     border-radius: var(--radius-lg);
     background: var(--primary-button);
     color: var(--primary-foreground);
-    font-size: 15px;
+    font-size: 14px;
   }
   .primaryButton:hover {
     --press-face: var(--primary-button-hover);

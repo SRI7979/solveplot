@@ -23,12 +23,12 @@ const solution: GoldSolution = {
   needs_review: false,
 };
 
-test("the gold solutions load from their own folder: the original 14, the quadratic root, and the system combination", async () => {
+test("the gold solutions load from their own folder: the original 14, the quadratic root, the system combination, and the relative-position line, and graph-point data", async () => {
   const loaded = await loadGoldSolutions();
   assert.deepEqual(loaded.files, ["solveplot_gold_solutions.json"]);
-  assert.equal(loaded.solutionCount, 16);
+  assert.equal(loaded.solutionCount, 18);
   assert.equal(loaded.skippedReviewCount, 0);
-  assert.equal(loaded.solutions.length, 16);
+  assert.equal(loaded.solutions.length, 18);
   assert.match(loaded.prompt, /Parameter regression using multiple x-values/);
   assert.match(loaded.prompt, /Direct bracket regression for a small system/);
   assert.match(loaded.prompt, /\[-q-19w,2q-19w\] ~ \[-337,47\]/);
@@ -125,11 +125,23 @@ test("the system-combination gold solution fits both equations in one bracket re
 
 test("gold solutions become their own benchmark group, scored on the choice text, and only on request", async () => {
   const cases = await loadGoldCases();
-  assert.equal(cases.length, 16);
+  assert.equal(cases.length, 18);
   assert.ok(cases.every((item) => item.group === "gold" && item.labelProvenance === "human_verified_gold" && item.id.startsWith("gold/")));
   const quadratic = goldCase((gold as GoldSolution[]).find((item) => item.id === "015")!);
   assert.equal(quadratic.correctAnswer, "248", "a lettered answer is scored as the choice's text");
   assert.deepEqual(quadratic.choices, ["66", "132", "248", "296"]);
   assert.deepEqual(quadratic.gold, ["parameter-regression"]);
   assert.deepEqual((await loadGoldCases(["015"])).map((item) => item.id), ["gold/015"]);
+});
+
+test("the relative-position gold solution anchors the first point at 0 and never solves for k", () => {
+  const line = (gold as GoldSolution[]).find((item) => item.id === "017")!;
+  assert.equal(line.correct_answer, "33");
+  assert.equal(line.techniqueId, "linear-regression");
+  const rows = line.desmos_steps.slice(0, 4);
+  assert.deepEqual(rows, ["x_{1}=[0,7]", "y_{1}=[13,-15]", "y_{1}~mx_{1}+h", "x=-5"]);
+  // The fitted letter differs from the question's b, and no row contains k.
+  assert.doesNotMatch(rows.join(" "), /\bk\b|\bb\b/);
+  // The fitted line through (0, 13) and (7, -15) has slope -4, so x=-5 is at height 33.
+  assert.equal(13 + ((-15 - 13) / 7) * -5, 33);
 });

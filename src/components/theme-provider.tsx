@@ -8,7 +8,7 @@ export type ResolvedTheme = "light" | "dark";
 const STORAGE_KEY = "solveplot-theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const CHANGE_EVENT = "solveplot-theme-change";
-const SERVER_SNAPSHOT = "light:light";
+const SERVER_SNAPSHOT = "dark:dark";
 let memoryPreference: ThemePreference | null = null;
 
 type ThemeContextValue = {
@@ -23,9 +23,9 @@ function storedTheme(): ThemePreference {
   if (memoryPreference) return memoryPreference;
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return value === "light" || value === "dark" || value === "system" ? value : "light";
+    return value === "light" || value === "dark" || value === "system" ? value : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 

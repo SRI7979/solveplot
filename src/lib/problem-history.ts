@@ -1,3 +1,4 @@
+import { repairSavedFitGraphs } from "./repair-fit-graphs";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -88,10 +89,10 @@ export async function getProblem(userId: string, id: string) {
   const parsed = solutionSchema.parse(data.solution);
   // Older saved responses may contain Unicode math operators that render in
   // the explanation but fail in the Desmos API. Repair them on read too.
-  const solution = repairGraphGuidance(repairSavedNativeSolution({
+  const solution = repairGraphGuidance(repairSavedFitGraphs(repairSavedNativeSolution({
     ...parsed,
     expressions: normalizeDesmosExpressions(parsed.expressions),
-  }));
+  })));
   const inputText = originalProblemText(data.solution);
   const image = inputText ? null : await db.storage.from(BUCKET).createSignedUrl(data.image_path, 300);
   return { id: data.id as string, solution, inputText, imageUrl: image?.data?.signedUrl ?? null, created_at: data.created_at as string };
