@@ -100,6 +100,9 @@ export function repairProseText(text: string): string {
     (match) => "'".repeat((match.match(/\\prime|'/g) ?? []).length),
   );
   result = result.replace(/\^\{\\prime\}/g, "'").replace(/\\prime/g, "'");
+  // Image transcriptions often use the inline/display fraction variants.
+  // Normalize them before the existing balanced-brace fraction repair.
+  result = result.replace(/\\(?:tfrac|dfrac)\s*\{/g, "\\frac{");
   const balancedBraces = "(?:[^{}]|\\{[^{}]*\\})*";
   result = result.replace(
     new RegExp(`\\\\frac\\{(${balancedBraces})\\}\\{(${balancedBraces})\\}`, "g"),

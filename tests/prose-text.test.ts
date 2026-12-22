@@ -86,6 +86,15 @@ test("Bedrock radical model: copied square-root notation is repaired in the ques
   assert.doesNotMatch(visibleHtml(rendered), /\\/, "no raw TeX reaches the student");
 });
 
+test("cached infinite-solutions question with an inline fraction still loads its explanation", () => {
+  const question =
+    "3/4x+ay=b\n\n7/6x+cy=3d\n\nIf the system of equations above has infinitely many solutions, what must be the value of \\tfrac{b}{d}?";
+  const repaired = question.replace("\\tfrac{b}{d}", "b/d");
+  assert.equal(sanitizeProse(question, "question"), repaired);
+  assert.equal(sanitizeSolutionProse(desmosSolution({ question })).question, repaired);
+  assert.equal(sanitizeProse("\\dfrac{27}{14}", "answer"), "27/14");
+});
+
 // --- 4. Clean prose is untouched, byte-identical -----------------------------
 
 test("REGRESSION 4: prose with no LaTeX passes through byte-identical", () => {
