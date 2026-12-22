@@ -9,10 +9,23 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "tutor" | "headers" | "navigator" | "bank" | "practice-tests";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "calendar" | "tutor" | "headers" | "navigator" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "calendar-highlights-2026-12-22",
+    date: "2026-12-22",
+    category: "Workspace",
+    title: "Circular date highlights in Study Planner",
+    summary: "Hover over a date or move to it with your keyboard to see a highlight around the number.",
+    changes: [
+      "Week and Month views now use the same circular highlight in light and dark mode.",
+      "You can still click anywhere in the date cell to select it.",
+    ],
+    visual: "calendar",
+    link: { href: "/study-planner", label: "Open Study Planner" },
+  },
   {
     id: "tutor-direct-answers-2026-12-22",
     date: "2026-12-22",
