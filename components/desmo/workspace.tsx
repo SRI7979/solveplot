@@ -1,18 +1,28 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronRight, Command, FileImage, History, Lightbulb, PanelLeftClose, Plus, ScanLine, Settings2, X, Zap } from 'lucide-react'
-import { Calculator } from './calculator'
-import { Solution } from './solution'
+import { ArrowRight, Check, ChevronDown, ImageIcon, Plus, RefreshCw, Upload, X, Zap } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { DesmosGraph } from './desmos-graph'
 import { HistoryView } from './history'
+import { PracticeDialog, TutorPanel } from './overlays'
+import { Logo, Sidebar, type View } from './sidebar'
+import { content, Solution } from './solution'
+import { ThemeToggle } from './theme-toggle'
 
 export type Method = 'shortcut' | 'visual' | 'algebra'
 export type Phase = 'initial' | 'ready' | 'solving' | 'solved'
-const modes = ['Desmos First', 'Weaponized Desmos', 'Fastest SAT Method']
-const stages = ['Reading the problem', 'Finding the simplest route', 'Preparing your calculator', 'Connecting the explanation']
+
+const modes = [
+  { name: 'Desmos first', detail: 'Use the calculator where it counts.' },
+  { name: 'Weaponized Desmos', detail: 'Let the calculator do the heavy lifting.' },
+  { name: 'Fastest route', detail: 'The shortest path, with or without Desmos.' },
+]
+const stages = ['Reading the problem', 'Finding the simplest route', 'Preparing your graph', 'Linking each step']
+const titles: Record<View, string> = { solver: 'Solver', history: 'History', tricks: 'Saved tricks' }
 
 export function Workspace() {
-  const [view, setView] = useState<'solver' | 'history' | 'tricks'>('solver')
+  const [view, setView] = useState<View>('solver')
   const [phase, setPhase] = useState<Phase>('solved')
   const [method, setMethod] = useState<Method>('shortcut')
   const [active, setActive] = useState<number | null>(null)
@@ -20,73 +30,213 @@ export function Workspace() {
   const [modeOpen, setModeOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   const [trickSaved, setTrickSaved] = useState(false)
-  const [mobileTab, setMobileTab] = useState('solution')
+  const [mobileTab, setMobileTab] = useState<'solution' | 'graph'>('solution')
   const [tutor, setTutor] = useState<number | null>(null)
-  const [example, setExample] = useState(false)
   const [practice, setPractice] = useState(false)
-  const [practiceAnswer, setPracticeAnswer] = useState<number | null>(null)
   const [stage, setStage] = useState(0)
   const [upload, setUpload] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState('')
   const input = useRef<HTMLInputElement>(null)
+
+  const newProblem = () => { setPhase('initial'); setView('solver'); setTutor(null); setMobileTab('solution'); setUpload(null) }
+
   useEffect(() => {
     if (phase !== 'solving') return
-    const timer = setInterval(() => setStage(s => s + 1), 750)
-    const finish = setTimeout(() => { setPhase('solved'); setStage(0) }, 3200)
+    const timer = setInterval(() => setStage(s => s + 1), 650)
+    const finish = setTimeout(() => { setPhase('solved'); setStage(0) }, 2800)
     return () => { clearInterval(timer); clearTimeout(finish) }
   }, [phase])
-  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 2800); return () => clearTimeout(t) }, [notice])
-  useEffect(() => { const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setTutor(null); setPractice(false); setModeOpen(false) } }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [])
-  const newProblem = () => { setPhase('initial'); setView('solver'); setTutor(null); setMobileTab('solution'); setUpload(null) }
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(''), 2600)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setTutor(null); setPractice(false); setModeOpen(false); return }
+      const el = e.target as HTMLElement
+      if (el.closest('input, textarea, [contenteditable], .desmos-host') || e.metaKey || e.ctrlKey) return
+      if (e.key.toLowerCase() === 'n') { e.preventDefault(); newProblem() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const receiveFile = (file?: File) => {
     if (!file) return
-    if (!file.type.startsWith('image/')) { setNotice('Choose a PNG, JPG, or WebP image.'); return }
-    if (file.size > 10 * 1024 * 1024) { setNotice('Please choose an image smaller than 10 MB.'); return }
-    const reader = new FileReader(); reader.onload = () => { setUpload(reader.result as string); setPhase('ready') }; reader.readAsDataURL(file)
+    if (!file.type.startsWith('image/')) return setNotice('Choose a PNG, JPG, or WebP image.')
+    if (file.size > 10 * 1024 * 1024) return setNotice('Choose an image smaller than 10 MB.')
+    const reader = new FileReader()
+    reader.onload = () => { setUpload(reader.result as string); setPhase('ready') }
+    reader.readAsDataURL(file)
   }
   const solve = () => { setStage(0); setPhase('solving'); setActive(null) }
-  const openTutor = (id: number) => { setTutor(id); setExample(false) }
+  const changeMethod = (m: Method) => { setMethod(m); setActive(null); setTutor(null) }
+
   return (
-    <div className="desmo-app">
-      <aside className="rail" aria-label="Main navigation">
-        <button className="brand-mark" aria-label="Desmo home" onClick={() => { setView('solver'); setPhase('solved') }}><span /><span /><span /></button>
-        <div className="rail-divider" />
-        <button className="rail-new" title="New problem" aria-label="New problem" onClick={newProblem}><Plus size={20} /></button>
-        <nav>
-          <button className={view === 'solver' ? 'rail-link active' : 'rail-link'} aria-label="Solver" title="Solver" onClick={() => setView('solver')}><ScanLine size={21} /></button>
-          <button className={view === 'history' ? 'rail-link active' : 'rail-link'} aria-label="History" title="History" onClick={() => setView('history')}><History size={21} /></button>
-          <button className={view === 'tricks' ? 'rail-link active' : 'rail-link'} aria-label="Saved tricks" title="Saved tricks" onClick={() => setView('tricks')}><Bookmark size={20} /></button>
-        </nav>
-        <div className="rail-bottom"><span className="prototype-dot" title="Interactive design prototype" /><button className="avatar" aria-label="About this prototype" onClick={() => setNotice('Desmo design lab · Interactive prototype. Nothing leaves your browser.')}>JL</button></div>
-      </aside>
-      <div className="app-main">
-        <header className="topbar">
-          <div className="wordmark">desmo<span className="wordmark-dot">.</span></div><span className="topbar-divider" />
-          <span className="breadcrumb">Workspace</span><ChevronRight size={13} /><span className="current-page">{view === 'solver' ? 'Math solver' : view === 'history' ? 'History' : 'Saved tricks'}</span>
-          <div className="topbar-right"><span className="lab-label">DESIGN LAB <span>01</span></span><button className="new-problem" onClick={newProblem}><Plus size={15} />New problem <kbd>N</kbd></button></div>
-        </header>
-        {view !== 'solver' ? <HistoryView tricks={view === 'tricks'} saved={saved} trickSaved={trickSaved} onOpen={() => { setView('solver'); setPhase('solved') }} onTrick={() => { setView('solver'); setPhase('solved'); openTutor(2) }} /> : <>
-          <div className="workspace-heading"><div><div className="eyebrow">YOUR MATH WORKSPACE</div><h1>Less work. More understanding.</h1></div><div className="mode-wrap"><button className="mode-button" onClick={() => setModeOpen(!modeOpen)} aria-expanded={modeOpen}><span className="mode-icon"><Zap size={14} /></span><span><span className="mode-caption">SOLVING MODE</span>{modes[mode]}</span><ChevronDown size={14} /></button>{modeOpen && <div className="mode-menu">{modes.map((m, i) => <button key={m} onClick={() => { setMode(i); setModeOpen(false); setNotice(`Solver mindset: ${m}. Demo uses the same sample problem.`) }}><span>{m}<small>{['Use the calculator where it counts.', 'Let the calculator do the heavy lifting.', 'The shortest route, with or without Desmos.'][i]}</small></span>{mode === i && <Check size={15} />}</button>)}</div>}</div></div>
-          <div className="mobile-tabs"><button className={mobileTab === 'solution' ? 'selected' : ''} onClick={() => setMobileTab('solution')}>Solution</button><button className={mobileTab === 'calculator' ? 'selected' : ''} onClick={() => setMobileTab('calculator')}>Calculator <span>3</span></button></div>
-          <main className={`solver-layout mobile-${mobileTab}`}>
-            <section className="intelligence-panel" aria-label="Solution">
-              <div className="panel-label"><span><ScanLine size={15} />PROBLEM <span className="subtle-mono">01</span></span><span className="text-muted">SAT Math <span className="tiny-dot">·</span> Advanced math</span></div>
-              {phase === 'initial' ? <div className="upload-area" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); receiveFile(e.dataTransfer.files[0]) }}><div className="upload-symbol"><ScanLine size={32} /></div><h2>Start with a problem.</h2><p>Drop a screenshot. Find the clever route.</p><button className="primary-button" onClick={() => input.current?.click()}><Plus size={16} />Upload a problem</button><small>PNG, JPG, WebP · up to 10 MB</small><button className="sample-link" onClick={() => setPhase('ready')}>Or try the sample problem <ArrowRight size={15} /></button></div> : <>
-                <div className="problem-sheet"><div className="problem-sheet-top"><span><FileImage size={12} />{upload ? 'your-problem.png' : 'sat-practice-04.png'}</span><div><button title="Replace image" aria-label="Replace problem image" onClick={() => input.current?.click()}><ArrowDownToLine size={13} /></button><button title="Remove image" aria-label="Remove problem image" onClick={newProblem}><X size={13} /></button></div></div><img src={upload || '/images/sat-problem.svg'} alt="f(x) = (a − 6)|x − b| + 3. The graph passes through (5, 3), and f(8) > 3. Which could be a + b? A: 5, B: 8, C: 11, D: 14." className="problem-image" />{upload && <p className="demo-note">Your image is previewed only. The demo solves the sample SAT problem.</p>}</div>
-                {phase === 'ready' && <button className="primary-button solve-button" onClick={solve}>Find the simplest route <ArrowRight size={16} /></button>}
-                {phase === 'solving' && <div className="solving-state" aria-live="polite"><div className="eyebrow">A LITTLE THINKING. A LOT LESS WORK.</div><h2>Finding your shortcut.</h2>{stages.map((s, i) => <div key={s} className={i <= stage ? 'solve-stage reached' : 'solve-stage'}><span>{i < stage ? <Check size={13} /> : <span className={i === stage ? 'stage-dot pulsing' : 'stage-dot'} />}</span>{s}</div>)}</div>}
-                {phase === 'solved' && <Solution method={method} setMethod={m => { setMethod(m); setActive(null) }} active={active} setActive={setActive} saved={saved} onSave={() => { setSaved(!saved); setNotice(saved ? 'Removed from saved questions' : 'Question saved to your collection') }} onExplain={openTutor} onPractice={() => { setPractice(true); setPracticeAnswer(null) }} />}
-              </>}
-              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Upload problem image" onChange={e => { receiveFile(e.target.files?.[0]); e.target.value = '' }} />
-            </section>
-            <section className="workspace-panel" aria-label="Calculator workspace"><div className="panel-label"><span><Command size={15} />CALCULATOR WORKSPACE</span><span className="synced"><span />{phase === 'solved' ? 'Linked to your solution' : 'Ready when you are'}</span></div><Calculator method={method} active={active} setActive={setActive} solved={phase === 'solved'} onExplain={openTutor} /><div className="workspace-tip"><span className="link-glyph">↔</span><span>Two sides. One thought.<small>Hover a step to find it in the calculator.</small></span><span className="prototype-label">INTERACTIVE PREVIEW</span></div></section>
-          </main>
-          <footer className="app-footer"><span><span className="footer-dot" />Built for the way you think.</span><span>Less algebra. More aha.</span><span>DESMO / WORKSPACE 01</span></footer>
-        </>}
+    <div className="flex min-h-dvh bg-background">
+      <Sidebar view={view} setView={setView} onNew={newProblem} />
+
+      <div className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
+        <div className="flex min-h-0 flex-1 flex-col lg:rounded-2xl lg:bg-card/40 lg:shadow-card">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:static lg:rounded-t-2xl lg:bg-transparent lg:px-5">
+            <Logo className="lg:hidden" />
+            <div className="hidden items-center gap-2 text-sm lg:flex">
+              <span className="text-muted-foreground">Workspace</span>
+              <span className="text-subtle">/</span>
+              <span className="font-medium">{titles[view]}</span>
+              {view === 'solver' && phase === 'solved' && <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">SAT · Advanced math</span>}
+            </div>
+
+            <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
+              {view === 'solver' && (
+                <div className="relative">
+                  <button onClick={() => setModeOpen(!modeOpen)} aria-expanded={modeOpen} aria-haspopup="menu" className="flex h-9 items-center gap-2 rounded-xl px-3 text-sm shadow-card transition-colors hover:bg-accent">
+                    <Zap className="size-3.5 text-brand" />
+                    <span className="hidden sm:inline">{modes[mode].name}</span>
+                    <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', modeOpen && 'rotate-180')} />
+                  </button>
+                  {modeOpen && (
+                    <>
+                      <div className="fixed inset-0 z-30" onClick={() => setModeOpen(false)} aria-hidden />
+                      <div role="menu" className="absolute right-0 top-11 z-40 flex w-72 flex-col gap-0.5 rounded-2xl bg-popover p-1.5 shadow-pop animate-rise">
+                        <span className="px-3 pb-1 pt-2 text-xs text-muted-foreground">Solving mode</span>
+                        {modes.map((m, i) => (
+                          <button key={m.name} role="menuitemradio" aria-checked={mode === i} onClick={() => { setMode(i); setModeOpen(false); setNotice(`Switched to ${m.name}`) }} className="flex items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-accent">
+                            <span className="flex flex-1 flex-col gap-0.5">
+                              <span className="text-sm font-medium">{m.name}</span>
+                              <span className="text-xs text-muted-foreground">{m.detail}</span>
+                            </span>
+                            {mode === i && <Check className="mt-0.5 size-4 text-brand" />}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+              <button onClick={newProblem} className="flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 lg:hidden">
+                <Plus className="size-4" /><span className="hidden sm:inline">New</span>
+              </button>
+            </div>
+          </header>
+
+          {view !== 'solver' ? (
+            <HistoryView tricks={view === 'tricks'} saved={saved} trickSaved={trickSaved} onOpen={() => { setView('solver'); setPhase('solved') }} onTrick={() => { setView('solver'); setPhase('solved'); setMethod('shortcut'); setTutor(1) }} />
+          ) : (
+            <>
+              <div className="flex gap-1 border-b p-2 lg:hidden" role="tablist" aria-label="Workspace panels">
+                {(['solution', 'graph'] as const).map(t => (
+                  <button key={t} role="tab" aria-selected={mobileTab === t} onClick={() => setMobileTab(t)} className={cn('h-9 flex-1 rounded-xl text-sm font-medium capitalize transition-all', mobileTab === t ? 'bg-card shadow-card' : 'text-muted-foreground')}>{t}</button>
+                ))}
+              </div>
+
+              <main className="flex min-h-0 flex-1 flex-col gap-2 p-2 lg:grid lg:grid-cols-[minmax(360px,420px)_1fr] lg:p-3 xl:grid-cols-[440px_1fr]">
+                <section aria-label="Problem and solution" className={cn('flex min-h-0 flex-col overflow-y-auto rounded-2xl bg-card shadow-card lg:h-[calc(100dvh-5.5rem)]', mobileTab !== 'solution' && 'hidden lg:flex')}>
+                  <div className="flex flex-col gap-6 p-4 sm:p-5">
+                    {phase === 'initial' ? (
+                      <div
+                        onDragOver={e => { e.preventDefault(); setDragging(true) }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={e => { e.preventDefault(); setDragging(false); receiveFile(e.dataTransfer.files[0]) }}
+                        className={cn('flex min-h-[420px] flex-col items-center justify-center gap-5 rounded-2xl border-2 border-dashed p-8 text-center transition-colors', dragging ? 'border-brand bg-brand-soft' : 'border-border')}
+                      >
+                        <span className="grid size-14 place-items-center rounded-2xl bg-muted"><Upload className="size-6 text-muted-foreground" /></span>
+                        <div className="flex flex-col gap-1.5">
+                          <h1 className="text-xl font-semibold tracking-tight">Drop in a problem</h1>
+                          <p className="text-sm text-muted-foreground">Screenshot it, drop it here, and get the clever route.</p>
+                        </div>
+                        <button onClick={() => input.current?.click()} className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"><ImageIcon className="size-4" />Choose image</button>
+                        <span className="text-xs text-muted-foreground">PNG, JPG, or WebP up to 10 MB</span>
+                        <button onClick={() => setPhase('ready')} className="flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Try the sample problem<ArrowRight className="size-3.5" /></button>
+                      </div>
+                    ) : (
+                      <>
+                        <figure className="flex flex-col gap-2">
+                          <div className="flex items-center justify-between">
+                            <figcaption className="flex items-center gap-2 text-sm font-medium">
+                              Problem
+                              <span className="font-mono text-xs font-normal text-muted-foreground">{upload ? 'your-problem.png' : 'sat-practice-04.png'}</span>
+                            </figcaption>
+                            <div className="flex gap-0.5">
+                              <button title="Replace image" aria-label="Replace problem image" onClick={() => input.current?.click()} className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"><RefreshCw className="size-3.5" /></button>
+                              <button title="Remove image" aria-label="Remove problem image" onClick={newProblem} className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3.5" /></button>
+                            </div>
+                          </div>
+                          <div className="overflow-hidden rounded-xl border bg-white">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={upload || '/images/sat-problem.svg'} alt="f(x) = (a − 6)|x − b| + 3. The graph passes through (5, 3), and f(8) > 3. Which could be a + b? A: 5, B: 8, C: 11, D: 14." className="block h-auto w-full" />
+                          </div>
+                          {upload && <p className="text-xs text-muted-foreground">Your image is previewed only. This demo solves the sample problem.</p>}
+                        </figure>
+
+                        {phase === 'ready' && (
+                          <button onClick={solve} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">Find the simplest route<ArrowRight className="size-4" /></button>
+                        )}
+
+                        {phase === 'solving' && (
+                          <div className="flex flex-col gap-1 rounded-2xl border p-4" aria-live="polite">
+                            <span className="pb-2 text-sm font-medium">Finding your shortcut</span>
+                            {stages.map((s, i) => (
+                              <div key={s} className={cn('flex h-9 items-center gap-3 text-sm transition-colors', i <= stage ? 'text-foreground' : 'text-subtle')}>
+                                <span className="grid size-5 place-items-center">
+                                  {i < stage ? <span className="grid size-5 place-items-center rounded-full bg-success/15 text-success"><Check className="size-3" strokeWidth={3} /></span>
+                                    : i === stage ? <span className="size-2 animate-pulse rounded-full bg-brand" />
+                                    : <span className="size-1.5 rounded-full bg-subtle" />}
+                                </span>
+                                {s}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {phase === 'solved' && (
+                          <Solution
+                            method={method}
+                            setMethod={changeMethod}
+                            active={active}
+                            setActive={setActive}
+                            saved={saved}
+                            onSave={() => { setSaved(!saved); setNotice(saved ? 'Removed from saved' : 'Saved to your history') }}
+                            onExplain={setTutor}
+                            onPractice={() => setPractice(true)}
+                          />
+                        )}
+                      </>
+                    )}
+                    <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Upload problem image" onChange={e => { receiveFile(e.target.files?.[0]); e.target.value = '' }} />
+                  </div>
+                </section>
+
+                <section aria-label="Desmos calculator" className={cn('flex h-[calc(100dvh-8.5rem)] min-h-[480px] flex-col lg:h-[calc(100dvh-5.5rem)]', mobileTab !== 'graph' && 'hidden lg:flex')}>
+                  <DesmosGraph method={method} active={active} setActive={setActive} solved={phase === 'solved'} stepLabels={content[method].steps.map(s => s.title)} />
+                </section>
+              </main>
+            </>
+          )}
+        </div>
       </div>
-      {tutor !== null && <aside className="tutor-panel" aria-label="Contextual explanation"><div className="tutor-top"><span><Lightbulb size={16} />A CLOSER LOOK</span><button aria-label="Close explanation" onClick={() => setTutor(null)}><X size={18} /></button></div><div className="tutor-content"><span className="eyebrow">FROM STEP {tutor === 0 ? '01' : '02'}</span><div className="tutor-equation math">{tutor === 0 ? 'A = [5, 8, 11, 14]' : 'A[A − 5 > 6]'}</div><h2>{tutor === 0 ? 'Why make a list?' : 'What do the brackets do?'}</h2><p>{tutor === 0 ? 'A list lets you test every answer choice at once. A is just a name for our four possible values of a + b.' : 'The outer brackets filter your list. Desmos keeps only the values of A that make the condition inside true.'}</p><p>{tutor === 0 ? 'Instead of substituting four times, we can ask one question about the entire list.' : 'We know b = 5 and a > 6. Since A represents a + b, subtracting 5 gives a. Only 14 − 5 > 6, so only 14 survives.'}</p><button className="tutor-action" onClick={() => setExample(!example)}><Plus size={15} />{example ? 'Hide tiny example' : 'Show a tiny example'}<ChevronRight size={15} /></button>{example && <div className="tiny-example"><span className="math">L = [2, 4, 6]</span><span className="math">L[L &gt; 3] → [4, 6]</span><p>Keep the numbers greater than 3. Same idea, smaller numbers.</p></div>}<button className="tutor-action" onClick={() => { setPractice(true); setPracticeAnswer(null) }}><ScanLine size={15} />Give me one practice problem<ChevronRight size={15} /></button><button className={`tutor-save ${trickSaved ? 'is-saved' : ''}`} onClick={() => { setTrickSaved(!trickSaved); setNotice(trickSaved ? 'Trick removed' : 'List filtering saved to your tricks') }}>{trickSaved ? <Check size={15} /> : <Bookmark size={15} />}{trickSaved ? 'Trick saved' : 'Save this trick'}</button></div><div className="tutor-bottom">Understanding beats memorizing.</div></aside>}
-      {practice && <div className="practice-backdrop" onClick={() => setPractice(false)}><section className="practice-dialog" role="dialog" aria-modal="true" aria-labelledby="practice-title" onClick={e => e.stopPropagation()}><div className="tutor-top"><span><ScanLine size={16} />YOUR TURN</span><button autoFocus aria-label="Close practice" onClick={() => setPractice(false)}><X size={18} /></button></div><div className="practice-content"><div className="eyebrow">SAME TRICK. NEW PROBLEM.</div><h2 id="practice-title">Put the shortcut to work.</h2><p className="math">g(x) = (a − 4)|x − b| + 2</p><p>The graph passes through (3, 2), and g(6) &gt; 2. Which could be a + b?</p><div className="practice-choices">{[3, 5, 7, 10].map((n, i) => <button key={n} className={practiceAnswer === n ? 'chosen' : ''} onClick={() => setPracticeAnswer(n)}>{'ABCD'[i]}<strong>{n}</strong></button>)}</div>{practiceAnswer !== null && <div className="practice-feedback" role="status">{practiceAnswer === 10 ? 'Exactly. b = 3 and a > 4, so a + b > 7. Only 10 works.' : 'Not quite. The vertex gives b = 3. The graph opens upward, so a > 4. Try a sum greater than 7.'}</div>}<small>Mock practice · your progress is not stored</small></div></section></div>}
-      {notice && <div className="notice" role="status"><Check size={15} />{notice}</div>}
+
+      {tutor !== null && (
+        <TutorPanel
+          key={tutor}
+          step={method === 'algebra' ? 2 : tutor}
+          trickSaved={trickSaved}
+          onToggleTrick={() => { setTrickSaved(!trickSaved); setNotice(trickSaved ? 'Trick removed' : 'Saved to your tricks') }}
+          onPractice={() => setPractice(true)}
+          onClose={() => setTutor(null)}
+        />
+      )}
+      {practice && <PracticeDialog onClose={() => setPractice(false)} />}
+      {notice && (
+        <div role="status" className="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-pop animate-rise">
+          <Check className="size-4" />{notice}
+        </div>
+      )}
     </div>
   )
 }
