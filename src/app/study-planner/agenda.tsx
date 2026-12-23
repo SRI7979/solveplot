@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
+  BookOpenText,
+  Calculator,
+  CalendarCheck,
+  CalendarSync,
+  CircleCheck,
+  RotateCcw,
   CalendarDays,
   CalendarRange,
   Check,
@@ -18,9 +24,19 @@ import {
   X,
 } from "lucide-react";
 import { dateKey, distance, plusDays, schedule } from "@/lib/study-plan";
+import { usePracticeLog } from "@/components/study/use-practice-log";
+import { studyMath } from "@/content/study-math";
+import { readingItems, variants, type Result } from "@/lib/study-tools";
+import {
+  weeklyReview,
+  taskId,
+  type SkillRef,
+  type Notes,
+  type ReviewSchedule,
+  type ReviewSlot,
+} from "@/lib/practice-insights";
 import { useStudyData } from "@/components/study/use-study-data";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import s from "@/components/study/study.module.css";
 import p from "./planner.module.css";
 import type { Plan } from "./study-planner";
@@ -171,7 +187,108 @@ function Calendar({
   );
 }
 
+type ReviewDay = {
+  day: string;
+  id: string;
+  original: ReviewSlot & { time: number };
+  current?: ReviewSlot;
+  suggested?: ReviewSlot;
+};
+
+function AdaptiveReview({ days, adapt }: { days: ReviewDay[]; adapt: (reset: boolean) => void }) {
+  const planned = days.filter((d) => d.current).length;
+  const hasSuggestions = days.some((d) => d.suggested);
+  const changes = hasSuggestions
+    ? days.filter((d) => d.suggested?.href !== d.current?.href || d.suggested?.name !== d.current?.name)
+        .length
+    : 0;
+  const status = changes
+    ? changes + (planned ? (changes === 1 ? " change" : " changes") : " suggested")
+    : planned
+      ? planned + " planned"
+      : "Next 7 days";
+  return (
+    <details className={p.adapt}>
+      <summary>
+        <CalendarSync size={19} aria-hidden="true" />
+        Adaptive review
+        <span aria-live="polite" data-active={!!changes || !!planned}>
+          {status}
+        </span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </summary>
+      <div className={p.reviewBody}>
+        <p>
+          {changes
+            ? "Swap upcoming tasks for missed questions and unfinished practice. Your daily study time stays the same."
+            : planned
+              ? "These reviews are on your calendar for the next seven days."
+              : "When you miss a question or skip a session, you’ll see a suggested time to revisit it here."}
+        </p>
+        {days.length > 0 && (
+          <ul
+            className={p.reviewList}
+            aria-label={changes ? "Proposed schedule changes" : "Scheduled reviews"}
+          >
+            {days.map(({ id, day, original, current, suggested }) => {
+              const target = changes ? (suggested ?? original) : (current ?? original);
+              const plannedTask = current ?? original;
+              const changed = plannedTask.href !== target.href || plannedTask.name !== target.name;
+              const Icon =
+                target.subject === "Math"
+                  ? Calculator
+                  : target.subject === "English"
+                    ? BookOpenText
+                    : CalendarCheck;
+              return (
+                <li key={id}>
+                  <time dateTime={day}>
+                    {label(day, { weekday: "short", month: "short", day: "numeric" })}
+                  </time>
+                  <Icon size={18} data-subject={target.subject} aria-label={target.subject} />
+                  <div>
+                    <strong>{target.name}</strong>
+                    {changed ? (
+                      <small>Replaces {plannedTask.name}</small>
+                    ) : (
+                      <small className={p.scheduled}>
+                        <CircleCheck size={13} aria-hidden="true" /> Scheduled
+                      </small>
+                    )}
+                  </div>
+                  <span className={p.duration}>
+                    <Clock3 size={14} aria-hidden="true" />
+                    {original.time} min
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className={p.reviewActions}>
+          {!!changes && (
+            <button type="button" className={s.action} onClick={() => adapt(false)}>
+              <CalendarCheck size={16} aria-hidden="true" />
+              {planned ? "Update week" : "Apply to my week"}
+            </button>
+          )}
+          {!!planned && (
+            <button type="button" className={s.pill} onClick={() => adapt(true)}>
+              <RotateCcw size={15} aria-hidden="true" />
+              Restore schedule
+            </button>
+          )}
+          <Link className={s.mutedLink} href="/study/analysis">
+            Practice analysis <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 export default function Agenda({
+  math,
   today,
   scope,
   plan,
@@ -180,6 +297,7 @@ export default function Agenda({
 }: {
   today: string;
   scope: string;
+  math: SkillRef[];
   plan: Plan | null;
   edit: () => void;
   toggle: (id: string) => void;
@@ -190,16 +308,41 @@ export default function Agenda({
   const [monthOverride, setMonth] = useState("");
   const month = monthOverride || selected;
   const [extra, save] = useStudyData<Extra[]>(scope, "extra-sessions", []);
+  const [reviews, updateReviews] = useStudyData<ReviewSchedule>(scope, "review-slots", {});
+  const [log] = useStudyData<Result[]>(scope, "practice-log", []);
+  const [notes] = useStudyData<Notes>(scope, "mistake-notes", {});
+  const events = usePracticeLog(scope, log);
+  const suggestions = plan
+    ? weeklyReview(
+        plan,
+        today,
+        [...math, ...readingItems, ...studyMath, ...variants()],
+        events,
+        notes,
+        reviews,
+      )
+    : {};
   const dialog = useRef<HTMLDialogElement>(null);
   const [addDay, setAddDay] = useState(today);
   const first = view === "Week" ? plusDays(selected, -((date(selected).getDay() + 6) % 7)) : selected;
   // The selected week can stay visible while the student browses other months.
   const generated = new Map<string, Task[]>();
+  // The review preview follows today, including when the calendar shows a different week.
+  const reviewDays: ReviewDay[] = [];
+  const horizon = plusDays(today, 7);
   if (plan) {
+    // Completing a review can free a different task on the same day. Avoid
+    // suggesting the identical drill for that slot immediately afterwards.
+    const completedReviews = new Set(
+      plan.done
+        .filter((id) => id.slice(0, 10) >= today && id.slice(0, 10) < horizon && reviews[id])
+        .map((id) => reviews[id].href),
+    );
     const firstOfMonth = monthStart(month);
     const weeks = new Set<number>();
     for (const [start, length] of [
       [first, 7],
+      [today, 7],
       [plusDays(firstOfMonth, -date(firstOfMonth).getDay()), 42],
     ] as const) {
       const offset = distance(plan.start, start);
@@ -211,12 +354,32 @@ export default function Agenda({
         generated.set(
           day.key,
           day.tasks.map((task) => {
-            const id = day.key + ":" + task.href + ":" + task.name;
-            return { ...task, id, done: plan.done.includes(id) };
+            const id = taskId(day.key, task);
+            const done = plan.done.includes(id);
+            const current = reviews[id];
+            const candidate = suggestions[id];
+            const suggested = candidate && !completedReviews.has(candidate.href) ? candidate : undefined;
+            if (!done && day.key >= today && day.key < horizon && (current || suggested)) {
+              reviewDays.push({ day: day.key, id, original: task, current, suggested });
+            }
+            return { ...task, ...current, id, done };
           }),
         );
       }
     }
+  }
+  reviewDays.sort((a, b) => a.day.localeCompare(b.day));
+  function adapt(reset: boolean) {
+    updateReviews((old) => {
+      const next = { ...old };
+      for (const { id, suggested } of reviewDays) {
+        if (!reset && suggested) next[id] = suggested;
+        else delete next[id];
+      }
+      return next;
+    });
+    go(today);
+    show("Focus");
   }
   function tasks(key: string): Task[] {
     return [...(generated.get(key) ?? []), ...extra.filter((t) => t.key === key)];
@@ -254,9 +417,8 @@ export default function Agenda({
   return (
     <>
       <WorkspaceBanner
-        tone="azure"
+        scene="planner"
         backdrop={<Landscape />}
-        illustration={<StudyIllustration subject="planner" />}
         title="Study planner"
         description={
           test
@@ -276,7 +438,12 @@ export default function Agenda({
       </WorkspaceBanner>
       <div className={s.page + " " + s.collection + " " + p.planner}>
         <div className={p.tools}>
-          <div className={s.switcher + " " + p.views} role="group" data-slide-track="" aria-label="Calendar view">
+          <div
+            className={s.switcher + " " + p.views}
+            role="group"
+            data-slide-track=""
+            aria-label="Calendar view"
+          >
             {views.map(({ name, icon: Icon }) => (
               <button
                 key={name}
@@ -296,13 +463,16 @@ export default function Agenda({
             className={s.pill}
             aria-label="Add task"
             onClick={() =>
-              add(view === "Month" && monthStart(month) !== monthStart(selected) ? monthStart(month) : selected)
+              add(
+                view === "Month" && monthStart(month) !== monthStart(selected) ? monthStart(month) : selected,
+              )
             }
           >
             <Plus size={17} />
             Add task
           </button>
         </div>
+        {plan && test && test > today && <AdaptiveReview days={reviewDays} adapt={adapt} />}
         <div className={p.inside}>
           {view === "Month" ? (
             <div className={p.fullMonth}>{calendar}</div>
@@ -350,7 +520,9 @@ export default function Agenda({
                             onClick={() =>
                               task.href
                                 ? toggle(task.id)
-                                : save((all) => all.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)))
+                                : save((all) =>
+                                    all.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)),
+                                  )
                             }
                           >
                             {task.done && <Check size={15} />}
@@ -393,7 +565,8 @@ export default function Agenda({
                         SAT · {label(plan.settings.date)}
                       </div>
                       <p>
-                        {plan.settings.english + plan.settings.math} current score · {plan.settings.goal} target
+                        {plan.settings.english + plan.settings.math} current score · {plan.settings.goal}{" "}
+                        target
                       </p>
                     </>
                   ) : (
@@ -453,7 +626,12 @@ export default function Agenda({
           >
             <div className={s.spread}>
               <h2 id="add-heading">Add a study task</h2>
-              <button type="button" className={s.pill} onClick={() => dialog.current?.close()} aria-label="Close">
+              <button
+                type="button"
+                className={s.pill}
+                onClick={() => dialog.current?.close()}
+                aria-label="Close"
+              >
                 <X size={16} />
               </button>
             </div>

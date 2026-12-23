@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the landing page and its fixed question-and-solution preview. Click **Try it** to open the interactive solver at [http://localhost:3000/solve](http://localhost:3000/solve). Upload, drop, or paste a PNG, JPG, or WebP screenshot (up to 8 MB), then click **Solve**. Include the full question and answer choices. **Use sample** loads an original practice image so you can test the same upload flow.
+Open [http://localhost:3000](http://localhost:3000) to see the landing page as a guest. **Try SolvePlot free** opens [Tutor](http://localhost:3000/tutor). Signed-in visitors go straight to Tutor. Choose **Open app** to go to Tutor, then select Solver in the sidebar to use the [interactive solver](http://localhost:3000/solve). Upload, drop, or paste a PNG, JPG, or WebP screenshot (up to 8 MB), then click **Solve**. Include the full question and answer choices. **Use sample** loads an original practice image so you can test the same upload flow.
 
 The **Explanation** card follows the exact expressions loaded into Desmos: each numbered line shows its equation and what it does, followed by **Read the result** instructions. The walkthrough and calculator share one ordered expression list. Check the extracted question under **Question text**. Desmos receives the ordered expression batch immediately; **Restore entries** restores the explained lines after editing. Written steps can win only when they require less human reasoning than the best applicable calculator method, with a specific reason shown. Blurry or incomplete questions prompt a clearer upload.
 
@@ -102,7 +102,7 @@ These are few-shot method-selection examples rather than fixed answer rules. The
 
 ## How it works
 
-- `src/app/page.tsx` and its CSS module provide the landing page and a non-editable example preview.
+- The home page checks the session before showing the public landing page or routing a returning student to Tutor. The walkthrough is always available at /welcome.
 - `src/app/solve/page.tsx` protects the solver; `solver-workspace.tsx` handles uploads, answers, cancellation, and errors.
 - `src/app/api/solve/route.ts` wires server authentication, the database limiter, and private storage into `src/lib/solve-handler.ts`.
 - `src/lib/solve-handler.ts` validates uploads and calls the OpenAI Responses API with image input and a strict output schema.

@@ -207,17 +207,40 @@
   .segmentedControl:not(.themeControlGroup) > .choiceControl:is([aria-pressed="true"], [aria-selected="true"]) > svg {
     animation: option-icon-select 200ms ease-out;
   }
+  /* Let the sky show through the track while the sliding pill stays opaque. */
   .segmentedControl.solverInputModes {
-    background: var(--surface);
-    border-color: var(--border);
+    --ui-control-glow: light-dark(#2b77c5, #9fdcff);
+    background: light-dark(#387bca21, #99ccff1f);
+    border-color: light-dark(#2464a63b, #b6dfff47);
     border-radius: 999px;
   }
   .segmentedControl.solverInputModes::before {
-    background: var(--paper);
+    background: linear-gradient(#fff, #e1f1ff);
+    border-color: #ffffffbf;
     border-radius: 999px;
+    box-shadow: 0 2px 5px #0b34592b;
   }
   .segmentedControl.solverInputModes > .choiceControl {
     border-radius: 999px;
+    color: light-dark(#214e7b, #e3f2ff);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .segmentedControl.solverInputModes > .choiceControl:is(:hover, :focus-visible):not(:disabled) {
+    color: light-dark(#0a4076, white);
+  }
+  .segmentedControl.solverInputModes:not(.themeControlGroup) > .choiceControl[aria-pressed="true"] {
+    color: #164575;
+  }
+  @container solver (max-width: 540px) {
+    /* On phones the track extends over the bright side of the clouds. */
+    .segmentedControl.solverInputModes {
+      background: light-dark(#b6d9f8c9, #1a4372c9);
+    }
+    .segmentedControl.solverInputModes > .choiceControl {
+      padding-inline: 4px;
+      font-size: clamp(12px, 4cqw, 13px);
+    }
   }
   .segmentedControl.workspacePanelSwitch {
     width: 100%;
@@ -642,7 +665,6 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
     :hover, :focus-visible, :has(input:focus-visible)
   ):not(:disabled):not([aria-disabled="true"]):not(:has(input:disabled)) {
     > :is(svg.lucide-arrow-right, svg.lucide-move-right) { transform: translateX(3px); }
-    > :is(svg.lucide-arrow-left, svg.lucide-move-left) { transform: translateX(-3px); }
     > svg.lucide-arrow-up-right { transform: translate(2px, -2px); }
     > svg.lucide-arrow-up { transform: translateY(-3px); }
     > svg.lucide-arrow-down { transform: translateY(3px); }
@@ -821,9 +843,12 @@ html[data-theme="light"] .solveplot-shell[data-palette][data-color-mode="light"]
   --segments: 2;
   --index: 0;
 }
+[data-slide-track]:has(> button:only-child) { --segments: 1; }
 [data-slide-track]:has(> button:nth-child(3)) { --segments: 3; }
+[data-slide-track]:has(> button:nth-child(4)) { --segments: 4; }
 [data-slide-track]:has(> button:nth-child(2)[aria-pressed=true]) { --index: 1; }
 [data-slide-track]:has(> button:nth-child(3)[aria-pressed=true]) { --index: 2; }
+[data-slide-track]:has(> button:nth-child(4)[aria-pressed=true]) { --index: 3; }
 [data-slide-track]::before {
   content: "";
   position: absolute;

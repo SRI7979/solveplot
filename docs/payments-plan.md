@@ -1,14 +1,21 @@
-# SolvePlot Pro payment plan
+# SolvePlot payment preview
 
-## What students get
+## Local setup
 
-| Offer | Billing | Access |
-| --- | --- | --- |
-| Free | No payment | Keep every existing free feature and allowance |
-| Monthly Pro | Renews monthly | Higher Solver and AI Tutor allowances while paid |
-| SAT pass | One payment for a student-selected test date, priced separately for each date | The same Pro allowances through the selected test day, without renewal |
+Run development on Node 24 at http://localhost:4319 and open Settings → Plans & billing. Add STRIPE_SECRET_KEY to .env.local using a sandbox sk_test_ key. Restart development if needed. Checkout requires a signed-in user. Live keys and production builds are disabled. No preview purchase changes access, usage limits or models.
 
-Prices and paid allowances are undecided. Keep sales disabled until the cost review, policies and sandbox tests are complete. Nothing in this checkpoint enables checkout or changes access.
+Plus costs $1.99/month for all lessons, practice analysis and advanced planning. Pro costs $4.99/month and adds the top Tutor model and higher limits. The one-time pass previews Pro through the selected SAT day. Days remaining use US Eastern calendar dates. The price schedule is in [offers.ts](../src/lib/billing/offers.ts) and displayed on /plans. Sales close at the start of the exam date and access would end at the following Eastern midnight.
+
+## Stripe planner review
+
+Use hosted Checkout for self-service web sales, flat monthly prices, a separate free tier without card collection, the customer portal and automated recovery. Keep existing customer IDs. Use subscription invoices for Plus and Pro. For SAT passes, create a paid invoice with the exam date in metadata after one-time Checkout. Avoid sending a second payment request.
+
+### Launch checklist
+
+- Configure and test portal cancellation and payment-method updates, failed renewal recovery and invoice delivery in the sandbox.
+- Verify signed checkout.session.completed and checkout.session.async_payment_succeeded events, asynchronous failure, invoice.paid, invoice.payment_failed, subscription updates and deletions, refunds and disputes. Exercise retries and out-of-order delivery.
+- Replace local SQLite with durable account and purchase records before deployment. Add an event inbox with deduplication, retry handling and a reconciliation job. Confirm users retain paid time through scheduled cancellation.
+- Test duplicate clicks, interrupted session creation, pass cutoff, payment failure and refunds. Confirm live processing costs, invoice fees and tax setup before activating live keys. Keep paid access enforcement disabled during preview.
 
 ## 1. Review costs before setting prices
 
@@ -21,14 +28,11 @@ The [read-only report](../scripts/billing-cost-review.sql) covers 30 complete UT
 
 After the review, choose the two rolling allowances, monthly price, dates to offer, sale windows and price per date. Confirm the pass time zone, cancellation and refund rules before displaying them.
 
-## 2. Build the sandbox checkout
+## 2. Test the sandbox
 
-The local [Checkout request builder](../src/lib/billing/checkout.ts) accepts only a monthly selection or an SAT selection with an ISO date. It prepares [Stripe hosted Checkout](https://docs.stripe.com/api/checkout/sessions/create) parameters. It makes no network calls. Remaining work follows.
+Choose a plan and use [Stripe test cards](https://docs.stripe.com/testing) in hosted Checkout. Try canceling, resuming, and completing checkout. Refresh /plans to reconcile status directly with Stripe. Configure the sandbox customer portal for subscription management. Customer IDs and purchase history stay in the local .solveplot-debug/stripe-test.sqlite file. Use the same sandbox for that ledger.
 
-1. Use an isolated test database, [Stripe sandbox](https://docs.stripe.com/testing), server secrets and local webhook forwarding. Keep the shared project environment untouched. Keep billing off by default.
-2. Maintain a server catalog with a monthly recurring Price and a separate one-time Price for each [confirmed SAT date](https://satsuite.collegeboard.org/sat/dates-deadlines). Verify active status, currency, amount and interval against Stripe. Show the same prices in SolvePlot and Checkout.
-3. For passes, the proposed rule is to stop new sales at midnight starting test day in US Eastern time. The builder implements this cutoff. Give access from confirmed payment through that day, ending at the following Eastern midnight. Show the exact date and zone before payment. Store the exclusive expiration timestamp with the purchase, so catalog edits cannot shorten a sold pass. Reject stale sessions or payments outside the valid window and flag them for review.
-4. Require a same-origin authenticated POST. Verify the Supabase user with `getCurrentUser()` and resolve one Stripe customer per user. Use a configured return origin. Store an attempt with the chosen price and dates. Reuse its idempotency key for retries, prevent overlapping purchases and expire conflicting pending sessions. Redirect to the hosted URL only after server validation.
+Webhook testing requires a signed event listener. Use `stripe listen --forward-to http://localhost:4319/api/billing/webhook` in the same sandbox. Save its signing secret as STRIPE_WEBHOOK_SECRET in .env.local. Visits to /plans also refresh status without a listener.
 
 ## 3. Grant access from verified payments
 

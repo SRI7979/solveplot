@@ -1,0 +1,105 @@
+@media (prefers-reduced-motion: no-preference) {
+  .stars {
+    animation: twinkle 3s ease-in-out infinite alternate;
+  }
+  .shimmer {
+    animation: reflect 4s ease-in-out infinite alternate;
+  }
+  .surf {
+    animation: lap 6s ease-in-out infinite alternate;
+  }
+  .satellite {
+    animation: pass 14s ease-in-out infinite alternate;
+  }
+  .mill {
+    transform-origin: 456px 83px;
+    animation: spin 16s linear infinite;
+  }
+  .sail {
+    animation: sail 4s ease-in-out infinite alternate;
+  }
+  .waves {
+    animation: roll 6s ease-in-out infinite alternate;
+  }
+  .rays {
+    animation: sunlight 9s ease-in-out infinite alternate;
+  }
+  .fish {
+    animation: swim 12s ease-in-out infinite alternate;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes reflect {
+  from {
+    translate: -5px -1px;
+    opacity: 0.45;
+  }
+  to {
+    translate: 4px 2px;
+    opacity: 0.98;
+  }
+}
+@keyframes lap {
+  from {
+    translate: -6px 1px;
+  }
+  to {
+    translate: 8px 3px;
+  }
+}
+@keyframes pass {
+  from {
+    translate: 44px -25px;
+  }
+  to {
+    translate: -20px 17px;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes sail {
+  from {
+    rotate: -4deg;
+    translate: -8px 2px;
+  }
+  to {
+    rotate: 4deg;
+    translate: 6px -5px;
+  }
+}
+@keyframes roll {
+  from {
+    translate: -17px 4px;
+  }
+  to {
+    translate: 6px -4px;
+  }
+}
+@keyframes sunlight {
+  from {
+    opacity: 0.12;
+    translate: -23px 0;
+  }
+  to {
+    opacity: 0.33;
+    translate: 12px 0;
+  }
+}
+@keyframes swim {
+  from {
+    translate: -46px 12px;
+  }
+  to {
+    translate: 14px -8px;
+  }
+}

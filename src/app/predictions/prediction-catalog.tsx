@@ -3,7 +3,6 @@
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import Link from "next/link";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { useMemo, useSyncExternalStore } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { moduleKey, snapshotModule, type ModuleSnapshot } from "@/lib/prediction-attempt";
@@ -81,9 +80,9 @@ export default function PracticeTestCatalog({ scope, modules, sections }: {
   const { requestSignIn } = useGuestAuth();
   const snapshots = useSnapshots(scope, modules);
   return <div className={styles.page}>
-    <WorkspaceBanner tone="coral" title="Practice tests" description="Each test has two timed Math modules with a fixed difficulty sequence. Finish both to see your estimated score out of 800."
-      illustration={<StudyIllustration subject="tests" />}>
+    <WorkspaceBanner scene="tests" title="Practice tests" description="Each test has two timed Math modules with a fixed difficulty sequence. Finish both to see your estimated score out of 800.">
       {!scope && <button type="button" onClick={() => requestSignIn("test", "/practice-tests")}>Sign in to start <ArrowRight size={16} /></button>}
+      <Link href="/study/adaptive">Adaptive practice <ArrowRight size={16} /></Link>
       <Link href="/question-bank">Question bank <ArrowRight size={16} /></Link>
     </WorkspaceBanner>
     <div className={styles.cards} onClickCapture={event => {

@@ -37,7 +37,7 @@ test("sign-in preserves catalog and known lesson links while rejecting invented 
   assert.equal(safeAuthRedirect("/learn"), "/learn");
   for (const lesson of LESSONS) assert.equal(safeAuthRedirect(getLessonHref(lesson)), getLessonHref(lesson));
   for (const route of ["/learn/not-a-lesson", "/learn/regression/extra", "/learn/../profile", "/learn/regression?next=https://evil.test", "//evil.test/learn", "https://evil.test/learn", "/learn/%72egression"]) {
-    assert.equal(safeAuthRedirect(route), "/solve");
+    assert.equal(safeAuthRedirect(route), "/tutor");
   }
   assert.equal(getLesson("not-a-lesson"), null);
 });

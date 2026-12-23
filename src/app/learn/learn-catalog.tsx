@@ -1,10 +1,12 @@
 "use client";
 
+import ProgressReport from "./progress-report";
+import EnglishCourse, {EnglishStart} from "./english-course";
+import { BookOpenText } from "lucide-react";
 import Link from "next/link";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, CircleCheck, Flag, Play, RotateCcw, Search, Target, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, Flag, Play, RotateCcw, Search, X } from "lucide-react";
 import { GraphIcon, MathIcon } from "@/components/product-icons";
 import { LEARN_PATHS, LESSONS, getLessonHref, type LearnPathId } from "@/lib/learn-catalog";
 import { checkpointHref, getLearningUnits } from "@/lib/learning-path";
@@ -16,34 +18,7 @@ import styles from "./learn.module.css";
 
 const subscribeToHydration = () => () => {};
 
-function ProgressArt({ kind }: { kind: "book" | "target" | "route" }) {
-  return <svg aria-hidden="true" focusable="false" className={styles.progressArt} viewBox="0 0 164 108"
-    fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    {kind === "book" && <g transform="rotate(-12 84 56)">
-      <path d="M18 33 27 27Q53 21 79 39Q105 22 133 28L144 34V87Q108 81 80 98Q53 80 18 85Z" />
-      <path d="M24 30V79Q53 75 80 92Q108 74 138 80V30M80 39V91M27 27V73Q53 69 79 86Q106 69 133 74V28" />
-      <path d="M37 40Q55 39 69 48M37 49Q56 48 69 57M37 58Q51 57 61 63M92 52Q102 45 111 44M92 61Q107 53 122 54" />
-      <path className={styles.artAccent} d="M111 28V54L117 48 123 51V26" />
-    </g>}
-    {kind === "target" && <g>
-      <g transform="rotate(-23 90 61)">
-        <ellipse cx="90" cy="61" rx="37" ry="41" />
-        <ellipse cx="90" cy="61" rx="28" ry="31" />
-        <ellipse cx="90" cy="61" rx="18" ry="20" />
-        <ellipse cx="90" cy="61" rx="8" ry="9" />
-      </g>
-      <path d="m81 99-4 6m26-8 5 7" />
-      <path className={styles.artAccent} d="m90 61 45-41m-15 14 2-13 18-13-4 13 10-1-16 13Z" />
-    </g>}
-    {kind === "route" && <g>
-      <path d="m12 81 41-41 17 17 32-37 50 53M2 96l46-46 14 13m2 3 37-36 40 44M23 96l25-26 17 10 36-33 15 15m-53 35 39-33 25 22" />
-      <path strokeDasharray="3 4" d="m22 94 40-7q13-2 11-8t9-12l16-7q8-4 7-10l-3-17" />
-      <path className={styles.artAccent} d="M102 32V6l18 4-9 6-9-2" />
-    </g>}
-  </svg>;
-}
-
-export default function LearnCatalog({ initialPath = "desmos", progressScope = "guest", signInNext, previewAccess = false }: { initialPath?: LearnPathId; progressScope?: string; signInNext?: string; previewAccess?: boolean }) {
+export default function LearnCatalog({ initialPath = "desmos", progressScope = "guest", signInNext, previewAccess = false }: { initialPath?: LearnPathId | "english"; progressScope?: string; signInNext?: string; previewAccess?: boolean }) {
   const { isGuest, requireSignIn } = useGuestAuth();
   const progress = useLearningProgress(progressScope);
   const syncStatus = useLearningSyncStatus(progressScope);
@@ -55,7 +30,9 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
     window.history.replaceState(null, "", initialPath === "sat" ? "/learn?path=sat" : "/learn");
   }, [initialPath, isGuest, previewAccess, requireSignIn, signInNext]);
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
-  const [pathId, setPathId] = useState<LearnPathId>(initialPath);
+  const [selected, setPathId] = useState<LearnPathId | "english">(initialPath);
+  const pathId = selected === "english" ? "desmos" : selected;
+  const paths = [...LEARN_PATHS, {id:"english" as const,title:"English"}];
   const [query, setQuery] = useState("");
   const pathButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const path = LEARN_PATHS.find((item) => item.id === pathId)!;
@@ -72,10 +49,6 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
   });
   const scoredQuestions = scored.reduce((sum, result) => sum + result.total, 0);
   const firstTry = scored.reduce((sum, result) => sum + (result.firstTryCorrect ?? 0), 0);
-  const accuracy = scoredQuestions ? Math.round(firstTry / scoredQuestions * 100) : null;
-  const completedCheckpoints = units.filter((unit) => progress.checkpoints[unit.id]).length;
-  const checkpointQuestions = units.reduce((sum, unit) => sum + (progress.checkpoints[unit.id]?.total ?? 0), 0);
-  const checkpointCorrect = units.reduce((sum, unit) => sum + (progress.checkpoints[unit.id]?.correct ?? 0), 0);
   const recent = lessons.filter((lesson) => {
     const draft = progress.drafts[lesson.slug];
     return draft && draft.completed !== true && (draft.completed === false || !progress.lessons[lesson.slug]) && (draft.step > 0 || Object.keys(draft.attempts).length > 0);
@@ -89,39 +62,39 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
   const allComplete = completed === lessons.length;
   const syncLabel = syncStatus === "session-only" ? "Progress kept for this visit" : syncStatus === "sign-in-required" ? "Sign in again to sync" : syncStatus === "setup-required" ? "Account sync unavailable" : syncStatus === "offline" ? "Sync pending" : null;
 
-  function selectPath(id: LearnPathId) {
+  function selectPath(id: LearnPathId | "english") {
     setPathId(id);
     setQuery("");
-    window.history.replaceState(null, "", id === "sat" ? "/learn?path=sat" : "/learn");
+    window.history.replaceState(null, "", id === "english" ? "/learn?path=english" : id === "sat" ? "/learn?path=sat" : "/learn");
   }
   function openLesson(event: { preventDefault: () => void }, href: string) {
     if (!previewAccess && requireSignIn("lesson", href)) event.preventDefault();
   }
 
   return <div>
-    <WorkspaceBanner tone="mint" title="Learn" description="Practice SAT math and Desmos with interactive lessons and short quizzes" illustration={<StudyIllustration subject="learn" />}>
-      <Link href={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={event => openLesson(event, suggested.href)}>
+    <WorkspaceBanner scene="learn" title="Learn" description="Explore Desmos, SAT Math and English through interactive lessons and short quizzes">
+      {selected === "english" ? <EnglishStart scope={progressScope} /> : <Link href={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={event => openLesson(event, suggested.href)}>
         {resume ? "Continue lesson" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"} <ArrowRight size={16} />
-      </Link>
-      <Link href="/solve">Solver <ArrowUpRight size={16} /></Link>
+      </Link>}
+      {selected === "english" ? <Link href="/question-bank?subject=english">Question bank <ArrowUpRight size={16} /></Link> : <Link href="/solve">Solver <ArrowUpRight size={16} /></Link>}
     </WorkspaceBanner>
     <LearnTheme className={styles.page}>
       <div className={styles.toolbar}>
         <div className={styles.paths} role="tablist" aria-label="Learning paths">
-          {LEARN_PATHS.map((item, index) => {
-            const Icon = item.id === "desmos" ? GraphIcon : MathIcon;
-            return <button key={item.id} type="button" role="tab" id={`learn-tab-${item.id}`} disabled={!hydrated} aria-selected={pathId === item.id} aria-controls="learn-catalog-panel" tabIndex={pathId === item.id ? 0 : -1} ref={(element) => { pathButtons.current[index] = element; }} onClick={() => selectPath(item.id)} onKeyDown={(event) => {
+          {paths.map((item, index) => {
+            const Icon = item.id === "desmos" ? GraphIcon : item.id === "english" ? BookOpenText : MathIcon;
+            return <button key={item.id} type="button" role="tab" id={`learn-tab-${item.id}`} disabled={!hydrated} aria-selected={selected === item.id} aria-controls="learn-catalog-panel" tabIndex={selected === item.id ? 0 : -1} ref={(element) => { pathButtons.current[index] = element; }} onClick={() => selectPath(item.id)} onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const next = event.key === "Home" ? 0 : event.key === "End" ? LEARN_PATHS.length - 1 : 1 - index;
-              selectPath(LEARN_PATHS[next].id); pathButtons.current[next]?.focus();
+              const next = event.key === "Home" ? 0 : event.key === "End" ? paths.length - 1 : (index + (event.key === "ArrowLeft" ? 2 : 1)) % paths.length;
+              selectPath(paths[next].id); pathButtons.current[next]?.focus();
             }}><Icon size={18} /><span>{item.id === "sat" ? "SAT math" : item.title}</span></button>;
           })}
         </div>
-        <label className={styles.search} data-textbox><Search size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a lesson" aria-label={`Search ${path.title}`} />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>
+        <label className={styles.search} data-textbox><Search size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a lesson" aria-label={`Search ${selected === "english" ? "English" : path.title}`} />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>
       </div>
 
-      <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
+      {selected === "english" ? <EnglishCourse scope={progressScope} query={search} clearSearch={() => setQuery("")} /> : <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
         {!search && <>
             <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
           <Link href={suggested.href} className={styles.continueCard} key={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
@@ -129,24 +102,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
             <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Up next" : "First lesson"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
             <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
           </Link>
-          <section className={styles.overview} aria-label={`${path.title} progress`}>
-            <details open className={styles.report}>
-              <summary>
-                <span>{completed} of {lessons.length} lessons complete</span>
-                <span className={styles.reportTrack} aria-hidden="true">
-                  {lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}
-                </span>
-                <span className={styles.reportToggle}>Progress <ChevronRight size={16} /></span>
-              </summary>
-            <dl className={styles.stats}>
-              <div><ProgressArt kind="book" /><dt><CircleCheck size={17} />Lessons finished</dt><dd aria-label={`${completed} of ${lessons.length} lessons, ${Math.round(completed / lessons.length * 100)}% complete`}>{completed}<span> / {lessons.length}</span><small aria-hidden="true">{Math.round(completed / lessons.length * 100)}%</small></dd><div className={styles.lessonSegments} role="progressbar" aria-label={`${path.title} completion`} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={completed}>{lessons.map(lesson => <i key={lesson.slug} data-complete={Boolean(progress.lessons[lesson.slug])} />)}</div><small>{completed === lessons.length ? "All lessons complete" : `${lessons.length - completed} lessons to go`}</small></div>
-              <div><ProgressArt kind="target" /><dt><Target size={17} />First-try accuracy</dt><dd data-empty={accuracy === null}>{accuracy === null ? "Not yet" : <>{accuracy}<span>%</span></>}</dd><div className={styles.metricTrack} aria-hidden="true"><span style={{ width: `${accuracy ?? 0}%` }} /></div><small>{scoredQuestions ? `${firstTry} of ${scoredQuestions} answers without hints` : "No first-try results yet"}</small></div>
-              <div><ProgressArt kind="route" /><dt><Flag size={17} />Checkpoints finished</dt><dd>{completedCheckpoints}<span> / {units.length}</span></dd><div className={styles.checkpointSegments} aria-hidden="true">{units.map(unit => <span key={unit.id} data-complete={Boolean(progress.checkpoints[unit.id])}>{progress.checkpoints[unit.id] ? <Check size={12} /> : <span />}</span>)}</div><small>{checkpointQuestions ? `${checkpointCorrect} of ${checkpointQuestions} answers correct` : "4 questions per checkpoint"}</small></div>
-            </dl>
-            <div className={styles.levelProgress} data-levels={units.length} style={{ "--level-count": units.length } as CSSProperties} aria-label="Progress by level">{units.map(unit => { const count = unit.lessons.filter(lesson => progress.lessons[lesson.slug]).length; return <div key={unit.id}><span>{unit.group}<strong>{count}/{unit.lessons.length}</strong></span><div aria-hidden="true"><i style={{ width: `${count / unit.lessons.length * 100}%` }} /></div></div>; })}</div>
-            </details>
-            {syncLabel && <p className={styles.syncStatus} data-sync-state={syncStatus} role="status"><i aria-hidden="true" />{syncLabel}</p>}
-          </section>
+          <ProgressReport title={path.title} lessons={lessons} units={units} progress={progress} firstTry={firstTry} scoredQuestions={scoredQuestions} syncLabel={syncLabel} syncStatus={syncStatus} />
 
         </>}
 
@@ -172,7 +128,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
           </section>;
         })}
         {!matches.length && <div className={styles.empty}><Search size={25} /><h3>No lessons found</h3><p>Try another search</p><button type="button" className={styles.clearButton} onClick={() => setQuery("")}>Clear search</button></div>}
-      </section>
+      </section>}
     </LearnTheme>
   </div>;
 }

@@ -4,7 +4,6 @@ import { ArrowRight, ChartNoAxesCombined, ChevronRight } from "lucide-react";
 import { getBankMetrics, useQuestionBankProgress } from "@/components/use-question-bank-progress";
 import { studyStreak } from "@/lib/question-bank-progress";
 import { useStudyData } from "@/components/study/use-study-data";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
 import StudyCard from "@/components/study/study-card";
 import { englishQuestions, type ReadingProgress } from "@/content/english";
@@ -47,13 +46,13 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
     <>
       <WorkspaceBanner
         title="Question bank"
-        tone="azure"
+        scene="bank"
         description={`Practice ${mathCount + englishQuestions.length} questions across Math and Reading & Writing`}
-        illustration={<StudyIllustration subject="bank" />}
       >
         <a href="#analytics">
           View progress <ChartNoAxesCombined size={16} />
         </a>
+        <Link href="/study/sets">Custom practice <ArrowRight size={16} /></Link>
         <Link href="/practice-tests">
           Practice tests <ArrowRight size={16} />
         </Link>
@@ -63,7 +62,6 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
           <StudyCard
             scene="english"
             href="/question-bank?subject=english"
-            title="Reading & Writing"
             caption={answered.length + " of " + englishQuestions.length + " solved"}
             progress={answered.length / englishQuestions.length}
             action="Open"
@@ -71,7 +69,6 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
           <StudyCard
             scene="math"
             href="/question-bank?subject=math"
-            title="Math"
             caption={math.attempted + " of " + mathCount + " solved"}
             progress={mathCount ? math.attempted / mathCount : 0}
             action="Open"

@@ -634,3 +634,114 @@
   .day, .month, .addDialog[open] { animation: plannerIn 190ms ease-out; }
 }
 @keyframes plannerIn { from { opacity:.55; translate:0 4px; } }
+
+.adapt {
+  --inset: clamp(16px, 2cqw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  margin-bottom: 26px;
+}
+.adapt summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  list-style: none;
+  padding: 16px var(--inset);
+  border-radius: inherit;
+  font-weight: 570;
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+.adapt summary::-webkit-details-marker { display: none; }
+.adapt summary > svg { flex: none; }
+.adapt summary > svg:first-child { color: var(--sky); }
+.adapt summary:hover {
+  background: var(--hover);
+  color: var(--sky);
+}
+.adapt summary > span {
+  font-size: 13px;
+  font-weight: 470;
+  color: var(--muted);
+  margin-left: auto;
+  letter-spacing: -.01em;
+}
+.adapt summary > span[data-active="true"] { color: var(--sky); }
+.adapt[open] summary {
+  border-radius: 17px 17px 0 0;
+  border-bottom: 1px solid var(--border);
+}
+.adapt[open] summary svg:last-child { rotate: 90deg; }
+.reviewBody {
+  display: grid;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 18px var(--inset) 20px;
+}
+.reviewBody p { line-height: 1.6; text-wrap: pretty; }
+.reviewList {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.reviewList li {
+  display: grid;
+  grid-template-columns: 102px auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding-block: 14px;
+}
+.reviewList li + li { border-top: 1px solid var(--border); }
+.reviewList time {
+  font-weight: 520;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.reviewList [data-subject="Math"] { color: var(--blue); }
+.reviewList [data-subject="English"] { color: var(--violet); }
+.reviewList li > div { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.reviewList strong {
+  font-size: 15px;
+  font-weight: 530;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.reviewList small { font-size: 13px; }
+.scheduled, .duration, .reviewActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.duration { font-size: 13px; white-space: nowrap; }
+.scheduled svg { color: var(--correct-ink); }
+.reviewActions { gap: 12px; flex-wrap: wrap; }
+.reviewActions button { justify-content: center; }
+.reviewActions > button ~ a { margin-left: auto; }
+@container study (max-width: 640px) {
+  .reviewList li {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 8px 10px;
+  }
+  .reviewList time { grid-column: 1 / 3; }
+  .reviewList li > div { grid-column: 2 / -1; }
+  .reviewList .duration { grid-column: 3; grid-row: 1; }
+  .reviewList [data-subject] { align-self: start; margin-top: 2px; }
+  .reviewList strong { font-size: 14px; }
+  .reviewActions > button ~ a { margin-left: 0; }
+}
+@container study (max-width: 430px) {
+  .adapt { --inset: 13px; }
+  .adapt summary { font-size: 14px; gap: 7px; }
+  .adapt summary > span { font-size: 12px; }
+  .reviewActions { justify-content: center; }
+  .reviewActions button { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adapt summary svg:last-child { transition: rotate 180ms; }
+  .adapt[open] .reviewBody { animation: plannerIn 190ms ease-out; }
+}

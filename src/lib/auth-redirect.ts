@@ -2,12 +2,49 @@ import { BANK_QUESTION_IDS } from "./question-bank-types";
 import { getLesson } from "./learn-catalog";
 import { LEARNING_UNITS } from "./learning-path";
 
+export const DEFAULT_AUTH_DESTINATION = "/tutor";
+
 /** A timed module, a full two-module section, or one practice question (dec-01 to dec-132). */
 const PRACTICE_TEST_TARGET = /^\/(?:practice-tests|predictions)\?(?:test=(?:mixed|advanced|mixed-2|advanced-2|drill-1|drill-2)|section=[12]|question=dec-(?:0[1-9]|[1-9][0-9]|1[0-2][0-9]|13[0-2]))$/;
 
+// Only public route names and stable question IDs belong in the callback.
+// Keep the full practice catalogs and free-form Tutor drafts out of this client-side helper.
+const STUDY_PAGES = new Set([
+  "/plans", "/tutor", "/question-bank?subject=math", "/question-bank?subject=english",
+  "/question-bank?subject=english&status=incorrect",
+  "/study/rush", "/study/challenge", "/study/sets", "/study/adaptive",
+  "/study/sheets", "/study/analysis", "/study/mistakes", "/study/cards",
+]);
+const READING_IDS = new Set(Array.from({ length: 24 }, (_, i) => "rw" + String(i + 1).padStart(2, "0")));
+const STUDY_IDS = new Set([
+  ...BANK_QUESTION_IDS,
+  ...READING_IDS,
+  ...Array.from({ length: 48 }, (_, i) => "variant-" + i),
+  "study-map-scale", "study-print-run", "study-sheet-density", "study-rainfall-range",
+  "study-clock-offset", "study-combined-mean", "study-habitat-survey", "study-chorus",
+  "study-exhibit-overlap", "study-starting-population", "study-exponential-ratio", "study-transformed-minimum",
+  "study-combine-lengths", "study-fourth-power", "study-coefficient", "study-trapezoid",
+  "study-wax-casts", "study-open-box", "study-diagonal", "study-complement",
+  "study-altitude", "study-wheel", "study-sector", "study-tangent",
+]);
+
+function isStudyDestination(path: string) {
+  if (STUDY_PAGES.has(path)) return true;
+  const setPrefix = "/study/sets?question=";
+  if (path.startsWith(setPrefix)) return STUDY_IDS.has(path.slice(setPrefix.length));
+  for (const prefix of [
+    "/tutor?english=", "/question-bank?subject=english&english=",
+    "/question-bank?subject=english&status=incorrect&english=",
+  ]) {
+    if (path.startsWith(prefix)) return READING_IDS.has(path.slice(prefix.length));
+  }
+  return false;
+}
+
 /** Keep untrusted form/query values from becoming open redirects. */
 export function safeAuthRedirect(value: unknown): string {
-  if (typeof value !== "string") return "/solve";
+  if (typeof value !== "string") return DEFAULT_AUTH_DESTINATION;
+  if (isStudyDestination(value)) return value;
   if (value === "/solve" || value === "/learn" || value === "/history" || value === "/tricks" || value === "/settings" || value === "/profile") return value;
   if (value === "/practice-tests" || value === "/predictions" || PRACTICE_TEST_TARGET.test(value)) return value;
   if (BANK_QUESTION_IDS.some(id => value === `/question-bank?question=${id}`)) return value;
@@ -17,5 +54,5 @@ export function safeAuthRedirect(value: unknown): string {
   if (/^\/history\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
     return value;
   }
-  return "/solve";
+  return DEFAULT_AUTH_DESTINATION;
 }

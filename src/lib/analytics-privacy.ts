@@ -1,6 +1,6 @@
 import type { BeforeSendEvent } from "@vercel/analytics";
 
-const PUBLIC_PAGES = new Set(["/", "/faq", "/privacy", "/terms", "/updates", "/guides"]);
+const PUBLIC_PAGES = new Set(["/", "/welcome", "/faq", "/privacy", "/terms", "/updates", "/guides"]);
 // Keep this tiny route list separate from guide content so public analytics does not bundle the articles.
 const GUIDE_PAGES = new Set(["/guides/desmos-sat", "/guides/systems-of-equations", "/guides/regression", "/guides/quadratics"]);
 const WORKSPACE_PAGES = new Set(["/solve", "/learn", "/history", "/tricks", "/settings", "/profile", "/question-bank"]);

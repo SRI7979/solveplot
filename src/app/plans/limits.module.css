@@ -1,0 +1,217 @@
+.demo,
+.demo button,
+.dialog footer,
+.meter div,
+.dialog .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.demo {
+  flex-wrap: wrap;
+  color: #c5d2ed;
+  font-size: 14px;
+}
+.demo strong {
+  margin-right: 5px;
+}
+.demo button,
+.dialog .primary {
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  border: 1px solid #ffffff30;
+  border-radius: 999px;
+  background: #ffffff08;
+  padding: 9px 15px;
+  transition:
+    background 0.2s,
+    scale 0.13s,
+    transform 0.13s;
+}
+.demo button:hover {
+  background: #ffffff16;
+}
+.demo button:active {
+  scale: 0.96;
+}
+.demo button svg,
+.meter svg,
+.dialog .primary svg {
+  width: 17px;
+  height: 17px;
+}
+.dialog {
+  --accent: #89d9ff;
+  position: fixed;
+  color: #f4f7ff;
+  background: #121f35;
+  border: 1px solid #ffffff24;
+  width: min(440px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+  border-radius: 26px;
+  box-shadow: 0 20px 100px #01051499;
+  padding: 0;
+  margin: auto;
+  text-align: center;
+  font: 500 15px/1.5 var(--font-sans);
+  overscroll-behavior: contain;
+}
+.dialog[data-mode="tutor"] {
+  --accent: #89f0d0;
+}
+.dialog[data-mode="advanced"] {
+  --accent: #ffda88;
+}
+.dialog::backdrop {
+  background: #030a19ad;
+  backdrop-filter: blur(9px);
+}
+.sky {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 134px;
+  background:
+    linear-gradient(transparent 32%, #121f35),
+    radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 45%, transparent), transparent 62%),
+    url("./aurora.svg") center 38% / cover;
+}
+.sky .buddy {
+  width: 102px;
+  filter: drop-shadow(0 7px 12px #0b144775);
+}
+.sky .close {
+  position: absolute;
+  right: 15px;
+  top: 15px;
+  padding: 8px;
+  background: #09193791;
+}
+.body {
+  padding: 0 clamp(16px, 5vw, 30px) 16px;
+}
+.body .label {
+  font-size: 14px;
+  color: var(--accent);
+}
+.dialog .body h2 {
+  font: 750 clamp(23px, 5vw, 28px)/1.16 var(--display);
+  letter-spacing: -0.038em;
+  margin: 9px auto 12px;
+}
+.dialog .body p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+  color: #bfcee2;
+}
+.meter {
+  margin: 22px 0;
+  background: #0a1528a6;
+  border-radius: 16px;
+  border: 1px solid #ffffff15;
+  padding: 16px 18px;
+  font-size: 14px;
+  color: #c0cfe4;
+}
+.meter div {
+  justify-content: flex-start;
+}
+.meter b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.meter div:last-child b {
+  margin-left: auto;
+  color: var(--accent);
+}
+.track {
+  height: 7px;
+  margin: 10px 0 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, #3673eb), var(--accent));
+  border-radius: 9px;
+}
+.dialog .body .primary {
+  width: 100%;
+  margin: 0;
+  padding: 13px 9px;
+  background: var(--accent);
+  color: #09233a;
+  box-shadow: 0 4px color-mix(in srgb, var(--accent) 60%, #03122b);
+  box-sizing: border-box;
+  text-decoration: none;
+  font-weight: 750;
+}
+.dialog .body .primary:active {
+  scale: 1;
+  transform: translateY(4px);
+  box-shadow: none;
+}
+.dialog .primary:hover {
+  filter: brightness(1.08);
+}
+.dialog .dismiss {
+  margin: 14px auto 0;
+  background: transparent;
+  border: none;
+  color: #bdcce4;
+}
+.dialog footer {
+  justify-content: space-between;
+  border-top: 1px solid #ffffff18;
+  padding: 13px 20px;
+  background: #0d192c;
+  color: #9caec6;
+  font-size: 13px;
+}
+.dialog footer div {
+  display: flex;
+  background: #070f1e;
+  border-radius: 99px;
+  padding: 3px;
+}
+.dialog footer button {
+  padding: 5px 11px;
+  border-color: transparent;
+}
+.dialog footer button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #233951;
+}
+.dialog footer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: arrive 0.24s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+  }
+}
+@media (max-width: 500px) {
+  .demo > strong {
+    width: 100%;
+  }
+  .demo > button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .dialog footer {
+    padding: 10px;
+  }
+  .sky {
+    height: 110px;
+  }
+  .sky .buddy {
+    width: 84px;
+  }
+}

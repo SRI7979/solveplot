@@ -18,7 +18,7 @@ test("monthly checkout uses one recurring price for the verified customer", () =
   assert.equal(params.customer, context.customerId);
   assert.deepEqual(params.line_items, [{ price: "price_monthly", quantity: 1 }]);
   assert.deepEqual(params.subscription_data?.metadata, { plan: "monthly" });
-  assert.equal(params.success_url, context.siteOrigin + "/settings?checkout=return&session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(params.success_url, context.siteOrigin + "/plans?checkout=return");
 });
 
 test("each listed SAT date maps to its own one-time price and payment metadata", () => {

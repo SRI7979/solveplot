@@ -88,7 +88,7 @@ test("cancelled and failed Google flows return to sign-in with a plain notice", 
   const cancelled = authCallbackDestination(new URLSearchParams("provider=google&error=access_denied&next=%2Fhistory"), false);
   const failed = authCallbackDestination(new URLSearchParams("provider=google&error=server_error&next=https%3A%2F%2Fevil.test"), false);
   assert.equal(cancelled, "/login?notice=google-cancelled&next=%2Fhistory");
-  assert.equal(failed, "/login?notice=google-error&next=%2Fsolve");
+  assert.equal(failed, "/login?notice=google-error&next=%2Ftutor");
   assert.equal(authCallbackDestination(new URLSearchParams("next=%2Fhistory"), false), "/login?notice=link-expired");
   assert.equal(authCallbackDestination(new URLSearchParams("provider=google&recovery=1&next=%2Fhistory"), true), "/history");
 

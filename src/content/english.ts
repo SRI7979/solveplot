@@ -10,6 +10,8 @@ export type ReadingProgress = Record<
   {
     checked?: number;
     firstAt?: string;
+    lastAt?: string;
+    checks?: { at: string; choice: number }[];
     checkedDays?: string[];
     firstCorrect?: boolean;
     revealed?: boolean;

@@ -21,6 +21,7 @@ import {
   List,
   ScanLine,
 } from "lucide-react";
+import { StudyIntro } from "@/components/study/study-buddy";
 import { Sky } from "@/components/cloud/Sky";
 import "@/components/cloud/cloud.css";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
@@ -1205,10 +1206,7 @@ export default function SolverWorkspace({
                 ) : (
                   <>
                     <header className={styles.uploadHeading}>
-                      <div>
-                        <h1 id="upload-title">SAT Math solver</h1>
-                        <p>Solve a question with Desmos or work through it by hand</p>
-                      </div>
+                      <StudyIntro pose="solve" heading="h1" titleId="upload-title" title="SAT Math solver" actions={
                       <div
                         className={`${styles.inputModes} segmentedControl solverInputModes`}
                         role="group"
@@ -1244,6 +1242,9 @@ export default function SolverWorkspace({
                           <FileText className="solverInputTextIcon" size={16} aria-hidden="true" /> Type a problem
                         </button>
                       </div>
+                      }>
+                        Solve a question with Desmos or work through it by hand
+                      </StudyIntro>
                     </header>
                     <div
                       className={styles.inputSurface}

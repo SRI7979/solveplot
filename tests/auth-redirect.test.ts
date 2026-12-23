@@ -10,7 +10,7 @@ test("auth redirects allow only known local destinations", () => {
   const history = "/history/11111111-1111-4111-8111-111111111111";
   for (const path of ["/solve", "/history", "/tricks", "/settings", "/profile", history]) assert.equal(safeAuthRedirect(path), path);
   for (const path of [null, ["/history"], "https://evil.test", "//evil.test", "/\\evil.test", "/history/../auth/reset-password", "/history?next=https://evil.test", "/api/solve", "/auth/reset-password", "%2F%2Fevil.test"]) {
-    assert.equal(safeAuthRedirect(path), "/solve");
+    assert.equal(safeAuthRedirect(path), "/tutor");
   }
 });
 
@@ -28,7 +28,7 @@ test("sign-in returns to a known lesson or checkpoint without accepting arbitrar
     "/learn/not-a-lesson", "/learn/checkpoint/not-a-checkpoint", "/learn/checkpoint/desmos-beginner/extra",
     "/learn/regression?next=https://evil.test", "/learn/../api/solve", "/learn/%2f%2fevil.test",
     "/learn/checkpoint/desmos-beginner#https://evil.test", "/learn?open=https://evil.test",
-  ]) assert.equal(safeAuthRedirect(path), "/solve");
+  ]) assert.equal(safeAuthRedirect(path), "/tutor");
 });
 
 test("question bank sign-in preserves exact practice, review, and analytics destinations", async () => {
@@ -50,7 +50,47 @@ test("question bank sign-in preserves exact practice, review, and analytics dest
     "/question-bank?next=https://evil.test", "/question-bank?review=1&next=//evil.test",
     "/question-bank?review=0", "/question-bank?review=1&review=0", "/question-bank#//evil.test",
     "/question-bank/%2f%2fevil.test", "/question-bank/analytics?next=//evil.test",
-  ]) assert.equal(safeAuthRedirect(path), "/solve");
+  ]) assert.equal(safeAuthRedirect(path), "/tutor");
+});
+
+test("study and Tutor links survive sign-in with only supported question IDs", async () => {
+  const { readingItems, variants, tools } = await import("../src/lib/study-tools");
+  const { studyMath } = await import("../src/content/study-math");
+  const { BANK_QUESTION_IDS } = await import("../src/lib/question-bank-types");
+  const ids = [...BANK_QUESTION_IDS, ...[...readingItems, ...studyMath, ...variants()].map(q => q.id)];
+  const paths = [
+    "/tutor", "/question-bank?subject=math", "/question-bank?subject=english",
+    "/question-bank?subject=english&status=incorrect",
+    ...Object.keys(tools).map(tool => "/study/" + tool),
+    ...readingItems.flatMap(({ id }) => [
+      "/tutor?english=" + id, "/question-bank?subject=english&english=" + id,
+      "/question-bank?subject=english&status=incorrect&english=" + id,
+    ]),
+    ...ids.map(id => "/study/sets?question=" + id),
+  ];
+  for (const path of paths) {
+    assert.equal(safeAuthRedirect(path), path);
+    const params = new URLSearchParams({ next: path });
+    assert.equal(authCallbackDestination(params, true), path);
+    params.set("provider", "google");
+    assert.equal(authCallbackDestination(params, true), path);
+  }
+});
+
+test("study callbacks reject free text, unknown pages, mixed contexts and extra parameters", () => {
+  for (const path of [
+    "/tutor?prompt=student+text", "/tutor?english=rw01&prompt=study", "/tutor?english=rw25",
+    "/tutor?english=rw01&english=rw02", "/tutor?english=qb-001", "/tutor?english=rw01#other",
+    "/study/not-a-tool", "/study/rush?question=rw01", "/study/coach?question=variant-1",
+    "/study/classes", "/study/coach", "/study/sets?question=variant-48",
+    "/study/sets?question=study-unknown", "/study/sets?question=rw01&next=https://example.test",
+    "/study/sets?question=qb-001%26next%3D", "/study/../api/solve", "/study/cards#fragment",
+    "/question-bank?subject=english&status=other", "/question-bank?subject=math&english=rw01",
+    "/question-bank?subject=english&english=rw00", "/question-bank?subject=english&english=rw01&extra=1",
+  ]) {
+    assert.equal(safeAuthRedirect(path), "/tutor", path);
+    assert.equal(authCallbackDestination(new URLSearchParams({ provider: "google", next: path }), true), "/tutor");
+  }
 });
 
 test("email callback origins reject credential-bearing and insecure remote URLs", () => {

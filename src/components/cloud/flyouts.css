@@ -15,6 +15,14 @@ html body [data-flyout] {
   letter-spacing: -0.018em;
   animation: show-flyout 0.18s ease both;
 }
+html body [data-flyout="options"] {
+  border-radius: 13px;
+  --dropdown-background: light-dark(rgb(255 255 255 / 94%), rgb(38 45 52 / 94%));
+  transform-origin: top left;
+}
+html body [data-flyout="options"][data-above="true"] {
+  transform-origin: bottom left;
+}
 html body [data-flyout="navigation"] {
   color-scheme: light;
 }
@@ -53,7 +61,7 @@ html body [data-flyout] > button:is(:hover, :focus-visible, [aria-checked="true"
 @keyframes show-flyout {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-3px) scale(0.985);
   }
   to {
     opacity: 1;

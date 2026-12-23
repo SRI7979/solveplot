@@ -105,12 +105,18 @@
   gap: 0;
   margin: 7px 8px;
 }
+.links a[data-section] {
+  min-height: clamp(36px, calc((100dvh - 285px) / 17), 47px);
+  padding-block: 6px;
+  flex-shrink: 0;
+}
+.links.links { gap: 2px; scrollbar-color: var(--border) transparent; }
 .links a[data-section="settings"] { margin-top: auto; }
 @media (max-height: 880px) {
   .sidebar .brandRow, .mobileSidebar .brandRow { margin-bottom: 15px; }
   .sidebar .newProblem, .mobileSidebar .newProblem { margin-bottom: 11px; }
   .links { gap: 2px; }
-  .links a[data-section] { min-height: 43px; padding-block: 8px; }
+  .links a[data-section] { min-height: 36px; }
   .category { margin-block: 7px 1px; }
 }
 .links a {
@@ -380,13 +386,8 @@
   background: var(--nav-hover-fill);
   box-shadow: 0 0 8px var(--nav-hover-glow);
 }
-/* The frame stays still; only its inner chevron indicates the direction. */
 :global(.solveplot-shell[data-palette]) .collapse {
   --press-travel: 0px !important;
-  --sidebar-arrow-travel: -2px;
-}
-:global(.solveplot-shell[data-palette]) .collapse[data-direction="expand"] {
-  --sidebar-arrow-travel: 2px;
 }
 :global(.solveplot-shell[data-palette]) .collapse > svg {
   transform: none;
@@ -402,13 +403,6 @@
   .mobileNavigation[open] {
     animation: navigation-enter 180ms ease-out;
   }
-  .collapse:is(:hover, :focus-visible) .collapseArrow {
-    animation: sidebar-arrow-nudge 360ms ease-out;
-  }
-}
-@keyframes sidebar-arrow-nudge {
-  45% { transform: translateX(var(--sidebar-arrow-travel)); }
-  100% { transform: translateX(0); }
 }
 @keyframes navigation-enter {
   from {
@@ -434,4 +428,52 @@
   .destination {
     left: 0;
   }
+}
+
+.upgrade {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: auto 0 10px;
+  padding: 0 10px;
+  min-height: 48px;
+  background: linear-gradient(115deg,#047354,#008257 54%,#046447);
+  border: 1px solid #52e6ae;
+  border-radius: 15px;
+  box-shadow: inset 0 1px 0 #ffffff36,0 3px #034e39,0 5px 16px #00bf8030;
+  color: white;
+  text-decoration: none;
+  font: 700 15px var(--font-sans);
+  transition: filter .18s, transform .1s,box-shadow .1s;
+}
+.upgrade + .profile { margin-top: 0 }
+.upgrade + .profile::before {top:-72px}
+.links:has(+ .upgrade) {margin-bottom:26px}
+.upgrade svg {flex:none}
+.upgrade strong {
+  margin-left:auto;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #bcffda;
+  color:#064631;
+  font-size:12px;
+  white-space:nowrap;
+}
+.collapsed .upgrade {justify-content:center;padding:0}
+.upgrade:hover {filter:brightness(1.08)}
+.upgrade:active {transform:translateY(3px);box-shadow:inset 0 1px 4px #00443266}
+@media(prefers-reduced-motion:no-preference){
+  .upgrade::after {
+    content:""; position:absolute; inset:0;
+    pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,#ffffff38,transparent 70%);
+    animation:emeraldSweep 5s ease-in-out infinite;
+  }
+}
+@keyframes emeraldSweep {
+  0%,70% {transform:translateX(-110%)}
+  100% {transform:translateX(110%)}
 }

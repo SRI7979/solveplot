@@ -85,7 +85,7 @@ test("resend is passwordless, retains the safe destination and does not sign in"
   reset();const f=form("resend",{next:"https://evil.test"});f.delete("password");
   const state=await authenticate({},f);
   assert.equal(state.resendAvailable,true);assert.equal(state.authenticated,undefined);
-  assert.deepEqual(fixture.calls,[{name:"resend",args:[{type:"signup",email:"learner@example.test",options:{emailRedirectTo:"https://solveplot.com/auth/callback?next=%2Fsolve"}}]}]);
+  assert.deepEqual(fixture.calls,[{name:"resend",args:[{type:"signup",email:"learner@example.test",options:{emailRedirectTo:"https://solveplot.com/auth/callback?next=%2Ftutor"}}]}]);
 });
 
 test("signup and resend share a server cooldown; client state cannot skip it",async()=>{
@@ -129,6 +129,23 @@ test("password recovery preserves its existing flow",async()=>{
   reset();fixture.user=null;assert.match((await authenticate({},form("reset",{confirmPassword:"Example-only-123!"}))).error,/expired/);assert.equal(fixture.calls.length,0);
 });
 
+test("standalone email and Google sign-ins open Tutor when there is no return destination", async () => {
+  reset();
+  const login = form("signin");
+  login.delete("next");
+  login.delete("presentation");
+  await assert.rejects(authenticate({}, login), /REDIRECT:\/tutor$/);
+  reset();
+  await assert.rejects(signInWithGoogle({}, login), /REDIRECT:https:\/\/auth.example.test/);
+  assert.equal(fixture.calls[0].args[0].options.redirectTo, "https://solveplot.com/auth/callback?provider=google&next=%2Ftutor");
+  for (const query of ["code=fixture", "provider=google&code=fixture"]) {
+    const response = await callback(request(query));
+    assert.equal(response.headers.get("location"), "https://solveplot.com/tutor");
+  }
+  const verified = await confirm(request("token_hash=fixture&type=signup"));
+  assert.equal(verified.headers.get("location"), "https://solveplot.com/tutor");
+});
+
 test("Google OAuth preserves its existing flow",async()=>{
   reset();await assert.rejects(signInWithGoogle({},form()),/REDIRECT:https:\/\/auth.example.test\/auth\/v1\/authorize/);
   assert.equal(fixture.calls[0].args[0].options.redirectTo,"https://solveplot.com/auth/callback?provider=google&next=%2Fhistory");
@@ -142,7 +159,7 @@ test("denied Google permission never exchanges a supplied code and preserves the
 });
 
 test("verification callback routes exchange credentials, sanitize next and handle expired links",async()=>{
-  for(const [query,destination] of [["code=fixture&next=%2Fhistory","/history"],["code=fixture&next=https://evil.test","/solve"],["code=fixture&recovery=1","/auth/reset-password"],["code=fixture&provider=google&next=%2Fhistory","/history"]]){
+  for(const [query,destination] of [["code=fixture&next=%2Fhistory","/history"],["code=fixture&next=https://evil.test","/tutor"],["code=fixture&recovery=1","/auth/reset-password"],["code=fixture&provider=google&next=%2Fhistory","/history"]]){
     reset();const response=await callback(request(query));
     assert.equal(response.headers.get("location"),"https://solveplot.com"+destination);assert.equal(response.headers.get("cache-control"),"private, no-store");assert.equal(response.headers.get("referrer-policy"),"no-referrer");assert.equal(fixture.calls[0].name,"exchange");
   }

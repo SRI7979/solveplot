@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, BookOpenCheck, Bookmark, Calculator, Check, ChevronUp, Clock3, Flag, ListChecks } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenCheck, Calculator, Check, ChevronUp, Clock3, Flag, ListChecks } from "lucide-react";
 import { moduleKey, restoreModule, settleModule, startModule, submitModule, toggleMarked, type ModuleAttempt } from "@/lib/prediction-attempt";
 import { secondsUsed } from "@/lib/prediction-score";
 import {
@@ -10,7 +10,8 @@ import {
 } from "@/lib/predictions";
 import type { BankDifficulty } from "@/lib/question-bank-types";
 import DifficultyMix from "./difficulty-mix";
-import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, QuestionNavigator } from "./prediction-exam";
+import { AnswerChoices, ExamFrame, ExamModal } from "./prediction-exam";
+import { QuestionCard, NumericEntry, QuestionNavigator } from "@/components/study/question-layout";
 import bank from "../question-bank/bank-exercise.module.css";
 import exam from "./prediction-exam.module.css";
 import PredictionResults, { clock } from "./prediction-results";
@@ -124,7 +125,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
   const setAnswer = (value: string) => update(settled => ({ ...settled, answers: { ...settled.answers, [q.id]: value } }));
   function closeNavigator(returnFocus: boolean) { setNavOpen(false); if (returnFocus) navTrigger.current?.focus(); }
 
-  return <ExamFrame question={q} heading={`Question ${attempt.index + 1} of ${questions.length}`} headingRef={heading} title={title} calculatorKey={key + ":" + attempt.deadline}
+  return <ExamFrame progress={(attempt.index + 1) / questions.length} question={q} heading={`Question ${attempt.index + 1} of ${questions.length}`} headingRef={heading} title={title} calculatorKey={key + ":" + attempt.deadline}
     exit={<button type="button" className={bank.exitButton} aria-label="Leave test" onClick={() => setModal("leave")}><ArrowLeft size={19} /></button>}
     onEscape={() => setModal("leave")}
     center={<strong className={exam.clock} role="timer" aria-label="Time remaining" data-urgency={urgency}><Clock3 size={21} strokeWidth={1.7} />{clockText(left)}</strong>}
@@ -167,7 +168,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
           ? <button type="button" className={bank.primary} onClick={() => setModal("submit")}>Review and submit</button>
           : <button type="button" className={bank.nextButton} onClick={() => jump(attempt.index + 1)}>Next<ArrowRight size={17} /></button>}
       </div>
-      {navOpen && <QuestionNavigator id={navId} title="Questions in this module" legend triggerRef={navTrigger} onClose={closeNavigator}
+      {navOpen && <QuestionNavigator id={navId} title="Questions in this module" graded={false} triggerRef={navTrigger} onClose={closeNavigator}
         items={questions.map((item, index) => {
           const done = Boolean(answerOf(item.id).trim());
           const isMarked = attempt.marked.includes(item.id);
@@ -176,21 +177,17 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
         })}
         onPick={index => { closeNavigator(false); if (index !== attempt.index) jump(index); }} />}
     </>}>{prompt =>
-    <article className={bank.question}>
-      <div className={bank.questionTop}>
-        <span className={bank.questionNumber}>{attempt.index + 1}</span>
-        <button type="button" className={bank.reviewButton} aria-pressed={marked} onClick={() => update(settled => toggleMarked(settled, q.id))}>
-          <Bookmark size={17} fill={marked ? "currentColor" : "none"} />{marked ? "Flagged for review" : "Flag for review"}</button>
-        {q.choices && <span className={bank.difficulty}><CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} /></span>}
-      </div>
+    <QuestionCard number={attempt.index + 1}
+      review={{ marked, flag: true, toggle: () => update(settled => toggleMarked(settled, q.id)) }}
+      crossOut={crossOut} onCrossOut={q.choices ? () => setCrossOut(value => !value) : undefined}>
       {prompt}
       <div className={bank.answerArea}>
         {q.choices
           ? <AnswerChoices question={q} name={"answer-" + q.id} value={answerOf(q.id)} onChange={setAnswer} stateOf={() => undefined} crossOut={crossOut} eliminated={out}
             onEliminate={choice => setEliminated(map => ({ ...map, [q.id]: out.includes(choice) ? out.filter(item => item !== choice) : [...out, choice] }))} />
-          : <NumericAnswer key={q.id} id={inputId} value={answerOf(q.id)} onChange={setAnswer} />}
+          : <NumericEntry maxLength={200} key={q.id} id={inputId} value={answerOf(q.id)} onChange={setAnswer} />}
       </div>
-    </article>}
+    </QuestionCard>}
   </ExamFrame>;
 }
 

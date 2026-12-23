@@ -28,6 +28,7 @@ import { ResponseActions } from "@/components/tutor-conversation";
 import { SolvePlotTutorIcon } from "@/components/product-icons";
 import MathText from "@/components/math-text";
 import chatStyles from "@/components/tutor-conversation.module.css";
+import StudySky from "@/components/cloud/study-sky";
 import t from "./tutor.module.css";
 
 type Turn = { question: string; title: string; answer?: string; explanation: string };
@@ -81,10 +82,12 @@ function lookup(question: string) {
 }
 export default function StudyTutor({
   english: initialId,
+  prompt = "",
   signedIn,
   scope,
 }: {
   english?: string;
+  prompt?: string;
   signedIn: boolean;
   scope: string;
 }) {
@@ -126,7 +129,7 @@ export default function StudyTutor({
         ]
       : [],
   );
-  const [draft, edit] = useState("");
+  const [draft, edit] = useState(prompt);
   const { requestSignIn } = useGuestAuth();
   const tutorPath = reading ? "/tutor?english=" + reading.id : "/tutor";
   const [error, report] = useState("");
@@ -149,7 +152,7 @@ export default function StudyTutor({
     remove("");
     report("");
     edit("");
-    if (initialId) window.history.replaceState(null, "", "/tutor");
+    if (initialId || prompt) window.history.replaceState(null, "", "/tutor");
     requestAnimationFrame(() => input.current?.focus());
   }
   const log = useRef<HTMLDivElement>(null);
@@ -283,6 +286,10 @@ export default function StudyTutor({
   const feedback = error && <p role="alert">{error}</p>;
   return (
     <div className={s.page + " " + t.shell}>
+      <div className={t.sky} data-chat={!empty || busy} aria-hidden="true">
+        <StudySky scene="tutor" />
+        <StudySky scene="tutor" />
+      </div>
       <header className={t.bar}>
         <strong>SolvePlot Tutor</strong>
         <div ref={historyPanel}>

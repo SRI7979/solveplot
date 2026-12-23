@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
+import { filterIcons } from "./study-icons";
+import { studyMenuPlacement } from "@/lib/study-menu-placement";
 import styles from "./study-menu.module.css";
 
 type Option = { icon: LucideIcon; value: string; label?: string };
@@ -26,60 +28,84 @@ export default function StudyMenu({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState({ offset: 0, above: false, maxHeight: 320 });
+  const flyout = useRef<HTMLDivElement>(null);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const initialFocus = useRef(0);
+  const TriggerIcon = filterIcons[label];
+  const menuWidth = options.some((o) => (o.label ?? o.value).length > 22) ? 320 : 256;
 
   function close(restoreFocus = false) {
     setOpen(false);
-    if (restoreFocus) trigger.current?.focus();
+    if (restoreFocus) trigger.current?.focus({ preventScroll: true });
   }
-
   function show(last = false) {
-    const rect = trigger.current?.getBoundingClientRect();
-    if (rect) {
-      const below = window.innerHeight - rect.bottom - 24;
-      const above = rect.top - 76;
-      const openAbove = below < Math.min(options.length * 44 + 48, 220) && above > below;
-      setPlacement({
-        offset: Math.max(16 - rect.left, Math.min(0, rect.width - 240)),
-        above: openAbove,
-        maxHeight: Math.max(80, openAbove ? above : below),
-      });
-    }
     initialFocus.current = last
       ? options.length - 1
       : Math.max(
           0,
-          options.findIndex((option) => option.value === value),
+          options.findIndex((o) => o.value === value),
         );
     setOpen(true);
   }
 
-  useEffect(() => {
-    if (!open) return;
-    items.current[initialFocus.current]?.focus({ preventScroll: true });
+  useLayoutEffect(() => {
+    const button = trigger.current,
+      menu = flyout.current;
+    if (!open || !button || !menu) return;
+    const pane = button.closest("main");
+    // A top-layer popover preserves the current theme and DOM focus order while
+    // escaping the workspace's scroll clipping and sidebar stacking context.
+    menu.showPopover?.();
+    function place() {
+      if (!button || !menu) return;
+      const rect = button.getBoundingClientRect();
+      const pos = studyMenuPlacement(
+        rect,
+        pane?.getBoundingClientRect(),
+        { width: document.documentElement.clientWidth, height: window.innerHeight },
+        menuWidth,
+        menu.scrollHeight + 2,
+      );
+      if (!pos) {
+        setOpen(false);
+        return;
+      }
+      menu.dataset.above = String(pos.up);
+      menu.style.width = pos.width + "px";
+      menu.style.maxHeight = pos.maxHeight + "px";
+      menu.style.left = pos.left + "px";
+      menu.style.top = (pos.up ? pos.edge - menu.offsetHeight : pos.edge) + "px";
+    }
+    place();
+    const initial = items.current[initialFocus.current];
+    initial?.focus({ preventScroll: true });
+    if (initial && initial.offsetTop + initial.offsetHeight > menu.clientHeight)
+      menu.scrollTop = initial.offsetTop - menu.clientHeight / 2;
     function dismiss(event: PointerEvent | FocusEvent) {
       if (event.target instanceof Node && !wrapper.current?.contains(event.target)) setOpen(false);
     }
-    const onResize = () => setOpen(false);
-    const onScroll = () => {
-      const rect = trigger.current?.getBoundingClientRect();
-      if (rect && (rect.bottom < 0 || rect.top > window.innerHeight)) setOpen(false);
-    };
+    function reposition(event: Event) {
+      if (event.target !== menu) place();
+    }
+    const observer = new ResizeObserver(place);
+    observer.observe(button);
+    observer.observe(menu);
+    if (pane) observer.observe(pane);
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("focusin", dismiss);
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", reposition, true);
     return () => {
+      observer.disconnect();
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("focusin", dismiss);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", reposition, true);
+      if (menu.isConnected && menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
     };
-  }, [open]);
+  }, [open, menuWidth, options.length]);
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     const current = items.current.findIndex((item) => item === document.activeElement);
@@ -143,31 +169,53 @@ export default function StudyMenu({
           }
         }}
       >
-        {icon}
+        {icon ?? (TriggerIcon && <TriggerIcon size={16} aria-hidden />)}
         <span>{displayLabel}</span>
         <ChevronDown size={16} className={styles.chevron} aria-hidden="true" />
       </button>
       {open && (
         <div
           id={id}
+          ref={flyout}
+          popover="manual"
           role="menu"
           data-flyout="options"
           aria-labelledby={`${id}-trigger`}
           className={styles.menu}
-          data-above={placement.above}
-          style={{ left: placement.offset, maxHeight: placement.maxHeight }}
           onKeyDown={navigate}
         >
+          <div className={styles.menuTitle} aria-hidden>
+            {label}
+          </div>
           {options.map((option, index) => {
-            const Icon = option.icon;
+            const name = option.label ?? option.value;
+            const Icon = filterIcons[name] ?? option.icon;
+            const numeral =
+              label === "Set size"
+                ? parseInt(name)
+                : label === "Test date" && option.value !== "custom"
+                  ? Number(option.value.slice(-2))
+                  : null;
             const selected = selectedValues ? selectedValues.includes(option.value) : option.value === value;
             const content = (
               <>
                 <span className={styles.optionIcon}>
-                  <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                  {numeral ? (
+                    <span className={styles.number} aria-hidden>
+                      {numeral}
+                    </span>
+                  ) : (
+                    <Icon size={17} strokeWidth={1.85} aria-hidden="true" />
+                  )}
                 </span>
                 <span className={styles.optionLabel}>{option.label ?? option.value}</span>
-                {selected && <Check size={17} aria-hidden="true" />}
+                {selectedValues ? (
+                  <span className={styles.check} aria-hidden>
+                    {selected && <Check size={13} strokeWidth={2.4} />}
+                  </span>
+                ) : (
+                  selected && <Check size={16} aria-hidden="true" />
+                )}
               </>
             );
             const common = { className: styles.option, tabIndex: -1, onClick: () => choose(option) };

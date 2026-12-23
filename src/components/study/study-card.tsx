@@ -1,42 +1,62 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import StudyArt from "./study-art";
+import { ArrowRight } from "lucide-react";
+import SubjectArt from "./subject-art";
 import s from "./study.module.css";
 
 type Props = {
   scene: "math" | "english";
-  title: string;
-  caption: string;
   action: string;
-  progress: number;
-  href: string;
-};
+} & (
+  | { href: string; caption: string; progress: number }
+  | { onClick: () => void; disabled: boolean; children: ReactNode }
+);
 
 export default function StudyCard(props: Props) {
-  const { scene, title, caption, action, progress } = props;
+  const { scene, action } = props;
+  const title = scene === "math" ? "Math" : "Reading & Writing";
   const contents = (
     <>
       <span className={s.art}>
-        <StudyArt scene={scene} />
+        <SubjectArt math={scene === "math"} />
       </span>
       <strong>{title}</strong>
-      <span className={s.caption}>
-        {caption}
-        <span>{Math.round(progress * 100)}%</span>
-      </span>
-
-      <span className={s.track}>
-        <span style={{ width: Math.min(100, progress * 100) + "%" }} />
-      </span>
+      {"href" in props ? (
+        <>
+          <span className={s.caption}>
+            {props.caption}
+            <span>{Math.round(props.progress * 100)}%</span>
+          </span>
+          <span className={s.track}>
+            <span style={{ width: Math.min(100, props.progress * 100) + "%" }} />
+          </span>
+        </>
+      ) : (
+        props.children
+      )}
       <span className={s.open}>
         {action}
-        <ChevronRight size={17} />
+        <ArrowRight size={17} />
       </span>
     </>
   );
+  if ("href" in props) {
+    return (
+      <Link className={s.cover} data-scene={scene} href={props.href}>
+        {contents}
+      </Link>
+    );
+  }
   return (
-    <Link className={s.cover} data-scene={scene} href={props.href}>
+    <button
+      type="button"
+      className={s.cover}
+      data-scene={scene}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      aria-label={title + " · " + action}
+    >
       {contents}
-    </Link>
+    </button>
   );
 }

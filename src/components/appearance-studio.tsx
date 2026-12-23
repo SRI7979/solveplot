@@ -12,6 +12,7 @@ import { useAppearance } from "./appearance-provider";
 import { useTheme } from "./theme-provider";
 import MathExpression from "./math-expression";
 import solutionStyles from "./solution-explanation.module.css";
+import { DEFAULT_AUTH_DESTINATION } from "@/lib/auth-redirect";
 import { useGuestAuth } from "./guest-auth-provider";
 import "./appearance-settings.css";
 
@@ -146,7 +147,7 @@ export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
   return (
     <div className="appearancePage">
       <SettingsBanner>
-        {isGuest ? <button type="button" className="appearanceAccountLink" onClick={() => requestSignIn("account", "/profile")}>
+        {isGuest ? <button type="button" className="appearanceAccountLink" onClick={() => requestSignIn("account", DEFAULT_AUTH_DESTINATION)}>
           <span>Sign in</span><ArrowUpRight size={16} />
         </button> : <Link href="/profile" prefetch className="appearanceAccountLink" aria-busy={accountPending} onNavigate={() => setAccountPending(true)}>
           {accountPending ? <LoaderCircle size={16} className="appearanceAccountSpinner" /> : null}

@@ -1,4 +1,6 @@
 .shell.shell {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(0,1fr);
   height: 100%;
@@ -7,6 +9,64 @@
   max-width: none;
   min-height: 0;
 }
+/* The two cloud banks share a transparent center, keeping the welcome
+   illustration and the transcript on the same uninterrupted background. */
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: clamp(200px, 37dvh, 440px);
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(161deg, light-dark(#86cefb, #1a4976), light-dark(#f3ebff, #654578) 70%, transparent);
+  mask-image: linear-gradient(180deg, black, #000d 28%, #0004 72%, transparent);
+}
+.sky > div:first-child {
+  scale: -1 1;
+  --lift: 14px;
+  --wind: 21s;
+  --direction: alternate-reverse;
+  --shade: light-dark(#afdcff,#4378b1);
+  --lit: light-dark(#fff,#8ec6eb);
+  --deep: light-dark(#82c6fc,#235a92);
+}
+.sky[data-chat="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky {
+    transition: transform 470ms cubic-bezier(.2,.75,.25,1), opacity 320ms ease-out;
+  }
+  .sky[data-chat="true"] {
+    transition:
+      transform 550ms cubic-bezier(.4,0,.25,1),
+      opacity 310ms ease-in 210ms,
+      visibility 0s linear 550ms;
+  }
+}
+.sky > div {
+  --wind: 16s;
+  --direction: alternate;
+  --lift: 0px;
+  --horizon: light-dark(#ffe4c2,#ef98c0);
+  --lit: light-dark(#fffdf0,#bba5d7);
+  --shade: light-dark(#d9d5ff,#766aa9);
+  --deep: light-dark(#abc9fa,#474877);
+  background: none;
+  mask-image: linear-gradient(90deg, transparent 43%, black 90%);
+}
+.sky > div > svg {width: 81%;}
+/* Fade the top of the artwork under the toolbar without covering the sky. */
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(115px, 48%);
+  background: linear-gradient(180deg, light-dark(#e4f4ffcc, #142440bb), light-dark(#e9f4ff88, #16284580) 45%, transparent);
+}
+.bar > div > button {color: var(--foreground);}
 .bar, .tools, .symbols, .bar button {
   display: flex;
   align-items: center;

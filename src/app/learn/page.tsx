@@ -14,7 +14,7 @@ export const metadata = {
 export default async function LearnPage({ searchParams }: { searchParams: Promise<{ path?: string; open?: string }> }) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
   const previewAccess = isLocalLearnReview();
-  const selectedPath = query.path === "sat" ? "sat" : "desmos";
+  const selectedPath = query.path === "english" ? "english" : query.path === "sat" ? "sat" : "desmos";
   const target = safeAuthRedirect(query.open);
   const signInNext = target.startsWith("/learn/") ? target : undefined;
   if ((user || previewAccess) && signInNext) redirect(signInNext);

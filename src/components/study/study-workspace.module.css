@@ -1,0 +1,106 @@
+.workspace[data-tool] {
+  --measure: 1040px;
+  --stroke: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --surface-soft: color-mix(in srgb, var(--foreground) 4.5%, var(--paper));
+  --motion: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --switch-accent: var(--blue);
+  max-width: min(var(--study-width), var(--measure));
+  scroll-margin-top: clamp(29px, 5.2dvh, 58px);
+  margin-block: clamp(29px, 5.2dvh, 58px) 76px;
+  font-size: 15px;
+}
+.workspace[data-tool="sets"],
+.workspace[data-tool="analysis"] {
+  --measure: 1100px;
+}
+.workspace .heading,
+.workspace .heading h1,
+.heading nav,
+.heading a {
+  display: flex;
+  align-items: center;
+}
+.workspace .heading {
+  margin: 0 0 clamp(22px, 2.5cqw, 30px);
+  gap: 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workspace .heading h1 {
+  gap: 12px;
+  font: 590 clamp(30px, 3.1cqw, 36px)/1.15 var(--display);
+  letter-spacing: -0.035em;
+}
+.heading h1 svg {
+  color: var(--muted);
+  width: 0.87em;
+  height: 0.87em;
+  flex: none;
+}
+.heading nav {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heading a {
+  color: var(--muted);
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  font:
+    500 13px/1.4 "Inter Variable",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+  padding: 8px 11px 8px 14px;
+  gap: 6px;
+  text-decoration: none;
+}
+.heading a:hover {
+  color: var(--foreground);
+  background: var(--surface-soft);
+  border-color: var(--control-border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heading a {
+    transition:
+      color var(--motion),
+      border-color var(--motion),
+      background var(--motion),
+      scale var(--motion);
+  }
+  .heading a:active {
+    scale: 0.965;
+  }
+  .workspace > *:not(.heading, dialog) {
+    animation: study-in 0.19s cubic-bezier(0.25, 0.7, 0.3, 1);
+  }
+  @keyframes study-in {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+@container study (max-width:680px) {
+  .workspace[data-tool] {
+    margin-block: 16px 52px;
+    max-width: calc(100% - 32px);
+  }
+  .workspace .heading {
+    margin-bottom: 21px;
+    gap: 13px;
+  }
+  .workspace .heading h1 {
+    font-size: 26px;
+    line-height: 32px;
+    gap: 9px;
+  }
+  .heading h1 svg {
+    width: 23px;
+  }
+  .heading a {
+    font-size: 12px;
+    min-height: 33px;
+    padding-inline: 10px 7px;
+    gap: 3px;
+  }
+}

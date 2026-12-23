@@ -5,15 +5,16 @@ import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronUp } from "lucide-react";
 import MathText from "@/components/math-text";
+import { RemixButton } from "@/components/study/remix-button";
+import { mathItem } from "@/lib/study-tools";
 import { useTutor } from "@/components/tutor-panel";
 import type { BankHelpTab } from "../question-bank/bank-help-panel";
 import { gradeBankAnswer } from "@/lib/question-bank-answer";
 import type { PredictionQuestion } from "@/lib/predictions";
 import { HintIcon, SolutionIcon, SolvePlotTutorIcon } from "../question-bank/bank-icons";
-import DifficultyMeter from "../question-bank/difficulty-meter";
+import { PracticeTimer, QuestionCard, QuestionNavigator, NumericEntry, type ChoiceState } from "@/components/study/question-layout";
 import bank from "../question-bank/bank-exercise.module.css";
-import { AnswerChoices, CrossOutToggle, ExamFrame, ExamModal, NumericAnswer, QuestionNavigator, WorkedSolution, type ChoiceState } from "./prediction-exam";
-import { predictionArt } from "./prediction-art";
+import { AnswerChoices, ExamFrame, ExamModal, WorkedSolution } from "./prediction-exam";
 import styles from "./prediction-exam.module.css";
 
 type PracticeEntry = { answer: string; correct?: boolean };
@@ -85,14 +86,13 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
   function check() { if (answer.trim()) saveEntry({ answer, correct: gradeBankAnswer(question, answer) }); }
   function closeNavigator(returnFocus: boolean) { setNavOpen(false); if (returnFocus) navTrigger.current?.focus(); }
 
-  const art = predictionArt(question.skillId);
-  return <ExamFrame heading={`Question ${position} of ${ids.length}`} title={moduleTitle} calculatorKey={"prediction:" + scope + ":" + question.id}
+  return <ExamFrame progress={position / ids.length} heading={`Question ${position} of ${ids.length}`} title={moduleTitle} calculatorKey={"prediction:" + scope + ":" + question.id}
     exit={<Link className={bank.exitButton} href="/practice-tests" prefetch={false} aria-label="Back to Practice tests"><ArrowLeft size={19} /></Link>}
     overlays={hintOpen && <ExamModal title="A hint" onClose={() => setHintOpen(false)}>
       <p><MathText>{question.hint}</MathText></p>
       <button type="button" className={bank.primary} onClick={() => setHintOpen(false)}>Keep practicing</button>
     </ExamModal>}
-    onEscape={() => router.push("/practice-tests")} question={question} correct={solved} center={null}
+    onEscape={() => router.push("/practice-tests")} question={question} correct={solved} center={<PracticeTimer />}
     help={{ tab: helpTab, tutor, onTabChange: openHelp, onClose: closeHelp }}
     directions={<p>Choose an answer or enter a number, then select <strong>Check answer</strong>. Change your answer and check again as often as you like, and open the solution whenever you want to see the method. Practice is untimed.</p>}
     footer={<>
@@ -104,10 +104,11 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
           <span><span className={bank.navLabel}>Question </span>{position} of {ids.length}</span><ChevronUp size={16} className={bank.navChevron} aria-hidden="true" />
         </button>
       </div>
-      <div className={bank.helpers} aria-label="Question help">
+      <div className={bank.helpers} data-question-help aria-label="Question help">
+        <button type="button" className={bank.quietButton} data-help="hint" onClick={() => setHintOpen(true)}><HintIcon size={21} /><span>Hint</span></button>
         <button type="button" ref={askButton} className={bank.quietButton} data-help="tutor" aria-expanded={helpTab === "tutor"}
           onClick={() => helpTab === "tutor" ? closeHelp() : openHelp("tutor")}><SolvePlotTutorIcon size={21} /><span>Ask AI</span></button>
-        <button type="button" className={bank.quietButton} data-help="hint" onClick={() => setHintOpen(true)}><HintIcon size={21} /><span>Hint</span></button>
+        <RemixButton item={mathItem(question)} className={bank.quietButton} />
         <button type="button" className={bank.quietButton} data-help="solution" aria-expanded={helpTab ? helpTab === "solution" : showWork} disabled={solved && !helpTab} onClick={() => {
           if (helpTab === "solution") closeHelp();
           else if (helpTab) openHelp("solution");
@@ -119,7 +120,7 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
         <button type="button" className={bank.primary} disabled={!answer.trim() || solved} onClick={check}>{solved ? <><Check size={17} /><span>Checked</span></> : "Check answer"}</button>
         <Link className={bank.nextButton} href={nextId ? href(nextId) : "/practice-tests"} prefetch={false}>{nextId ? "Next" : "Finish"}<ArrowRight size={17} /></Link>
       </div>
-      {navOpen && <QuestionNavigator id={navId} title={`Questions in ${moduleTitle}`} triggerRef={navTrigger} onClose={closeNavigator}
+      {navOpen && <QuestionNavigator review={false} id={navId} title={`Questions in ${moduleTitle}`} triggerRef={navTrigger} onClose={closeNavigator}
         items={ids.map((id, index) => {
           const active = id === question.id;
           const response = active ? entry : saved.get(id);
@@ -129,20 +130,15 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
         })}
         onPick={index => { closeNavigator(false); if (ids[index] !== question.id) router.push(href(ids[index])); }} />}
     </>}>{prompt =>
-    <article className={bank.question} data-flash={solved || undefined}>
-      <div className={bank.questionTop}>
-        <span className={bank.questionNumber}>{position}</span>
-        <span className={styles.topic} data-tone={art.tone}><i aria-hidden="true" />{question.topic}</span>
-        <span className={`${bank.difficulty} ${styles.difficulty}`}><DifficultyMeter difficulty={question.difficulty} /></span>
-        {question.choices && <CrossOutToggle pressed={crossOut} onToggle={() => setCrossOut(value => !value)} />}
-      </div>
+    <QuestionCard number={position} skill={question.topic} difficulty={question.difficulty} flash={solved}
+      crossOut={crossOut} onCrossOut={question.choices ? () => setCrossOut(value => !value) : undefined}>
       <h2 className={bank.srOnly}>{question.title}</h2>
       {prompt}
       <div className={bank.answerArea}>
         {question.choices
           ? <AnswerChoices question={question} name={"answer-" + question.id} value={answer} onChange={setAnswer} stateOf={stateOf} crossOut={crossOut} eliminated={eliminated}
             onEliminate={choice => setEliminated(list => list.includes(choice) ? list.filter(item => item !== choice) : [...list, choice])} />
-          : <NumericAnswer id={inputId} value={answer} onChange={setAnswer} onSubmit={check} result={result} />}
+          : <NumericEntry maxLength={200} id={inputId} value={answer} onChange={setAnswer} onSubmit={check} result={result} />}
       </div>
       <div className={styles.live} aria-live="polite">
         {result === "incorrect" && !showWork && <div className={styles.nudge}>
@@ -151,6 +147,6 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
         </div>}
         {showWork && !helpTab && <WorkedSolution question={question} result={solved ? "correct" : "solution"} />}
       </div>
-    </article>}
+    </QuestionCard>}
   </ExamFrame>;
 }

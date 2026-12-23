@@ -13,25 +13,11 @@
 .toolbarLabel { margin-left: auto; color: var(--subtle); font-size: 12px; }
 .exercise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 1fr); min-height: calc(100% - 77px); }
 .work { min-width: 0; padding: 32px; }
-.technique { display: flex; gap: 8px; align-items: center; color: var(--selection-accent); font-size: 12px; font-weight: 800; }
-.question { margin: 22px 0 30px; font-size: 19px; line-height: 1.85; overflow-wrap: anywhere; }
-.answerForm { display: grid; gap: 12px; }
-.answerForm > label, .answerForm legend { font-size: 13px; font-weight: 800; padding: 0; margin-bottom: 3px; }
-.answerForm fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.answerInput input { width: 100%; min-width: 0; height: 48px; padding: 10px 14px; background: var(--paper); color: var(--foreground); border: 1.5px solid var(--control-border); border-radius: var(--radius-md); font: inherit; font-size: 15px; transition: border-color 160ms, box-shadow 160ms; }
-.answerInput input:focus { outline: none; border-color: var(--selection-accent); box-shadow: 0 0 0 3px var(--selection-soft); }
-.answerInput input:disabled { color: var(--muted); background: var(--raised); }
-.answerInput input::placeholder { color: var(--subtle); }
+.answerForm { display: grid; gap: 20px; }
+.exercise:not(:has(.calculator)) { grid-template-columns: minmax(0, 884px); justify-content: center; }
+.dialog :is(.buttonRow, .nextActions) > button { border-radius: 999px; }
 .buttonRow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .buttonRow > button { min-height: 42px; }
-.choices { display: grid; gap: 10px; margin: 8px 0; }
-.choice { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px; border: 1.5px solid var(--control-border); border-radius: var(--radius-md); cursor: pointer; transition: background 160ms, border-color 160ms; font-size: 15px; }
-.choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.choice[data-selected="true"] { background: var(--selection-soft); border-color: var(--selection-border); }
-.choice:has(input:focus-visible) { outline: 2px solid var(--selection-accent); outline-offset: 3px; }
-.choice:has(input:disabled) { cursor: default; }
-.choiceLetter { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 850; }
-.choice[data-selected="true"] .choiceLetter { color: var(--selection-accent); border-color: var(--selection-border); }
 .feedback { margin: 22px 0; padding: 15px 17px; border-left: 3px solid var(--selection-border); background: var(--selection-soft); border-radius: 0 10px 10px 0; font-size: 14px; }
 .feedback strong { font-size: 14px; }
 .feedback[data-correct="true"] { border-color: var(--accent-border); background: var(--answer-fill); }
@@ -60,7 +46,6 @@
   .spinner { animation: practice-spin 1s linear infinite; }
   .dialog[open] { animation: practice-in 180ms ease-out; }
   .feedback, .hint, .solution { animation: practice-in 180ms ease-out; }
-  .choice:hover:not(:has(input:disabled)) { background: var(--selection-soft); }
 }
 @keyframes practice-spin { to { transform: rotate(360deg); } }
 @keyframes practice-in { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
@@ -80,7 +65,6 @@
   .toolbar h2 { font-size: 14px; }
   .toolbar button { font-size: 11px; }
   .work { padding: 24px 20px; }
-  .question { font-size: 17px; }
   .buttonRow { gap: 10px; }
   .buttonRow > button { font-size: 12px; }
   .calculator { padding: 18px 14px; }

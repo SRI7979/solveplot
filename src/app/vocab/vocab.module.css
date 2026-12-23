@@ -82,7 +82,28 @@
   margin-top: clamp(20px, 6vh, 70px);
 }
 .practice h1 {
-  font-size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 550 24px/1.25 var(--display);
+}
+.practice h1 svg {
+  color: var(--muted);
+}
+.practice .matchPrompt {
+  font-size: 16px;
+  font-weight: 520;
+}
+.practice .matchBoard button[data-matched="true"] {
+  opacity: 1;
+  color: var(--success);
+  background: var(--success-soft);
+}
+.practice .matchBoard button:disabled[data-matched="false"] {
+  opacity: 0.78;
+}
+.practice .matchBoard button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--blue) 8%, var(--paper));
 }
 .practice > p {
   font-size: 13px;
@@ -95,7 +116,7 @@
   position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 26px;
+  border-radius: 20px;
   padding: clamp(25px, 4cqw, 60px) clamp(16px, 3cqw, 36px);
   display: flex;
   flex-direction: column;
@@ -119,22 +140,22 @@
   transition: width 0.2s;
 }
 .card h2 {
-  font-size: clamp(36px, 5cqw, 60px);
+  font-size: clamp(24px, 3.3cqw, 34px);
   font-weight: 550;
   letter-spacing: -0.04em;
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
+.card [aria-live] h2 {
+  font-size: clamp(32px, 4.7cqw, 52px);
+}
 .card em {
-  font:
-    italic 18px Georgia,
-    serif;
+  font-size: 16px;
   color: var(--muted);
 }
 .example {
-  font:
-    400 clamp(19px, 2.1cqw, 23px)/1.55 Georgia,
-    serif;
+  font-size: clamp(17px, 2.1cqw, 20px);
+  line-height: 1.6;
   max-width: 48ch;
   text-wrap: balance;
 }
@@ -145,6 +166,30 @@
 .meaning {
   color: var(--violet);
   font-size: 19px;
+}
+.card[data-quiz="true"] {
+  align-items: stretch;
+  text-align: left;
+  gap: 20px;
+  padding: clamp(18px, 3cqw, 32px);
+}
+.card[data-quiz="true"] h2 {
+  font-size: clamp(19px, 2cqw, 22px);
+  line-height: 1.35;
+  margin: 0;
+}
+.card[data-quiz="true"] .example {
+  max-width: 65ch;
+  text-wrap: pretty;
+  color: var(--muted);
+  font-size: 17px;
+}
+.feedback {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.feedback span {
+  flex: 1 1 180px;
 }
 .choices {
   display: grid;
@@ -181,12 +226,14 @@
   border-color: var(--selection-border);
 }
 .choices button[data-result="correct"] {
-  color: var(--correct-ink);
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 8%, var(--paper));
   border-color: currentColor;
   opacity: 1;
 }
 .choices button[data-result="miss"] {
-  color: light-dark(#ae2947, #ffa1ab);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
   border-color: currentColor;
   opacity: 1;
 }
@@ -215,7 +262,14 @@
     grid-template-columns: 1fr;
   }
   .practice h1 {
-    font-size: 19px;
+    font-size: 18px;
+    gap: 6px;
+  }
+  .practice > div:first-child {
+    gap: 8px;
+  }
+  .practice > div:first-child > button {
+    padding-inline: 9px;
   }
   .list .search input {
     font-size: 16px;

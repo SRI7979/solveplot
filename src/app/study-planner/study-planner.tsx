@@ -2,7 +2,15 @@
 import { useState } from "react";
 import Agenda from "./agenda";
 import { ArrowRight, CalendarDays, PenLine } from "lucide-react";
-import { distance, plusDays, satDates, schedule, score, splitTotal, type PlanSettings } from "@/lib/study-plan";
+import {
+  distance,
+  plusDays,
+  satDates,
+  schedule,
+  score,
+  splitTotal,
+  type PlanSettings,
+} from "@/lib/study-plan";
 import { useStudyData, useStudyDay } from "@/components/study/use-study-data";
 import StudyMenu from "@/components/cloud/StudyMenu";
 import s from "@/components/study/study.module.css";
@@ -105,7 +113,15 @@ function WeekPreview({ sessions, start }: { sessions: Sessions; start: string })
     </aside>
   );
 }
-export default function StudyPlanner({ scope, initialDay }: { scope: string; initialDay: string }) {
+export default function StudyPlanner({
+  scope,
+  initialDay,
+  math: mathSkills,
+}: {
+  scope: string;
+  initialDay: string;
+  math: import("@/lib/practice-insights").SkillRef[];
+}) {
   const today = useStudyDay(initialDay);
   const dates = satDates.filter((date) => date > today);
   const [saved, save] = useStudyData<Plan | null>(scope, "plan", null);
@@ -131,6 +147,7 @@ export default function StudyPlanner({ scope, initialDay }: { scope: string; ini
   if (!draft)
     return (
       <Agenda
+        math={mathSkills}
         today={today}
         scope={scope}
         plan={saved}
@@ -138,7 +155,10 @@ export default function StudyPlanner({ scope, initialDay }: { scope: string; ini
         toggle={(id) =>
           save((old) =>
             old
-              ? { ...old, done: old.done.includes(id) ? old.done.filter((key) => key !== id) : [...old.done, id] }
+              ? {
+                  ...old,
+                  done: old.done.includes(id) ? old.done.filter((key) => key !== id) : [...old.done, id],
+                }
               : null,
           )
         }
@@ -200,7 +220,12 @@ export default function StudyPlanner({ scope, initialDay }: { scope: string; ini
             <div className={p.scores}>
               <ScoreField label="Math" value={math} change={(math) => edit({ math })} />
               <ScoreField label="English" value={english} change={(english) => edit({ english })} />
-              <ScoreField label="Total" value={total} total change={(n) => edit(splitTotal(n, math, english))} />
+              <ScoreField
+                label="Total"
+                value={total}
+                total
+                change={(n) => edit(splitTotal(n, math, english))}
+              />
               <ScoreField label="Target" value={goal} total change={(goal) => edit({ goal })} />
             </div>
             <p className={s.muted} role="status">

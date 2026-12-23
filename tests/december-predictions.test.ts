@@ -318,7 +318,7 @@ test("sign-in redirects accept every module, section and question link and nothi
     for (const q of DECEMBER_QUESTIONS) assert.equal(safeAuthRedirect(base + "?question=" + q.id), base + "?question=" + q.id);
     assert.equal(safeAuthRedirect(base), base);
     for (const bad of [base + "?test=mixed-3", base + "?section=3", base + "?question=dec-133", base + "?question=dec-00", base + "?test=advanced&next=//bad.example", base + "?question=dec-1"]) {
-      assert.equal(safeAuthRedirect(bad), "/solve", bad);
+      assert.equal(safeAuthRedirect(bad), "/tutor", bad);
     }
   }
 });

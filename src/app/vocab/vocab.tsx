@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -10,6 +11,8 @@ import {
   CircleCheck,
   Clock,
   Layers,
+  ListChecks,
+  Puzzle,
   Bookmark,
   SlidersHorizontal,
   Plus,
@@ -22,7 +25,6 @@ import { shuffled } from "@/lib/shuffled";
 import { plusDays } from "@/lib/study-plan";
 import { useStudyData, useStudyDay } from "@/components/study/use-study-data";
 
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
 import CardArt from "@/components/study/card-art";
 import StudyMenu from "@/components/cloud/StudyMenu";
@@ -145,9 +147,8 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
         <>
           <WorkspaceBanner
             title="Vocabulary"
-            tone="iris"
+            scene="vocab"
             description={`${newWords.length} new words · ${due.length} due today · ${future.length} in review`}
-            illustration={<StudyIllustration subject="english" />}
           >
             <button onClick={() => begin("Flashcards", due.length ? due : deck)}>
               {due.length ? "Review due words" : "Study " + deck.length + " words"} <ArrowRight size={16} />
@@ -165,14 +166,17 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                   </button>
                 ))}
               </div>
-              <StudyMenu
-                label="Set size"
-                displayLabel="Options"
-                icon={<SlidersHorizontal size={16} />}
-                value={String(length)}
-                options={[5, 10, 15].map((n) => ({ label: n + " words per set", value: String(n), icon: Layers }))}
-                onSelect={(n) => setLength(Number(n))}
-              />
+              <div className={s.row}>
+                <Link href="/study/cards" className={s.pill}><Layers size={16} /> My flashcards</Link>
+                <StudyMenu
+                  label="Set size"
+                  displayLabel="Options"
+                  icon={<SlidersHorizontal size={16} />}
+                  value={String(length)}
+                  options={[5, 10, 15].map((n) => ({ label: n + " words per set", value: String(n), icon: Layers }))}
+                  onSelect={(n) => setLength(Number(n))}
+                />
+              </div>
             </div>
             {tab === "Explore" ? (
               <>
@@ -318,7 +322,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
               <ArrowLeft size={16} />
               Vocab
             </button>
-            <h1>Match</h1>
+            <h1><Puzzle size={21} aria-hidden="true" /> Match</h1>
             <span aria-live="polite">
               {matched.length} of {queue.length}
             </span>
@@ -344,7 +348,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
             </div>
           ) : (
             <>
-              <p role="status">
+              <p role="status" className={v.matchPrompt}>
                 {response
                   ? "Try another definition for " + vocabulary[selected!][0]
                   : selected === null
@@ -358,6 +362,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                       <button
                         key={id}
                         className={s.button}
+                        data-matched={matched.includes(id)}
                         data-miss={col === 1 && response === vocabulary[id][0]}
                         disabled={matched.includes(id) || (col === 1 && selected === null)}
                         aria-pressed={!col ? selected === id : undefined}
@@ -389,7 +394,10 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
               <ArrowLeft size={16} />
               Vocab
             </button>
-            <h1>{mode}</h1>
+            <h1>
+              {quiz ? <ListChecks size={22} aria-hidden="true" /> : <Layers size={21} aria-hidden="true" />}
+              {quiz ? "Quick quiz" : mode}
+            </h1>
             <span className={s.muted}>
               {Math.min(pos + 1, queue.length)} of {queue.length}
             </span>
@@ -399,7 +407,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
           </div>
           {complete ? (
             <div className={v.card}>
-              <CircleCheck size={40} color="var(--correct-ink)" />
+              <CircleCheck size={40} color="var(--success)" />
               <h2>{quiz ? right + " out of " + queue.length + " correct" : "Set complete"}</h2>
               <p>
                 {due.length
@@ -426,11 +434,15 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
             </div>
           ) : (
             <>
-              <div className={v.card} key={word}>
-                <div aria-live="polite">
-                  <em>{kind}</em>
-                  <h2>{word}</h2>
-                </div>
+              <div className={v.card} data-quiz={quiz} key={word}>
+                {quiz ? (
+                  <h2 aria-live="polite">What does “{word}” mean in this sentence?</h2>
+                ) : (
+                  <div aria-live="polite">
+                    <em>{kind}</em>
+                    <h2>{word}</h2>
+                  </div>
+                )}
                 <p className={v.example}>
                   {sentence
                     .split(new RegExp("(" + word + ")", "i"))
@@ -460,8 +472,10 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                       ))}
                     </div>
                     {response && (
-                      <div className={s.row}>
-                        <span role="status">{response === word ? "Correct" : "Added to today’s review"}</span>
+                      <div className={s.spread + " " + v.feedback}>
+                        <span role="status">
+                          {response === word ? "Correct" : "“" + word + "” means " + meaning + "."}
+                        </span>
                         <button className={s.action} onClick={() => move(pos + 1)}>
                           {pos + 1 === queue.length ? "Results" : "Next"}
                           <ArrowRight size={16} />

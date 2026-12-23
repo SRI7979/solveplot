@@ -1,7 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { safeAuthRedirect } from "./auth-redirect";
+import { DEFAULT_AUTH_DESTINATION, safeAuthRedirect } from "./auth-redirect";
 import { getSupabaseConfig } from "./supabase/config";
 import { createClient } from "./supabase/server";
 
@@ -32,7 +32,7 @@ export async function getCurrentUser(): Promise<{ id: string; email?: string; av
   }
 }
 
-export async function requireUser(next = "/solve") {
+export async function requireUser(next = DEFAULT_AUTH_DESTINATION) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(safeAuthRedirect(next))}`);
   return user;

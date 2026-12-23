@@ -1,16 +1,14 @@
 "use client";
 
-import NavigatorLegend from "@/app/question-bank/navigator-legend";
+import { QuestionChoices, QuestionFooter, QuestionToolbar, type ChoiceState } from "@/components/study/question-layout";
 import dynamic from "next/dynamic";
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
-import { Bookmark, Check, ChevronDown, ExternalLink, MapPin, X } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
+import { Check, ExternalLink, X } from "lucide-react";
 import { CalculatorVerificationProvider } from "@/components/calculator-verification";
-import MathExpression from "@/components/math-expression";
 import MathText from "@/components/math-text";
 import SolutionMethods from "@/components/solution-methods";
 import SolutionExplanation from "@/components/solution-explanation";
 import type { CalculatorDock } from "@/lib/calculator-layout";
-import { parseBankNumber } from "@/lib/question-bank-answer";
 import { bankSolverSolution } from "@/lib/question-bank-solution";
 import type { PredictionQuestion } from "@/lib/predictions";
 import { BankCalculatorPanel, BankCalculatorSkeleton } from "../question-bank/bank-calculator-panel";
@@ -32,15 +30,6 @@ const NO_ROWS: CalculatorRow[] = [];
 const ExamCalculatorContext = createContext<((question: PredictionQuestion) => void) | null>(null);
 const HAS_DESMOS = Boolean(process.env.NEXT_PUBLIC_DESMOS_API_KEY);
 const FALLBACK_CALCULATOR = "https://www.desmos.com/testing/collegeboard/graphing";
-
-/** Typeset a valid numeric entry, so 3/2 previews as a fraction before it is checked. */
-function answerPreview(value: string) {
-  if (parseBankNumber(value) === null) return null;
-  const clean = value.trim().replaceAll("−", "-").replace(/\s*\/\s*/g, "/").replace(/^\+/, "");
-  const [top, bottom] = clean.split("/");
-  if (bottom === undefined) return clean;
-  return top.startsWith("-") ? `-\\frac{${top.slice(1)}}{${bottom}}` : `\\frac{${top}}{${bottom}}`;
-}
 
 export function ExamModal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -83,6 +72,7 @@ function useExamAnnotation(key: string) {
 type FrameProps = {
   /** Screen-reader heading, e.g. "Question 6 of 44". */
   heading: string;
+  progress: number;
   headingRef?: Ref<HTMLHeadingElement>;
   title: string;
   /** The back or leave control, styled with the bank's exit button. */
@@ -102,7 +92,7 @@ type FrameProps = {
   children: (prompt: ReactNode) => ReactNode;
 };
 
-export function ExamFrame({ heading, headingRef, title, exit, directions, center, calculatorKey, onEscape, question, correct, help, footer, overlays, children }: FrameProps) {
+export function ExamFrame({ heading, progress, headingRef, title, exit, directions, center, calculatorKey, onEscape, question, correct, help, footer, overlays, children }: FrameProps) {
   const headingId = useId();
   const [studyModal, setStudyModal] = useState<"directions" | "notes" | "reference" | null>(null);
   const [highlightMode, setHighlightMode] = useState(false);
@@ -133,31 +123,26 @@ export function ExamFrame({ heading, headingRef, title, exit, directions, center
     "aria-labelledby": headingId,
     "data-calculator-dock": calculator && dock && !showingHelp ? dock : undefined,
     "data-help-open": showingHelp,
-    className: `${bank.practice} ${styles.frame}`,
+    className: bank.practice,
     style,
   };
   return <PracticeDialog {...frameProps} onEscape={showingHelp ? help?.onClose : onEscape}>
     <CalculatorVerificationProvider><ExamCalculatorContext.Provider value={loader}>
     <h1 data-exam-heading ref={headingRef} id={headingId} tabIndex={-1} className={bank.srOnly}>{heading}</h1>
-    <div className={`${bank.practiceMain} ${styles.main}`}>
-      <header className={`${bank.practiceToolbar} ${styles.toolbar}`} inert={mobilePanel}>
-        <div className={bank.navigation}>
-          {exit}
-          <div className={bank.setTitle}><strong>{title}</strong>
-            <button type="button" className={bank.directions} onClick={() => setStudyModal("directions")}><span>Directions</span><ChevronDown size={15} /></button></div>
-        </div>
-        {center && <div className={bank.timer}>{center}</div>}
+    <div className={bank.practiceMain}>
+      <QuestionToolbar title={title} exit={exit} inert={mobilePanel} timer={center}
+        progress={progress} directions={() => setStudyModal("directions")} tools={
         <BankStudyToolbar highlightMode={highlightMode} onHighlight={() => { window.getSelection()?.removeAllRanges(); setHighlightMode(value => !value); }}
           onReference={() => setStudyModal("reference")} onNotes={() => setStudyModal("notes")}
           calculator={HAS_DESMOS
             ? <button type="button" className={bank.quietButton} aria-label="Calculator" aria-pressed={calculator} onClick={() => setCalculator(value => !value)}><CalculatorIcon size={18} /><span>Calculator</span></button>
             : <a className={bank.quietButton} href={FALLBACK_CALCULATOR} target="_blank" rel="noreferrer" aria-label="Calculator, opens in a new tab"><CalculatorIcon size={18} /><span>Calculator</span></a>} />
-      </header>
+      } />
       <div className={bank.practiceWorkspace}><div className={bank.practiceBody} inert={mobilePanel}>{children(
         <HighlightablePrompt className={bank.prompt} prompt={question.prompt} marks={annotation.marks} highlighting={highlightMode}
           onChange={marks => save({ marks })} />
       )}</div></div>
-      <footer className={`${bank.questionFoot} ${styles.footer}`} inert={mobilePanel} data-bank-practice-footer>{footer}</footer>
+      <QuestionFooter inert={mobilePanel}>{footer}</QuestionFooter>
     </div>
     {help?.tab && <BankHelpPanel tab={help.tab} tutor={help.tutor} mobile={mobileHelp} onWidthChange={setHelpWidth}
       onTabChange={help.onTabChange} onClose={help.onClose}>
@@ -197,86 +182,18 @@ function PracticeDialog({ onEscape, children, ...props }: ComponentProps<"dialog
     }}>{children}</dialog>;
 }
 
-export type ChoiceState = "correct" | "incorrect" | undefined;
-
 export function AnswerChoices({ question, name, value, onChange, stateOf, crossOut, eliminated, onEliminate }: {
   question: PredictionQuestion; name: string; value: string; onChange: (value: string) => void;
   stateOf: (choice: string) => ChoiceState; crossOut: boolean; eliminated: string[]; onEliminate: (choice: string) => void;
 }) {
-  return <fieldset className={bank.choices} data-cross-out={crossOut}><legend className={bank.srOnly}>Choose an answer</legend>
-    {(question.choices ?? []).map((choice, index) => {
-      const letter = String.fromCharCode(65 + index);
-      const state = stateOf(choice);
-      const out = eliminated.includes(choice);
-      return <div className={bank.choiceRow} key={choice}>
-        <div className={bank.choiceCard} data-state={state}>
-          <label className={bank.choice} data-selected={value === choice} data-state={state} data-eliminated={out}>
-            <input type="radio" name={name} value={choice} disabled={out} checked={!out && value === choice} onChange={() => onChange(choice)} />
-            <span className={bank.choiceLetter}>{state ? <><span className={bank.srOnly}>{letter}</span>{state === "correct" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}</> : letter}</span>
-            <span className={bank.choiceText}><MathText>{choice}</MathText></span>
-            {state && <span className={bank.srOnly}>{state === "correct" ? "Correct answer" : "Incorrect"}</span>}
-          </label>
-        </div>
-        {crossOut && <button type="button" className={bank.eliminate} aria-label={`${out ? "Restore" : "Cross out"} choice ${letter}`} aria-pressed={out} onClick={() => { if (!out && value === choice) onChange(""); onEliminate(choice); }}>{out ? "Undo" : letter}</button>}
-      </div>;
-    })}
-  </fieldset>;
-}
-
-export function CrossOutToggle({ pressed, onToggle }: { pressed: boolean; onToggle: () => void }) {
-  return <button type="button" className={bank.crossOutToggle} aria-pressed={pressed} aria-label="Cross out answer choices" title="Cross out answer choices" onClick={onToggle}><span>ABC</span></button>;
-}
-
-export function NumericAnswer({ id, value, onChange, onSubmit, result }: {
-  id: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; result?: "correct" | "incorrect";
-}) {
-  const preview = answerPreview(value);
-  return <div className={bank.numeric} data-state={result}>
-    <label htmlFor={id} className={bank.answerLabel}>Your answer
-      <span className={bank.resultLabel} role="status">{result ? (result === "correct" ? "Correct" : "Incorrect") : ""}</span>
-    </label>
-    <div className={bank.numericEntry} data-textbox>
-      <span className={bank.answerBadge} data-visible={Boolean(result)} aria-hidden="true">{result === "correct" ? <Check size={19} /> : <X size={19} />}</span>
-      <input id={id} value={value} maxLength={200} inputMode="text" autoComplete="off" placeholder="Answer…" aria-describedby={`${id}-hint`} aria-invalid={result === "incorrect" || undefined}
-        onChange={event => onChange(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && value.trim()) onSubmit?.(); }} />
-    </div>
-    <div id={`${id}-hint`} className={bank.preview} data-checked={Boolean(result)} aria-hidden={Boolean(result)}>
-      {preview !== null ? <><small>Answer preview</small><MathExpression latex={preview} /></> : <small>Fractions such as 3/2 are accepted</small>}
-    </div>
-  </div>;
-}
-
-export type NavigatorItem = { id: string; label: string; status?: "new" | "answered" | "correct" | "incorrect"; current: boolean; marked?: boolean };
-
-/** The question grid that opens above the footer, as in the question bank. */
-export function QuestionNavigator({ id, title, items, legend, triggerRef, onPick, onClose }: {
-  id: string; title: string; items: NavigatorItem[]; legend?: boolean; triggerRef: RefObject<HTMLButtonElement | null>;
-  onPick: (index: number) => void; onClose: (returnFocus: boolean) => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
-  useEffect(() => {
-    panel.current?.querySelector<HTMLButtonElement>("[aria-current=step]")?.focus({ preventScroll: true });
-    const away = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!panel.current?.contains(target) && !triggerRef.current?.contains(target)) close.current(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [triggerRef]);
-  return <div ref={panel} id={id} role="dialog" aria-label="Question navigator" className={bank.navigator}
-    onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(true); } }}>
-    <header><strong>{title}</strong><button type="button" className={bank.iconButton} onClick={() => onClose(true)} aria-label="Close question navigator"><X size={18} /></button></header>
-    <NavigatorLegend graded={!legend} review={Boolean(legend)} />
-    <ol className={bank.navGrid}>{items.map((item, index) =>
-      <li key={item.id}><button type="button" data-status={item.status} aria-current={item.current ? "step" : undefined} aria-label={item.label} onClick={() => onPick(index)}>
-        {item.current && <MapPin className={bank.navPin} size={14} aria-hidden="true" />}
-        {index + 1}
-        {item.marked && <Bookmark className={bank.navFlag} size={12} fill="currentColor" aria-hidden="true" />}
-      </button></li>)}
-    </ol>
-  </div>;
+  const choices = question.choices ?? [];
+  return <QuestionChoices math choices={choices} name={name}
+    selected={choices.indexOf(value)} onPick={i => onChange(choices[i])}
+    stateOf={stateOf} hidden={eliminated.map(choice => choices.indexOf(choice))}
+    onStrike={crossOut ? i => {
+      if (value === choices[i]) onChange("");
+      onEliminate(choices[i]);
+    } : undefined} />;
 }
 
 /** The question's Desmos-first solution, the same explanation the question bank shows, plus where the skill comes from. */

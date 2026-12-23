@@ -1,5 +1,11 @@
 "use client";
 
+import AskCoach from "@/components/study/ask-coach";
+import ReviewQuestion from "@/components/study/review-question";
+import { RemixButton } from "@/components/study/remix-button";
+import { mathItem } from "@/lib/study-tools";
+import { tutorDraft } from "@/lib/practice-insights";
+import study from "@/components/study/study.module.css";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, ChartColumn, Check, ChevronDown, Clock3, Flag, Gauge, Info, ListChecks, Minus, RotateCcw, Sigma, SquareFunction, Target, Triangle, X, type LucideIcon } from "lucide-react";
@@ -235,6 +241,14 @@ export default function PredictionResults({ title, parts, onRetake, retakeLabel 
       <ul className={styles.key} aria-hidden="true"><li data-status="correct">Correct</li><li data-status="incorrect">Incorrect</li><li data-status="unanswered">Blank</li></ul>
     </section>
 
+    <AskCoach label="Review my results with Tutor" question={[
+      "Review these SAT Math practice results and suggest two focused drills.",
+      ...section.lines.map(line=>line.label + " " + line.correct + "/" + line.total + " correct"),
+      "Unanswered " + rows.filter(r=>r.outcome==="unanswered").length,
+      pace ? "Average seconds per answer " + pace : "",
+      ...skillsToReview.map(skill => skill.title + " " + skill.correct + "/" + skill.total),
+    ].join("\n")} />
+
     <section aria-labelledby="review-heading" className={styles.review}>
       <div className={styles.reviewHead}>
         <h2 id="review-heading">Review your answers</h2>
@@ -259,10 +273,15 @@ export default function PredictionResults({ title, parts, onRetake, retakeLabel 
                 <ChevronDown size={20} className={styles.chevron} aria-hidden="true" />
               </button>
               {expanded && <div id={"detail-" + question.id} className={styles.itemBody}>
-                <p className={styles.itemPrompt}><MathText>{question.prompt}</MathText></p>
+                <ReviewQuestion item={mathItem(question)} number={index + 1} given={answer} />
                 {outcome !== "correct" && <p className={styles.yours}><span>Your answer</span>{answer.trim() ? <b><MathText>{answer}</MathText></b> : <em>No answer</em>}</p>}
                 <WorkedSolution question={question} result={outcome === "correct" ? "correct" : "solution"} />
-                <Link className={styles.practice} href={"/practice-tests?question=" + question.id} prefetch={false}>Practice this question with the calculator</Link>
+                <div className={study.row}>
+                  <RemixButton item={mathItem(question)} />
+                  <AskCoach label={outcome==="incorrect" ? "Explain my mistake" : "Ask AI"}
+                    question={tutorDraft(mathItem(question), outcome==="incorrect" ? "mistake" : "method", answer)} />
+                  <Link className={styles.practice} href={"/practice-tests?question=" + question.id} prefetch={false}>Practice this question with the calculator</Link>
+                </div>
               </div>}
             </li>;
           })}</ul>

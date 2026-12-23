@@ -72,10 +72,12 @@
   background: transparent;
   font-size: 14px;
   line-height: 1.4;
-  letter-spacing: -.015em;
+  letter-spacing: -0.015em;
   font-weight: 550;
 }
-.switcher button[aria-pressed="true"] { color: var(--switch-accent); }
+.switcher button[aria-pressed="true"] {
+  color: var(--switch-accent);
+}
 .switcher button:not([aria-pressed="true"]):hover {
   color: var(--foreground);
   background: var(--hover);
@@ -192,15 +194,12 @@
 }
 .cards {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(14px, 1.85cqw, 20px);
 }
 .cover {
-  --ink: #92e7ff;
-  --rule: #ffffff66;
-  --detail: #f8fbff;
-  --sheet: #f5f4ff30;
-  --paper: #1066ba;
+  --ink: #abf0ff;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -210,43 +209,42 @@
   color: white;
   text-align: left;
   text-decoration: none;
-  padding: 23px 24px;
-  border-radius: var(--radius-xl);
+  padding: clamp(20px, 2.6cqw, 28px);
+  border-radius: 18px;
   border: none;
-  min-height: 183px;
-  background: linear-gradient(112deg, #1066ca 6%, #1684e8 63%, #41bdf0);
-  transition:
-    box-shadow 0.18s,
-    scale 0.12s;
+  min-height: clamp(158px, 20cqw, 206px);
+  background: linear-gradient(111deg, #154fa7 1%, #127aca 56%, #43c5f1);
+  box-shadow: inset 0 1px 0 #ffffff24;
+  transition: box-shadow 180ms, scale 120ms;
 }
 .cover[data-scene="english"] {
-  --ink: #ffe2ff;
-  --paper: #773cca;
-  background: linear-gradient(108deg, #773acb 1%, #9654eb 60%, #cc91f6);
+  --ink: #ffcfec;
+  background: linear-gradient(111deg, #6539af 2%, #a344b2 57%, #f88eae);
 }
 .cover:hover {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ink) 23%, transparent),
+    inset 0 1px 0 #ffffff3b;
 }
 .cover:active {
   scale: 0.985;
 }
 .art {
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 auto;
+  width: 45%;
   z-index: -1;
   pointer-events: none;
 }
 .art svg {
-  position: absolute;
-  right: -2%;
-  top: -5%;
-  width: 51%;
-  height: 113%;
-  opacity: 0.82;
+  width: 100%;
+  height: 100%;
 }
 .cover strong {
-  font: 600 clamp(19px, 2.3cqw, 23px)/1.15 var(--display);
-  letter-spacing: -0.035em;
+  max-width: 59%;
+  text-wrap: balance;
+  font: 650 clamp(21px, 2.55cqw, 28px)/1.15 var(--display);
+  letter-spacing: -0.04em;
 }
 .caption,
 .track {
@@ -277,15 +275,20 @@
 .open {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-top: auto;
   border-radius: 99px;
-  padding: 7px 11px 7px 16px;
+  padding: 10px 14px 10px 18px;
   background: white;
   color: #16151e;
-  font-size: 14px;
-  font-weight: 550;
-  line-height: 1.45;
+  font-size: clamp(13px, 1.4cqw, 15px);
+  font-weight: 600;
+  line-height: 18px;
+  box-shadow: 0 3px 0 #18205140;
+}
+.cover:active .open {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #18205140;
 }
 .cover:hover .open {
   color: #1758a9;
@@ -325,17 +328,35 @@
   font-size: 14px;
 }
 
-@container study (max-width:760px) {
-  .cards {
-    grid-template-columns: 1fr;
+@container (max-width: 665px) {
+  .cover {
+    padding: 17px;
+    min-height: 142px;
   }
-  .art svg {
-    width: 45%;
-    right: 0;
+  .art {
+    width: 43%;
+    inset-block: 12% -2%;
+  }
+}
+@container (max-width: 530px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
   }
   .cover {
-    min-height: 167px;
-    padding: 18px 20px;
+    min-height: 135px;
+    padding: 16px 19px;
+  }
+  .art {
+    width: 46%;
+    inset-block: -4%;
+  }
+  .cover strong {
+    font-size: clamp(20px, 6cqw, 23px);
+  }
+}
+@container study (max-width:760px) {
+  .collection .cards {
+    grid-template-columns: 1fr;
   }
   .page .field {
     font-size: 16px;
@@ -357,7 +378,6 @@
   }
   .caption {
     font-size: 13px;
-    width: 55%;
   }
 }
 .readingTable {
@@ -387,8 +407,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cover .art { transition: scale 320ms ease-out; }
-  .cover:hover .art { scale:1.035; }
-  .pill > svg:last-child { transition: translate 170ms ease-out; }
-  .pill:hover > svg:last-child:not(:only-child) { translate:2px 0; }
+  .cover .open {
+    transition: box-shadow 120ms, transform 120ms;
+  }
+  .cover .art {
+    transition: scale 320ms ease-out, rotate 300ms ease-out;
+  }
+  .cover:hover .art {
+    scale: 1.035;
+    rotate: 2deg;
+  }
 }

@@ -1,0 +1,89 @@
+.sky {
+  --lit-mid: color-mix(in srgb, var(--lit) 83%, var(--horizon));
+  --edge: color-mix(in srgb, var(--lit) 66%, var(--shade));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(165deg, var(--zenith), var(--air) 65%, var(--horizon));
+}
+.scene {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: min(100%, max(69%, 480px));
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent 18%, #000 43%);
+}
+.far {
+  translate: 0 var(--lift);
+}
+.near {
+  translate: 0 calc(var(--lift) * 0.42);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .high {
+    animation: wind calc(var(--wind) * 1.45) ease-in-out infinite var(--direction);
+  }
+  .far {
+    animation: drift var(--wind) ease-in-out infinite var(--direction);
+  }
+  .near {
+    animation: swell calc(var(--wind) * 0.7) ease-in-out infinite var(--direction);
+  }
+  .glints {
+    animation: shine 3.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes wind {
+  from {
+    translate: -5% 2%;
+  }
+  to {
+    translate: 7% -2%;
+  }
+}
+@keyframes drift {
+  from {
+    translate: -2% var(--lift);
+  }
+  to {
+    translate: 3% calc(var(--lift) - 3%);
+  }
+}
+@keyframes swell {
+  from {
+    translate: 3% calc(var(--lift) * 0.42);
+  }
+  to {
+    translate: -3% calc(var(--lift) * 0.42 + 3%);
+  }
+}
+@keyframes shine {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sky[data-landscape] .scene {
+  mask-image: linear-gradient(90deg, transparent 30%, #0003 44%, black 57%);
+}
+.sky[data-landscape] {
+  background: linear-gradient(180deg, var(--zenith), var(--air) 41%, var(--horizon) 65%);
+}
+.sky[data-scene="adaptive"] {
+  background: linear-gradient(165deg, #191334, #282362 58%, #785bce);
+}
+.sky[data-scene="profile"] {
+  background: linear-gradient(165deg, #6affea, #059dca 70%, #073b54);
+}
+.sky[data-scene="analysis"] {
+  background: linear-gradient(180deg, #052444, #14516c 58%, #68ddbd);
+}
+.sky:is([data-scene="history"], [data-scene="adaptive"], [data-scene="analysis"], [data-scene="profile"])
+  .high {
+  display: none;
+}

@@ -136,7 +136,7 @@ export function Header() {
         </nav>
         <div className="access">
           <a className="login" href="/login">Sign in</a>
-          <a className="signup" href="/solve">Open solver</a>
+          <a className="signup" href="/tutor">Open app</a>
           <button
             aria-label={open === "mobile" ? "Close menu" : "Open menu"}
             ref={mobile}
@@ -210,7 +210,7 @@ export function Footer() {
         <div className="closing">
           <h2>Solve an SAT Math question</h2>
           <div className="actions">
-            <Action to="/solve" className="start">
+            <Action to="/tutor" className="start">
               Try SolvePlot free
             </Action>
           </div>

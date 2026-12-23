@@ -1,3 +1,4 @@
+import { DEFAULT_AUTH_DESTINATION } from "@/lib/auth-redirect";
 import { PRIVATE_ROBOTS } from "@/lib/site-metadata";
 import SolvePlotLogo from "@/components/solveplot-logo";
 import { WorkspaceAppearance } from "@/components/appearance-provider";
@@ -17,7 +18,7 @@ export default async function ResetPasswordPage() {
       <main className={styles.page}>
         <SolvePlotLogo centered variant="workspace" />
         <section className={`${styles.card} appPageEnter`}>
-          <AuthForm mode="reset" next="/solve" />
+          <AuthForm mode="reset" next={DEFAULT_AUTH_DESTINATION} />
         </section>
       </main>
     </WorkspaceAppearance>

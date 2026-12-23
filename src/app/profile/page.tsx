@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { requireUser } from "@/lib/auth";
 import { signOut } from "@/app/auth/actions";
 import HistoryShell from "@/app/history/history-shell";
@@ -18,7 +17,7 @@ export default async function ProfilePage() {
   return (
     <HistoryShell fullWidth {...user} active="profile">
       <div>
-        <WorkspaceBanner tone="iris" title="Your profile" description="Manage your account details and password" illustration={<StudyIllustration subject="profile" />}>
+        <WorkspaceBanner scene="profile" title="Your profile" description="Manage your account details and password">
           <Link href="/settings"><Settings size={16} /> Settings</Link>
         </WorkspaceBanner>
         <div className={styles.page}>

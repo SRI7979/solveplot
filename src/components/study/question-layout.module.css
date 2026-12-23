@@ -1,0 +1,378 @@
+.toolbar.toolbar {
+  min-height: 72px;
+  padding-block: 8px;
+}
+.toolbar > div:last-child button,
+.toolbar > div > button:first-child {
+  border-radius: 14px;
+}
+
+.frame.frame {
+  width: min(100%, 820px);
+  isolation: isolate;
+}
+.frame[data-passage="true"] {
+  width: min(100%, 1510px);
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--passage-width) - 21px)) 42px minmax(0, 1fr);
+}
+.panel {
+  min-width: 0;
+  container: question-card / inline-size;
+}
+.bar,
+.tools,
+.meter {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  gap: 8px;
+  min-height: 42px;
+  background: color-mix(in srgb, var(--exam-strip) 82%, var(--bank-bg));
+  border-radius: 9px;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+  padding-right: 7px;
+}
+.number.number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  align-self: stretch;
+  font: 600 17px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  border-radius: 9px;
+  background: light-dark(#183c57, #a6d9f6);
+  color: light-dark(white, #122a3f);
+}
+.bar > button {
+  flex: none;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.skill {
+  color: var(--bank-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: auto;
+  font-size: 13px;
+}
+.bar > button + .skill {
+  margin-left: auto;
+  margin-right: 0;
+}
+.tools {
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+}
+.skill + .tools {
+  margin-left: 4px;
+}
+.meter {
+  font-size: 13px;
+  color: var(--bank-muted);
+}
+.tools > button {
+  min-width: 31px;
+  min-height: 31px;
+  border-radius: 50%;
+  padding: 3px;
+  font: 600 11px var(--font-sans);
+}
+.reading {
+  min-width: 0;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+.reading > p {
+  white-space: pre-wrap;
+}
+.reading > p:first-child,
+.content > p:first-child {
+  margin-top: 0;
+}
+.reading > p:last-child {
+  margin-bottom: 0;
+}
+.reading > button {
+  margin-block: 0;
+}
+.splitter {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: stretch;
+  touch-action: none;
+  cursor: col-resize;
+  user-select: none;
+  color: var(--bank-muted);
+}
+.splitter::before {
+  position: absolute;
+  content: "";
+  width: 1px;
+  inset-block: 0;
+  background: var(--bank-line);
+}
+.splitter svg {
+  position: relative;
+  width: 16px;
+  height: 28px;
+  padding: 0;
+  background: var(--exam-strip);
+  border-radius: 6px;
+}
+.splitter:is(:hover, :focus-visible, :active) {
+  color: var(--bank-selection);
+  outline: 0;
+}
+.splitter:is(:hover, :focus-visible, :active)::before {
+  width: 2px;
+  background: currentColor;
+}
+.splitter:active ~ .panel {
+  user-select: none;
+}
+.frame .choice:not([data-state]):not(:has(input:checked)) {
+  background: transparent;
+  border-color: light-dark(#767e87, #798893);
+}
+.frame .choice:not([data-state]):not(:has(input:checked)):has(input:enabled):hover {
+  border-color: var(--bank-selection);
+  background: var(--bank-hover);
+}
+.frame .choice:has(input:disabled) label {
+  cursor: default;
+}
+.frame .choice > label {
+  padding: 11px 13px;
+  gap: 12px;
+  min-height: 52px;
+}
+.frame .choice > button,
+.frame .content [data-textbox] button {
+  border-radius: 999px;
+}
+.footer.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px max(17px, calc(12px + env(safe-area-inset-bottom)));
+}
+.footer > div:not([role="dialog"]) {
+  gap: 9px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a) {
+  --press-scale: none;
+  --edge: light-dark(#c7cfd8, #11171c);
+  --depth: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  min-width: 42px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bank-line);
+  background: var(--bank-bg);
+  color: var(--bank-text);
+  font: 550 14px/1.35 var(--font-sans);
+  gap: 7px;
+  white-space: nowrap;
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  transition:
+    translate 140ms ease-out,
+    box-shadow 140ms ease-out,
+    border-color 150ms,
+    background 150ms;
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a)[data-help] {
+  --tint: var(--bank-selection);
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 9%, var(--bank-bg));
+  border-color: color-mix(in srgb, var(--tint) 27%, var(--bank-bg));
+  --edge: color-mix(in srgb, var(--tint) 38%, var(--bank-bg));
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a)[data-help="hint"] {
+  --tint: light-dark(#92520d, #ffcf87);
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a)[data-help="solution"] {
+  --tint: light-dark(#16685e, #95daca);
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a)[data-help="tutor"] {
+  --tint: light-dark(#206eaf, #94d1ff);
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a)[data-help="remix"] {
+  --tint: light-dark(#a14665, #f8adc2);
+}
+.footer.footer > div:last-of-type:not([role="dialog"]) > :is(button, a):last-child,
+.footer.footer > div:has(+ [role="dialog"]) > :is(button, a):last-child {
+  color: var(--bank-bg);
+  background: var(--bank-text);
+  border-color: transparent;
+  --edge: color-mix(in srgb, var(--bank-text) 45%, var(--bank-bg));
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a):is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--tint, var(--bank-selection));
+  box-shadow:
+    0 var(--depth) 0 var(--edge),
+    0 0 0 3px color-mix(in srgb, var(--tint, var(--bank-selection)) 14%, transparent);
+}
+.footer.footer > div:not([role="dialog"]) > :is(button, a):is(:active, [data-pressing]):not(:disabled) {
+  --depth: 0px;
+  translate: 0 3px;
+  transition-duration: 60ms;
+}
+.footer.footer > div:not([role="dialog"]) > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.footer > div[data-question-help] > :is(button, a) svg {
+  color: currentColor;
+  width: 18px;
+  height: 18px;
+}
+
+@container practice-main (max-width: 1040px) {
+  .footer > div[data-question-help] {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+@container practice-main (max-width: 960px) {
+  .frame[data-passage="true"] {
+    display: block;
+  }
+  .splitter {
+    display: none;
+  }
+  .reading {
+    padding: 0 0 20px;
+  }
+  .footer.footer {
+    gap: 10px;
+    padding: 12px 10px max(15px, env(safe-area-inset-bottom));
+  }
+  .footer > div:not([role="dialog"]) {
+    gap: 7px;
+  }
+  .footer.footer > div:not([role="dialog"]) > :is(button, a) {
+    padding-inline: 11px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .footer.footer > div:not([role="dialog"]) > :is(button, a)[aria-label="Previous question"] {
+    padding-inline: 8px;
+  }
+  .footer.footer > div:not([role="dialog"]) > :is(button, a)[aria-label="Previous question"] span {
+    display: none;
+  }
+}
+@container practice-main (max-width: 700px) {
+  .toolbar.toolbar {
+    min-height: 58px;
+  }
+
+  .footer.footer {
+    row-gap: 11px;
+  }
+}
+@container practice-main (max-width: 490px) {
+  .footer.footer > div:not([role="dialog"]) > :is(button, a) {
+    min-height: 39px;
+    min-width: 38px;
+    padding-inline: 10px;
+  }
+  .footer.footer > div[data-question-help] > :is(button, a) {
+    font-size: 12px;
+    padding-inline: 8px;
+    flex: 1;
+  }
+  .footer.footer > div[data-question-help] > :is(button, a) svg {
+    height: 15px;
+    width: 15px;
+  }
+}
+@container practice-main (max-width: 395px) {
+  .footer.footer > div[data-question-help] > :is(button, a) svg {
+    display: none;
+  }
+  .footer.footer > div:not([role="dialog"]) > :is(button, a) {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+@container question-card (max-width: 560px) {
+  .bar > button + .skill + .tools {
+    margin-left: auto;
+  }
+  .bar > button + .skill {
+    display: none;
+  }
+  .bar > button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .tools {
+    gap: 7px;
+  }
+}
+@container question-card (max-width: 470px) {
+  .meter > span > span:last-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .frame .row {
+    gap: 4px;
+  }
+
+  .frame .choice > label {
+    padding: 10px;
+    min-height: 50px;
+    gap: 10px;
+  }
+  .frame .choice:has(> button) {
+    flex-wrap: wrap;
+  }
+  .frame .choice:has(> button) > label {
+    flex-basis: 100%;
+  }
+  .frame .choice > button {
+    margin: 0 8px 8px auto;
+  }
+  .bar {
+    gap: 6px;
+    padding-right: 5px;
+    min-height: 40px;
+  }
+  .number.number {
+    min-width: 38px;
+  }
+}
+@container question-card (max-width: 310px) {
+  .meter {
+    display: none;
+  }
+}
+@container question-card (max-width: 250px) {
+  .bar > button span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer.footer > div:not([role="dialog"]) > :is(button, a) {
+    transition: none;
+  }
+}

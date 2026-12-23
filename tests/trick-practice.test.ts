@@ -14,6 +14,6 @@ test("every solver technique opens a published bank exercise and survives sign-i
     assert.equal(safeAuthRedirect(href), href);
   }
   assert.equal(trickPracticeHref("bracket-regression"), "/question-bank?question=qb-020");
-  assert.equal(safeAuthRedirect("/question-bank?question=qb-999"), "/solve");
-  assert.equal(safeAuthRedirect("/question-bank?question=qb-001&next=//example.test"), "/solve");
+  assert.equal(safeAuthRedirect("/question-bank?question=qb-999"), "/tutor");
+  assert.equal(safeAuthRedirect("/question-bank?question=qb-001&next=//example.test"), "/tutor");
 });

@@ -17,4 +17,6 @@
 .drawing[data-motif="streak"] {
   --art-accent: light-dark(#ce5025, #ff936d);
 }
-.accent { stroke: var(--art-accent); }
+.accent {
+  stroke: var(--art-accent);
+}

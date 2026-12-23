@@ -92,6 +92,7 @@ export default function EnglishBank({
       />
       {active && session && (
         <EnglishPractice
+          scope={scope}
           questions={session.questions}
           index={session.index}
           progress={progress}

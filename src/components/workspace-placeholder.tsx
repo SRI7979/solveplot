@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import styles from "./workspace-loading.module.css";
 
-export type WorkspaceLoadingView = "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
+export type WorkspaceLoadingView = "rush" | "challenge" | "analysis" | "mistakes" | "sheets" | "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "question-bank-analytics" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile" | "history-detail";
 
 function Bone({ width = "100%", height = 13, className = "" }: { width?: CSSProperties["width"]; height?: number; className?: string }) {
   return <span className={`${styles.bone} ${className}`} style={{ width, height }} />;
@@ -63,6 +63,12 @@ function StudyCards({count=2}:{count?:number}) {
 
 function Body({ view }: { view: WorkspaceLoadingView }) {
   switch (view) {
+    case "rush": case "challenge":
+      return <><Bone height={97} className={styles.icon}/><StudyCards/><Bone height={202} className={styles.icon}/></>;
+    case "mistakes":
+      return <><Toolbar/><Bone height={110} className={styles.icon}/><Rows count={3}/></>;
+    case "sheets":
+      return <><Toolbar/><StudyCards/><StudyCards/></>;
     case "question-bank":
       return <><StudyCards /><Bone width={260} height={30} /><Bone height={120} className={styles.icon}/><Bone height={290} className={styles.icon}/></>;
     case "tutor":
@@ -82,6 +88,7 @@ function Body({ view }: { view: WorkspaceLoadingView }) {
           <div className={styles.details}><Rows count={6}/></div>
           <div className={styles.details}><Bone width={175} height={22}/><Bone height={310} className={styles.icon}/></div>
         </div></>;
+    case "analysis":
     case "question-bank-analytics":
       return <><PreviewGrid columns={4} art={6} /><Bone height={215} className={styles.icon} /><Rows count={3} /></>;
     case "practice-tests":
@@ -133,10 +140,11 @@ const titleViews: Record<string, WorkspaceLoadingView> = { "SolvePlot Tutor": "t
 
 /** Route-specific visual hierarchy, shared by route fallbacks and navigation overlays. */
 export default function WorkspacePlaceholder({ title, variant = titleViews[title] ?? "history" }: { title: string; variant?: WorkspaceLoadingView }) {
-  return <div className={styles.page} data-loading-view={variant} aria-busy="true">
+  const studyTool = ["rush", "challenge", "sheets", "analysis", "mistakes"].includes(variant);
+  return <div className={styles.page} data-loading-view={variant} data-study-tool={studyTool || undefined} aria-busy="true">
     <span role="status" className={styles.srOnly}>Loading {title}</span>
     <div aria-hidden="true" className={styles.frame}>
-      {!["history-detail", "solve", "tutor", "question-bank-analytics"].includes(variant) && <div className={styles.banner}>
+      {studyTool ? <div className={styles.studyHeading}><Bone width="38%" height={32}/><Bone width="31%" height={32} className={styles.icon}/></div> : !["history-detail", "solve", "tutor", "question-bank-analytics"].includes(variant) && <div className={styles.banner}>
         <Bone width="38%" height={35} />
         <Bone width="50%" height={14} />
         <Bone width={128} height={40} className={styles.pill} />

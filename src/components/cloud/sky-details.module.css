@@ -1,0 +1,280 @@
+.palms {
+  transform-origin: 700px 220px;
+}
+.prism,
+.moon,
+.sunset,
+.sun,
+.orbit,
+.tricks,
+.aurora {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.comet {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bolt {
+    animation: pulse 5.8s ease-in-out infinite;
+  }
+  .rain {
+    animation: shower 0.68s linear infinite;
+  }
+  .flight {
+    animation: fly 8s ease-in-out infinite alternate;
+  }
+  .jet {
+    animation: jet 16s ease-in-out infinite alternate;
+  }
+  .palms {
+    animation: sway 8s ease-in-out infinite alternate;
+  }
+  .sunset {
+    animation: set 11s ease-in-out infinite alternate;
+  }
+  .moon {
+    animation: moon 10s ease-in-out infinite alternate;
+  }
+  .comet {
+    animation: meteor 9s linear infinite;
+  }
+  .flock {
+    animation: soar 18s ease-in-out infinite alternate;
+  }
+  .sun {
+    animation: dawn 17s ease-in-out infinite alternate;
+  }
+  .prism {
+    animation: rainbow 9s ease-in-out infinite alternate;
+  }
+  .orbit {
+    animation: orbit 15s ease-in-out infinite alternate;
+  }
+  .aurora {
+    animation: ribbon 8s ease-in-out infinite alternate;
+  }
+  .gust {
+    animation: blow 7s ease-in-out infinite alternate;
+  }
+  .plot {
+    animation: graph 2.6s linear infinite;
+  }
+  .learn {
+    animation: leaves 10s ease-in-out infinite alternate;
+  }
+  .sheets {
+    animation: papers 9s ease-in-out infinite alternate;
+  }
+  .cards {
+    animation: flip 8s ease-in-out infinite alternate;
+  }
+  .profile {
+    animation: bubble 9s ease-in-out infinite alternate;
+  }
+  .tricks {
+    animation: spark 5s ease-in-out infinite;
+  }
+  .celebrate {
+    animation: confetti 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  0%,
+  58%,
+  100% {
+    opacity: 0.4;
+    translate: 0 -3px;
+  }
+  70%,
+  77% {
+    opacity: 1;
+    translate: -3px 5px;
+  }
+}
+@keyframes shower {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+@keyframes fly {
+  from {
+    translate: -50px 25px;
+  }
+  to {
+    translate: 12px -12px;
+  }
+}
+@keyframes jet {
+  from {
+    translate: -82px 30px;
+  }
+  to {
+    translate: 20px -8px;
+  }
+}
+@keyframes sway {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 4deg;
+  }
+}
+@keyframes set {
+  to {
+    translate: 0 13px;
+    scale: 1.07;
+  }
+}
+@keyframes moon {
+  from {
+    rotate: -11deg;
+  }
+  to {
+    rotate: 8deg;
+    translate: 8px -3px;
+  }
+}
+@keyframes meteor {
+  0%,
+  64%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  64% {
+    translate: 135px -65px;
+  }
+  71% {
+    opacity: 0.94;
+  }
+  90% {
+    translate: -240px 114px;
+  }
+}
+@keyframes soar {
+  from {
+    translate: -65px 0;
+  }
+  58% {
+    translate: -6px 23px;
+  }
+  to {
+    translate: 35px -3px;
+  }
+}
+@keyframes dawn {
+  from {
+    translate: 0 28px;
+  }
+  to {
+    translate: 0 -15px;
+  }
+}
+@keyframes rainbow {
+  from {
+    scale: 0.92;
+    opacity: 0.76;
+  }
+  to {
+    scale: 1.05;
+    opacity: 1;
+  }
+}
+@keyframes orbit {
+  from {
+    rotate: -13deg;
+    translate: -20px 7px;
+  }
+  to {
+    rotate: 14deg;
+    translate: 9px -7px;
+  }
+}
+@keyframes ribbon {
+  from {
+    scale: 1.12 0.8;
+  }
+  to {
+    scale: 1.4 1.22;
+    translate: 30px 2px;
+  }
+}
+@keyframes blow {
+  from {
+    translate: -60px 7px;
+    opacity: 0.2;
+  }
+  to {
+    translate: 12px -4px;
+    opacity: 0.85;
+  }
+}
+@keyframes graph {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+@keyframes leaves {
+  from {
+    translate: 30px -12px;
+    rotate: -18deg;
+  }
+  to {
+    translate: -53px 22px;
+    rotate: 142deg;
+  }
+}
+@keyframes papers {
+  from {
+    translate: -32px -17px;
+    rotate: -50deg;
+  }
+  to {
+    translate: 12px 23px;
+    rotate: 16deg;
+  }
+}
+@keyframes flip {
+  from {
+    translate: 0 -17px;
+    rotate: 48deg;
+  }
+  to {
+    translate: -15px 16px;
+    rotate: -12deg;
+  }
+}
+@keyframes bubble {
+  from {
+    translate: 0 42px;
+    scale: 0.6;
+  }
+  to {
+    translate: 8px -35px;
+    scale: 1.17;
+  }
+}
+@keyframes spark {
+  0%,
+  100% {
+    scale: 0.4;
+    opacity: 0.4;
+  }
+  50% {
+    scale: 1.1;
+    rotate: 90deg;
+    opacity: 1;
+  }
+}
+@keyframes confetti {
+  from {
+    translate: 0 -24px;
+    rotate: -60deg;
+  }
+  to {
+    translate: 16px 33px;
+    rotate: 122deg;
+  }
+}

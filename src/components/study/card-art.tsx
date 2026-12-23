@@ -44,7 +44,11 @@ export default function CardArt({ motif, className }: { motif: Motif; className:
         <g transform="rotate(-15 62 56)">
           <circle cx="42" cy="56" r="35" />
           <circle cx="82" cy="56" r="35" />
-          <path className={a.accent} fill="var(--art-tint)" d="M62 27.3a35 35 0 0 1 0 57.4 35 35 0 0 1 0-57.4Z" />
+          <path
+            className={a.accent}
+            fill="var(--art-tint)"
+            d="M62 27.3a35 35 0 0 1 0 57.4 35 35 0 0 1 0-57.4Z"
+          />
           <path d="M23 52h12m-12 8h12m54-8h12m-12 8h12" />
           <path className={a.accent} strokeWidth="3.4" d="m54 57 5 5 11-13" />
         </g>

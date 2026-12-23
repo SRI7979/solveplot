@@ -213,7 +213,7 @@ function Walkthrough() {
               </button>
             ))}
           </div>
-          <Action to="/solve">Open solver</Action>
+          <Action to="/tutor">Open app</Action>
         </div>
         <div className="window">
           <Sky compact tint={active.tint} />
@@ -263,7 +263,7 @@ export function Landing() {
                 by hand or in Desmos, then ask the AI tutor about any step
               </p>
               <div className="actions">
-                <Action to="/solve" className="start">
+                <Action to="/tutor" className="start">
                   Try SolvePlot free
                 </Action>
                 <Action to="/practice-tests" className="practice" arrow={false}>

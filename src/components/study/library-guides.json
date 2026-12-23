@@ -1,0 +1,383 @@
+[
+  {
+    "id": "intersections",
+    "subject": "Desmos",
+    "title": "Intersections and tangency",
+    "rules": [
+      [
+        "Graph both sides",
+        "Graph both sides separately in Desmos. Every point where the curves meet gives a solution. Check the required domain."
+      ],
+      [
+        "Read the requested value",
+        "For a solution to f(x) = g(x), read x. For a system, record both coordinates. Check any limits on x."
+      ],
+      [
+        "Count real solutions",
+        "For a line and a parabola, one real intersection means a repeated root. In ax² + bx + c = 0, set b² − 4ac = 0."
+      ],
+      [
+        "Check the viewing window",
+        "Zoom out for distant crossings and zoom in near a possible touch. Substitute to confirm an exact answer."
+      ]
+    ],
+    "exercise": "The line y = 2x + k intersects y = x² − 4x + 12 at exactly one point. Find k.",
+    "steps": [
+      [
+        "Isolate the unknown",
+        "Set 2x + k = x² − 4x + 12. Subtract 2x from both sides to get k = x² − 6x + 12."
+      ],
+      [
+        "Graph the new expression",
+        "Enter y = x² − 6x + 12. Its lowest point is (3, 3). A horizontal line at k = 3 touches this curve once."
+      ],
+      [
+        "Check the original pair",
+        "At x = 3, the line and parabola both give y = 9. The original point is (3, 9), and the requested constant is k = 3."
+      ]
+    ],
+    "summary": "Use intersections to solve equations and the vertex to find a missing constant.",
+    "headline": "Find the height first",
+    "pitch": "In f(x) = g(x) + k, subtract g(x). The height of the new curve gives k at each possible x.",
+    "formula": "y = f(x) − g(x)",
+    "alt": "Desmos shows the parabola y = x² − 6x + 12 and the horizontal line y = 3 touching at (3, 3). In the original system, k = 3 gives the point (3, 9).",
+    "trap": "A graph can hide two nearby intersections. For the example, k just above 3 produces two distinct solutions. A rounded display can make them look identical.",
+    "check": [
+      "For y = 4x + b and y = x² + 10, which b gives one intersection?",
+      "b = 6. Subtract 4x to get (x − 2)² + 6. Its minimum height is 6."
+    ]
+  },
+  {
+    "id": "regression",
+    "subject": "Desmos",
+    "title": "Tables and regression",
+    "rules": [
+      [
+        "Set up the table",
+        "Use one row per observation. Put the input in x_1 and the measured output in y_1. Type an underscore for a subscript."
+      ],
+      [
+        "Fit a line",
+        "Enter y_1 ~ m x_1 + b in Desmos. The slope m is the change per input unit. The intercept b is the estimate at x = 0."
+      ],
+      [
+        "Fit an exponential",
+        "Enter y_1 ~ a b^(x_1). The initial value is a. For a positive model, b is the factor per input unit."
+      ],
+      [
+        "Read rates and residuals",
+        "The percent change is 100(b − 1)%. A residual is observed minus predicted. A positive residual means a low estimate."
+      ]
+    ],
+    "exercise": "A quantity starts at 40 and reaches 90 after 2 hours and 202.5 after 4 hours. Under an exponential model, what is the hourly growth rate?",
+    "steps": [
+      [
+        "Preserve the time scale",
+        "Use 0, 2, 4 for the inputs. Listing 0, 1, 2 would make the fitted factor describe two hours at a time."
+      ],
+      [
+        "Recover the hourly factor",
+        "90 ÷ 40 = 202.5 ÷ 90 = 2.25. This is b², so the positive hourly factor b is 1.5."
+      ],
+      [
+        "Convert to a percent",
+        "The growth rate is (1.5 − 1) × 100% = 50%. Check with 40 × 1.5² = 90 after two hours."
+      ]
+    ],
+    "summary": "Match the model to the data, then translate its parameters into the units asked for.",
+    "headline": "Compare equal intervals",
+    "pitch": "On equal x-steps, constant differences suggest a line. A constant positive ratio suggests an exponential model.",
+    "formula": "Line    mx + b       Curve    a b^x",
+    "alt": "A table with times 0, 2 and 4 hours and amounts 40, 90 and 202.5. A rising exponential passes through all three points. Each two-hour step multiplies the amount by 2.25.",
+    "trap": "A multiplier of 1.5 means the new value is 150% of the old value. The increase is only 50%. Keep full precision until the final calculation.",
+    "check": [
+      "An amount falls from 500 to 405 over two years at a fixed annual percent rate. Find the rate.",
+      "10% decrease. The two-year factor is 405 ÷ 500 = 0.81. The annual factor is 0.9."
+    ]
+  },
+  {
+    "id": "roots",
+    "subject": "Math",
+    "title": "Quadratic shortcuts",
+    "rules": [
+      [
+        "Standard form",
+        "Write ax² + bx + c = 0 with a nonzero. Keep each coefficient’s sign. A missing term has coefficient 0."
+      ],
+      [
+        "Sum and product",
+        "For roots r and s, r + s = −b/a and rs = c/a. Expanding a(x − r)(x − s) shows where the signs come from."
+      ],
+      [
+        "Powers and reciprocals",
+        "Use r² + s² = (r + s)² − 2rs. If both roots are nonzero, 1/r + 1/s = (r + s)/(rs)."
+      ],
+      [
+        "Number of real roots",
+        "Compute D = b² − 4ac. Positive D gives two distinct real roots. Zero gives one repeated root. Negative D gives none."
+      ]
+    ],
+    "exercise": "The equation 2x² − 10x + 3 = 0 has roots r and s. What is the value of r² + s²?",
+    "steps": [
+      [
+        "Read the sum",
+        "The coefficient of x is −10 and the leading coefficient is 2. The sum is −(−10)/2 = 5."
+      ],
+      ["Read the product", "The constant is 3. Divide by 2 to obtain rs = 3/2. Keep this fraction exact."],
+      [
+        "Build the target",
+        "Expand (r + s)² to get r² + 2rs + s². Subtract 2rs to find r² + s² = 5² − 2(3/2) = 22."
+      ]
+    ],
+    "summary": "Use coefficients, symmetry and the discriminant to answer questions without solving twice.",
+    "headline": "Read the roots as a pair",
+    "pitch": "In a(x − r)(x − s), the zeros are r and s. The axis of symmetry runs halfway between the two roots.",
+    "formula": "x = (r + s) / 2 = −b / (2a)",
+    "alt": "The graph y = (x − 1)(x − 5) has roots at 1 and 5. Its vertex is (3, −4). The vertical symmetry line x = 3 is midway between the roots.",
+    "trap": "For 3x² + 12x = 6, move 6 to the left before reading c. Here c = −6, so the product of the roots is −2. Using +6 would reverse its sign.",
+    "check": [
+      "If r and s solve 3x² + 12x = 6, find r² + s².",
+      "20. The sum is −4 and the product is −2, so (−4)² − 2(−2) = 20."
+    ]
+  },
+  {
+    "id": "scale",
+    "subject": "Math",
+    "title": "Geometry and scaling",
+    "rules": [
+      [
+        "Length and perimeter",
+        "For similar figures, k = new length / original length. Heights, radii and perimeters all scale by k. Angles stay the same."
+      ],
+      [
+        "Area and surface area",
+        "Use the factor k². For a triangle, A = bh/2. For a circle, A = πr². Surface area also uses square units."
+      ],
+      [
+        "Volume",
+        "Use the factor k³. A cylinder has volume πr²h and a cone has volume πr²h/3. Use the perpendicular height."
+      ],
+      [
+        "Reverse the scale",
+        "Take the positive square root of an area ratio or the cube root of a volume ratio to recover the length factor."
+      ]
+    ],
+    "exercise": "Two similar cones have volumes in the ratio 8 to 27. The smaller cone has surface area 48 cm². Find the larger cone’s surface area.",
+    "steps": [
+      [
+        "Fix the direction",
+        "The question goes from smaller to larger. Divide the larger volume by the smaller one to obtain 27/8."
+      ],
+      [
+        "Recover the length ratio",
+        "Since the cones are similar, k³ = 27/8. Take the cube root to get k = 3/2."
+      ],
+      [
+        "Apply the correct power",
+        "Surface area uses k² = 9/4. Multiply the original 48 cm² by 9/4 to get 108 cm²."
+      ]
+    ],
+    "summary": "Turn one ratio into the matching scale for a side, an area or a volume.",
+    "headline": "Count what changes",
+    "pitch": "If every length scales by k, an area picks up two factors of k. A volume picks up three. Use the same direction for every ratio.",
+    "formula": "Length k     Area k²     Volume k³",
+    "alt": "Two similar right triangles have side lengths 3, 4, 5 and 6, 8, 10. A length factor of 2 changes their areas from 6 to 24 square units.",
+    "trap": "Check that the figures are similar. Doubling only a cylinder’s radius while keeping its height fixed multiplies πr²h by 4. The factor 8 requires the height to double too.",
+    "check": [
+      "A model’s area becomes 144% of the original. What percent increase in length produced this?",
+      "20%. The length factor is the square root of 1.44, which is 1.2."
+    ]
+  },
+  {
+    "id": "modifiers",
+    "subject": "English",
+    "title": "Modifiers and agreement",
+    "rules": [
+      [
+        "Opening modifiers",
+        "Ask who is doing the action in the opening phrase. The subject that follows the comma must be able to perform it."
+      ],
+      [
+        "Subject and verb",
+        "Set aside phrases starting with of, with or along with. Find the head noun, then match the verb to that noun’s number."
+      ],
+      [
+        "Interruptions",
+        "An optional phrase inside a clause needs paired punctuation. Remove the phrase and check that the sentence still works."
+      ],
+      [
+        "Complete clauses",
+        "A full clause expresses a complete thought. Join two independent clauses with a period, a semicolon or a comma plus a coordinating conjunction."
+      ]
+    ],
+    "exercise": "Which phrase fills the blank in “After studying the samples for six months, _____ a pattern in the ice layers”?",
+    "steps": [
+      [
+        "Name the actor",
+        "The opening describes the people studying samples. “A pattern emerged” would give the pattern the job of studying."
+      ],
+      [
+        "Find the core subject",
+        "Try “the team of researchers.” Removing “of researchers” leaves the singular subject “team.”"
+      ],
+      [
+        "Supply a finite verb",
+        "“The team identifies a pattern” works. Restore the detail to get the answer “the team of researchers identifies.”"
+      ]
+    ],
+    "summary": "Identify who performs the action, then match the verb to the subject that controls it.",
+    "headline": "Find the actor first",
+    "pitch": "After an opening phrase that describes an action, name its performer. Read past any extra details to find the main verb.",
+    "formula": "Opening phrase + actor + verb",
+    "alt": "In the sentence “Reviewing the data, the team of scientists notices a dip,” the opening phrase belongs to the team. The subject team is singular and agrees with notices. The phrase of scientists can be set aside.",
+    "trap": "The closest noun can be misleading. In “The results of the study reveal a trend,” the plural subject “results” requires “reveal,” even though “study” is singular.",
+    "check": [
+      "Working by candlelight, _____ the final details. Which fits, “the artist adds” or “the portrait gains”?",
+      "The artist adds. The artist can work by candlelight. The portrait is the object being painted."
+    ]
+  },
+  {
+    "id": "evidence",
+    "subject": "English",
+    "title": "Reading evidence",
+    "rules": [
+      [
+        "Pin down the claim",
+        "Rewrite the claim in a few words. Keep its scope. “Some birds” and “all birds” require different evidence."
+      ],
+      [
+        "Match the comparison",
+        "Compare the same outcome in the relevant groups over the same time period. Check units, sample sizes and starting values."
+      ],
+      [
+        "Check the strength",
+        "An association can support a relationship. Claiming that one thing caused another requires evidence ruling out other explanations."
+      ],
+      [
+        "Compare two texts",
+        "State each author’s position separately. Decide if they disagree about a result, its explanation or how broadly it applies."
+      ]
+    ],
+    "exercise": "A botanist predicts larger gains in seedling height under thin canopies than under dense canopies. Do the spring data above support this?",
+    "steps": [
+      [
+        "Identify the outcome",
+        "The claim predicts a change in height during spring. Compare the gains in centimeters for the two groups."
+      ],
+      [
+        "Use both measurements",
+        "Subtract the start from the end. The thin group gained 21 − 12 = 9 cm. The dense group gained 22 − 17 = 5 cm."
+      ],
+      [
+        "Limit the conclusion",
+        "The thin group gained 4 cm more on average. The data support the prediction for this sample. They do not establish a cause."
+      ]
+    ],
+    "summary": "Compare what a claim predicts with what a study actually measured.",
+    "headline": "Predict before reading",
+    "pitch": "Name the groups, the outcome and the direction. A finding supports the prediction when it shows the expected difference.",
+    "formula": "Group + measure + direction",
+    "alt": "Mean seedling heights change from 12 to 21 cm under thin canopies and from 17 to 22 cm under dense canopies. The thin group gained 9 cm and the dense group gained 5 cm, even though the dense group ended taller.",
+    "trap": "An answer can be true yet irrelevant. The dense group ended taller, but it also started taller. Its final height alone cannot tell you which group grew more.",
+    "check": [
+      "Which result would weaken the prediction, a higher leaf count or greater height gain under dense canopies?",
+      "Greater height gain under dense canopies. That reverses the predicted relationship using the same measure."
+    ]
+  },
+  {
+    "id": "boundaries",
+    "subject": "English",
+    "title": "Boundaries and punctuation",
+    "summary": "Decide what can stand alone before you choose a punctuation mark.",
+    "headline": "Test both sides",
+    "pitch": "Cover the punctuation and read each side as a separate sentence. Does each side have a subject, a complete verb and a finished thought?",
+    "formula": "Two clauses, one clear connection",
+    "alt": "Clouds gathered and Maya packed are independent clauses. In the sentence “Clouds gathered, so Maya packed,” a comma and the conjunction so join the two complete thoughts.",
+    "rules": [
+      [
+        "Two complete clauses",
+        "Use a period, a semicolon or a comma plus a coordinating conjunction such as and, but or so. A comma alone creates a splice."
+      ],
+      [
+        "Dependent opening",
+        "A clause beginning with although or because usually needs a main clause. Add a comma after an introductory dependent clause."
+      ],
+      [
+        "A list or explanation",
+        "Place a colon after a complete thought to introduce a list or explanation. Keep a verb next to its object without a colon."
+      ],
+      [
+        "One subject, two verbs",
+        "In “Maya packed and left,” both verbs share the subject Maya. A coordinating conjunction can join the verbs without a comma."
+      ]
+    ],
+    "exercise": "Choose a colon or a period. “The search team found a clue_____ a fresh boot print beside the creek.”",
+    "steps": [
+      [
+        "Test the first part",
+        "“The search team found a clue” has a subject, verb and object. It could end with a period."
+      ],
+      [
+        "Look at the second part",
+        "“A fresh boot print beside the creek” is a noun phrase. It names the clue and has no main verb of its own."
+      ],
+      [
+        "Select the boundary",
+        "Use a colon after “clue.” It introduces the specific detail that explains the complete thought before it."
+      ]
+    ],
+    "trap": "A transition such as “however” does not join two sentences on its own. Use a period before the transition and a comma after it, as in “It rained. However, the field stayed dry.”",
+    "check": [
+      "Choose a comma or a period. “Although the sky was clear_____ Vera carried a raincoat.”",
+      "A comma. The word “although” makes the opening clause dependent on the main clause that follows."
+    ]
+  },
+  {
+    "id": "transitions",
+    "subject": "English",
+    "title": "Transitions and rhetorical synthesis",
+    "summary": "Choose the logical connection between ideas, then select details that serve the writer’s goal.",
+    "headline": "Predict the relationship",
+    "pitch": "Read both ideas before the options. Ask whether the second idea gives a result, an unexpected turn, a parallel point or an example.",
+    "formula": "Idea A  +  connection  +  idea B",
+    "alt": "Both paths begin with heavy rain. Therefore connects rain to an expected result, the trail flooding. Nevertheless connects rain to an unexpected result, the trail remaining dry.",
+    "rules": [
+      [
+        "Result or contrast",
+        "Use “therefore” for a result and “nevertheless” when the second fact runs against an expectation. Check which fact comes first."
+      ],
+      [
+        "Example or addition",
+        "Use “for instance” for a specific case of a general point. Use “moreover” to add another reason or related fact."
+      ],
+      [
+        "Read the goal first",
+        "For a notes question, find the action in the prompt. A comparison needs both items. An introduction needs enough context for a new reader."
+      ],
+      [
+        "Check every detail",
+        "Trace each claim to a note. Reject an answer that invents a cause, swaps a date or describes only one side of a requested contrast."
+      ]
+    ],
+    "exercise": "A student wants to emphasize a difference. A 1910 map shows twelve ferry stops. A 1940 map shows five. Both maps show the same harbor.",
+    "steps": [
+      [
+        "Identify the comparison",
+        "The word “difference” calls for a shared measure that changes. Both maps label ferry stops, but the counts differ."
+      ],
+      [
+        "Select only useful notes",
+        "Pair each date with its count. The harbor provides context. Mentioning only the harbor would emphasize a similarity."
+      ],
+      [
+        "Write a supported contrast",
+        "“The harbor’s 1910 map shows twelve ferry stops, whereas its 1940 map shows only five.” Both numbers are tied to dates."
+      ]
+    ],
+    "trap": "The maps show fewer stops in 1940. They do not explain why. A claim that cars caused ferry service to decline would go beyond the notes.",
+    "check": [
+      "“The first survey missed nesting birds. _____, a second team returned at dawn.” Choose “Therefore” or “Likewise.”",
+      "Therefore. The second visit responds to the first survey’s omission. “Likewise” would signal a similar action."
+    ]
+  }
+]

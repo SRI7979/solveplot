@@ -25,3 +25,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - When the user requests a deployment, also commit and push the deployed source to GitHub as part of that release. Preserve unrelated work and never commit secrets, local environment files, or private debug traces.
 - A GitHub backup request alone does not authorize a production deployment.
+
+## SolvePlot context
+
+Read [SOLVEPLOT_CONTEXT.md](./SOLVEPLOT_CONTEXT.md) before working on product, design or implementation decisions.

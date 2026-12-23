@@ -24,7 +24,7 @@
 .lessonName { position:absolute; top:23px; left:27px; display:flex; align-items:center; gap:11px; max-width:calc(100% - 110px); color:var(--muted); font-size:12px; font-weight:500; line-height:1.5; }
 .lessonName > span:first-child { color:var(--learn-accent); }.lessonName > span:nth-child(2) { opacity:.45; }
 .previous { position:absolute; top:15px; right:20px; display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:12px; background:transparent; color:var(--muted); cursor:pointer; }
-.previous:hover { color:var(--foreground); background:var(--hover); }.previous svg { transition:transform 170ms; }.previous:hover svg { transform:translateX(-4px); }
+.previous:hover { color:var(--foreground); background:var(--hover); }
 .content { flex:1; display:flex; flex-direction:column; justify-content:center; width:100%; padding:80px 32px 30px; }
 .question { width:100%; max-width:740px; margin:0 auto; }
 .questionHeading { display:flex; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:15px; }

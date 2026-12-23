@@ -1,6 +1,5 @@
 import Link from "next/link";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
-import StudyIllustration from "@/components/cloud/StudyIllustration";
 import { ArrowRight, Plus } from "lucide-react";
 import TrickExamples from "./trick-examples";
 import library from "./saved-tricks.module.css";
@@ -56,10 +55,9 @@ export default async function TricksPage() {
       active="tricks"
     >
       <div>
-        <WorkspaceBanner tone="gold"
+        <WorkspaceBanner scene="tricks"
           title="Saved tricks"
           description={user ? "Review the calculator methods you saved from your solutions" : "Sign in to save Desmos shortcuts from your solutions"}
-          illustration={<StudyIllustration subject="tricks" />}
         >
           {!user && <GuestSignInButton next="/tricks" reason="save" className={library.signIn}>
             Sign in <ArrowRight size={16} />

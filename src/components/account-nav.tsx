@@ -3,8 +3,9 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BookOpenText, CalendarDays, MessagesSquare, ClipboardList, Menu, Plus, UserRound, X } from "lucide-react";
+import { CircleArrowUp, Zap, Swords, NotebookText, ChartNoAxesColumn, Bookmark, BookOpenText, CalendarDays, MessagesSquare, ClipboardList, Menu, Plus, UserRound, X } from "lucide-react";
 import { LearnIcon, QuestionBankIcon, SavedIcon, HistoryIcon, SolverIcon, SettingsIcon } from "@/components/product-icons";
+import { DEFAULT_AUTH_DESTINATION } from "@/lib/auth-redirect";
 import { NEW_PROBLEM_EVENT } from "@/lib/workspace-events";
 import SolvePlotLogo from "./solveplot-logo";
 import WorkspacePlaceholder from "./workspace-placeholder";
@@ -12,7 +13,7 @@ import styles from "./account-nav.module.css";
 import { useWorkspaceAccount } from "./workspace-account-provider";
 import { useGuestAuth } from "./guest-auth-provider";
 
-type View = "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
+type View = "plans" | "rush" | "challenge" | "analysis" | "mistakes" | "sheets" | "vocab" | "study-planner" | "tutor" | "practice-tests" | "question-bank" | "solve" | "learn" | "history" | "tricks" | "settings" | "profile";
 const STORAGE_KEY = "solveplot-sidebar-collapsed";
 const CHANGE_EVENT = "solveplot-sidebar-change";
 let memoryCollapsed = false;
@@ -32,13 +33,18 @@ function snapshot() {
   }
 }
 const links = [
-  { href: "/solve", label: "Solver", view: "solve", icon: SolverIcon },
   { href: "/tutor", label: "SolvePlot Tutor", view: "tutor", icon: MessagesSquare },
+  { href: "/solve", label: "Solver", view: "solve", icon: SolverIcon },
   { href: "/study-planner", label: "Study planner", view: "study-planner", icon: CalendarDays },
   { href: "/question-bank", label: "Question bank", view: "question-bank", icon: QuestionBankIcon },
   { href: "/practice-tests", label: "Practice tests", view: "practice-tests", icon: ClipboardList },
+  { href: "/study/rush", label: "Question rush", view: "rush", icon: Zap },
+  { href: "/study/challenge", label: "Challenge bank", view: "challenge", icon: Swords },
   { href: "/learn", label: "Lessons", view: "learn", icon: LearnIcon },
   { href: "/vocab", label: "Vocab", view: "vocab", icon: BookOpenText },
+  { href: "/study/sheets", label: "Cheat sheets", view: "sheets", icon: NotebookText },
+  { href: "/study/analysis", label: "Practice analysis", view: "analysis", icon: ChartNoAxesColumn },
+  { href: "/study/mistakes", label: "Mistake notebook", view: "mistakes", icon: Bookmark },
   { href: "/history", label: "History", view: "history", icon: HistoryIcon },
   { href: "/tricks", label: "Saved tricks", view: "tricks", icon: SavedIcon },
   { href: "/settings", label: "Settings", view: "settings", icon: SettingsIcon },
@@ -47,7 +53,7 @@ const links = [
 const sectionLabels: Partial<Record<View, string>> = {
   "question-bank": "Practice",
   learn: "Learn",
-  history: "Review",
+  analysis: "Review",
 };
 
 function NavigationPending({ onSettled }: { onSettled: () => void }) {
@@ -98,6 +104,8 @@ export default function AccountNav({
   const pathname = usePathname();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const mainNav = useRef<HTMLElement>(null);
+  const mobileNav = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const displayName = displayAccount?.name || displayEmail?.split("@")[0] || "Your profile";
   useEffect(() => {
@@ -107,6 +115,13 @@ export default function AccountNav({
   useEffect(() => {
     if (dialog.current?.open) dialog.current.close();
   }, [pathname]);
+  useEffect(() => {
+    const nav = open ? mobileNav.current : mainNav.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !link) return;
+    const bottom = link.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
+    if (bottom > 0) nav.scrollTop += bottom + 12;
+  }, [active, open]);
   function toggleSidebar() {
     memoryCollapsed = !collapsed;
     try {
@@ -180,7 +195,7 @@ export default function AccountNav({
           <Plus size={19} />
           <span className={styles.navText}>New problem</span>
         </Link>
-        <nav
+        <nav ref={mobile ? mobileNav : mainNav}
           className={styles.links}
           aria-label={mobile ? "Mobile workspace" : "Main navigation"}
         >
@@ -215,11 +230,18 @@ export default function AccountNav({
             </Fragment>
           ))}
         </nav>
+        {process.env.NODE_ENV === "development" && (
+          <Link href="/plans" aria-current={active==="plans"?"page":undefined} onClick={close} className={styles.upgrade} title="Upgrade · 50% off Pro" aria-label="Upgrade · 50% off Pro">
+            <CircleArrowUp size={21} strokeWidth={2.5} />
+            <span className={styles.navText}>Upgrade</span>
+            <strong className={styles.navText}>50% off</strong>
+          </Link>
+        )}
         {showGuest ? <button
           type="button"
           className={`${styles.profile} appProfile`}
           title={collapsed && !mobile ? "Sign in" : undefined}
-          onClick={() => { close(); requestSignIn("account", "/profile"); }}
+          onClick={() => { close(); requestSignIn("account", DEFAULT_AUTH_DESTINATION); }}
         >
           <span className={styles.avatar}><UserRound size={21} strokeWidth={1.6} /></span>
           <span className={styles.navText}><strong>Sign in</strong><small>Save your progress</small></span>

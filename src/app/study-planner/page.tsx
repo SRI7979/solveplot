@@ -1,3 +1,5 @@
+import { BANK_PREVIEW_ID, BANK_QUESTIONS } from "@/content/question-bank";
+import { BANK_SKILLS } from "@/lib/question-bank-skills";
 import HistoryShell from "@/app/history/history-shell";
 import { getCurrentUser } from "@/lib/auth";
 import { dateKey } from "@/lib/study-plan";
@@ -18,7 +20,16 @@ export default async function Page() {
       name={user?.name}
       avatarUrl={user?.avatarUrl}
     >
-      <StudyPlanner key={scope} scope={scope} initialDay={dateKey(new Date())} />
+      <StudyPlanner
+        math={BANK_QUESTIONS.filter((q) => user || q.id === BANK_PREVIEW_ID).map((q) => ({
+          id: q.id,
+          skill: BANK_SKILLS.find((s) => s.id === q.skillId)!.title,
+          subject: "Math",
+        }))}
+        key={scope}
+        scope={scope}
+        initialDay={dateKey(new Date())}
+      />
     </HistoryShell>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, Repeat2, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, RotateCcw } from "lucide-react";
 import { HintIcon, SolverIcon } from "@/components/product-icons";
 import type { PracticeChallenge, PracticeError, PracticeGrade, PracticeHint, PracticeRequest, PracticeReveal, PracticeSource } from "@/lib/practice-types";
 import type { Solution } from "@/lib/solver-schema";
@@ -10,6 +10,8 @@ import DesmosCalculator from "./desmos-calculator";
 import MathText from "./math-text";
 import SolutionExplanation from "./solution-explanation";
 import { useGuestAuth } from "./guest-auth-provider";
+import { NumericEntry, QuestionCard, QuestionChoices } from "./study/question-layout";
+import bank from "@/app/question-bank/bank-exercise.module.css";
 import styles from "./practice-workspace.module.css";
 
 const EMPTY_EXPRESSIONS: Solution["expressions"] = [];
@@ -51,9 +53,10 @@ export default function PracticeWorkspace({ source, onClose }: { source: Practic
   const [state, setState] = useState<
     { status: "loading" } |
     { status: "error"; message: string; kind?: PracticeError["kind"] } |
-    { status: "ready"; challenge: PracticeChallenge }
+    { status: "ready"; challenge: PracticeChallenge; number: number }
   >({ status: "loading" });
   const request = useRef<AbortController | null>(null);
+  const generated = useRef(0);
   const previousToken = useRef<string | undefined>(undefined);
   const originalSource = useRef(source);
 
@@ -66,7 +69,7 @@ export default function PracticeWorkspace({ source, onClose }: { source: Practic
       const challenge = await requestPractice<PracticeChallenge>({ action: "generate", source: originalSource.current, previousToken: previousToken.current }, controller.signal);
       if (controller.signal.aborted) return;
       previousToken.current = challenge.token;
-      setState({ status: "ready", challenge });
+      setState({ status: "ready", challenge, number: ++generated.current });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof PracticeRequestError && error.status === 401) requestSignIn("practice");
@@ -101,17 +104,19 @@ export default function PracticeWorkspace({ source, onClose }: { source: Practic
       </header>
       {state.status === "loading" ? <div className={styles.loading} role="status"><LoaderCircle size={25} className={styles.spinner} /><h3>Preparing your question</h3><p>Keeping the same technique with different values.</p></div>
         : state.status === "error" ? <div className={styles.loading} role="alert"><h3>{state.kind === "unsupported" ? "Practice isn’t available for this method yet" : "Your question couldn’t load"}</h3><p>{state.message}</p><div className={styles.buttonRow}>{state.kind !== "unsupported" && <button type="button" className="secondaryButton" onClick={generateAnother}><RotateCcw size={16} /> Try again</button>}<button type="button" className="outlinedControl" onClick={onClose}>{source.kind === "lesson" ? "Back to lesson" : "Back to your solution"}</button></div></div>
-        : <Exercise key={state.challenge.exercise.id} challenge={state.challenge} onAnother={generateAnother} />}
+        : <Exercise key={state.challenge.exercise.id} challenge={state.challenge} number={state.number} onAnother={generateAnother} />}
     </dialog>
   );
 }
 
-function Exercise({ challenge, onAnother }: { challenge: PracticeChallenge; onAnother: () => void }) {
+function Exercise({ challenge, number, onAnother }: { challenge: PracticeChallenge; number: number; onAnother: () => void }) {
   const { requireSignIn, requestSignIn } = useGuestAuth();
   const { exercise, token } = challenge;
   const answerId = useId();
   const feedbackId = useId();
   const [answer, setAnswer] = useState("");
+  const [crossOut, setCrossOut] = useState(false);
+  const [strikes, setStrikes] = useState<number[]>([]);
   const [grade, setGrade] = useState<PracticeGrade | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [solution, setSolution] = useState<Solution | null>(null);
@@ -163,6 +168,14 @@ function Exercise({ challenge, onAnother }: { challenge: PracticeChallenge; onAn
     if (answer.trim()) void perform("grade");
   }
 
+  const choices = exercise.answerFormat === "choice" ? exercise.choices : null;
+  const locked = Boolean(pending || solution || expired);
+  const result = grade ? (grade.correct ? "correct" : "incorrect") : undefined;
+  function change(value: string) {
+    setAnswer(value);
+    setGrade(null);
+  }
+
   function showCalculator() {
     setCalculatorOpen(true);
     requestAnimationFrame(() => calculator.current?.scrollIntoView({ behavior: "instant", block: "nearest" }));
@@ -172,11 +185,36 @@ function Exercise({ challenge, onAnother }: { challenge: PracticeChallenge; onAn
     <CalculatorVerificationProvider>
       <div className={styles.exercise} data-calculator-open={calculatorOpen && exercise.calculatorUseful}>
         <div className={styles.work}>
-          <div className={styles.technique}><Repeat2 size={17} />{exercise.techniqueName}</div>
-          <section className={styles.question} aria-label="Practice question"><MathText>{exercise.question}</MathText></section>
-          <form onSubmit={submit} className={styles.answerForm}>
-            {exercise.answerFormat === "choice" && exercise.choices ? <fieldset disabled={Boolean(pending) || Boolean(solution) || expired}><legend>Your answer</legend><div className={styles.choices}>{exercise.choices.map((choice) => <label key={choice.label} className={styles.choice} data-selected={answer === choice.label}><input type="radio" name={answerId} value={choice.label} checked={answer === choice.label} onChange={() => { setAnswer(choice.label); setGrade(null); }} /><span className={styles.choiceLetter}>{choice.label}</span><MathText>{choice.text}</MathText></label>)}</div></fieldset>
-              : <><label htmlFor={answerId}>Your answer</label><div className={styles.answerInput}><input data-textbox id={answerId} autoComplete="off" spellCheck={false} value={answer} maxLength={80} placeholder="Enter a number or fraction" aria-describedby={grade ? feedbackId : undefined} disabled={Boolean(pending) || Boolean(solution) || expired} onChange={(event) => { setAnswer(event.target.value); setGrade(null); }} /></div></>}
+          <form onSubmit={submit} className={styles.answerForm} aria-describedby={grade ? feedbackId : undefined}>
+            <div className={bank.reviewFrame}>
+              <QuestionCard
+                number={number}
+                skill={exercise.techniqueName}
+                crossOut={crossOut}
+                onCrossOut={choices && !locked ? () => setCrossOut((open) => !open) : undefined}
+              >
+                <div className={bank.prompt}><MathText>{exercise.question}</MathText></div>
+                {choices ? (
+                  <QuestionChoices
+                    math
+                    name={answerId}
+                    disabled={locked}
+                    choices={choices.map((choice) => choice.text)}
+                    selected={choices.findIndex((choice) => choice.label === answer)}
+                    stateOf={(_, i) => choices[i].label === answer ? result : undefined}
+                    onPick={(i) => change(choices[i].label)}
+                    hidden={strikes}
+                    onStrike={crossOut && !locked ? (i) => {
+                      if (choices[i].label === answer) change("");
+                      setStrikes((prev) => prev.includes(i) ? prev.filter((n) => n !== i) : [...prev, i]);
+                    } : undefined}
+                  />
+                ) : (
+                  <NumericEntry id={answerId} value={answer} onChange={change} maxLength={80}
+                    readOnly={locked} result={result} />
+                )}
+              </QuestionCard>
+            </div>
             {!solution && <div className={styles.buttonRow}><button type="submit" className="primaryButton" disabled={!answer.trim() || Boolean(pending) || expired}>{pending === "grade" ? <LoaderCircle size={17} className={styles.spinner} /> : <Check size={17} />} Check answer</button><button type="button" className="outlinedControl" disabled={Boolean(pending) || Boolean(hint) || expired} onClick={() => void perform("hint")}><HintIcon size={16} />{pending === "hint" ? "Getting hint…" : "Give me a hint"}</button></div>}
           </form>
           {grade && <div id={feedbackId} className={styles.feedback} data-correct={grade.correct} role="status"><strong>{grade.correct ? "Correct" : "Not quite"}</strong><p>{grade.feedback}</p></div>}
