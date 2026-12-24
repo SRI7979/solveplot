@@ -1,0 +1,126 @@
+.page {
+  width: min(92%, 720px);
+  margin: clamp(20px, 5vw, 64px) auto 80px;
+  font:
+    500 15px/1.5 var(--font-geist),
+    sans-serif;
+  color: var(--foreground);
+}
+.page a,
+.page h1,
+.page label,
+.page button,
+.row,
+.plans {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page a,
+.link {
+  color: var(--muted);
+  text-decoration: none;
+}
+.page h1 {
+  letter-spacing: -0.04em;
+  font-size: 34px;
+  margin: 20px 0;
+}
+.page h1 svg {
+  color: #58afd4;
+  width: 32px;
+  height: 32px;
+}
+.page section {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  padding: clamp(18px, 4vw, 34px);
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.page h2 {
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.page p {
+  color: var(--muted);
+  margin: 6px 0 22px;
+}
+.page label {
+  margin: 18px 0 8px;
+  font-weight: 650;
+}
+.row {
+  flex-wrap: wrap;
+}
+.page input,
+.page button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  min-height: 46px;
+  background: var(--background);
+}
+.page input {
+  min-width: 0;
+  flex: 1 1 230px;
+  max-width: 100%;
+}
+.page button {
+  font-weight: 650;
+  justify-content: center;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.page button:active {
+  transform: scale(0.97);
+}
+.page button:disabled {
+  opacity: 0.6;
+}
+.row button:first-of-type {
+  background: #93daff;
+  color: #102b40;
+  border-radius: 40px;
+  border: 0;
+  padding-inline: 22px;
+}
+.page .link {
+  background: none;
+  border: none;
+  color: var(--accent-pressed);
+  padding: 7px 0;
+}
+.page .remove {
+  color: var(--foreground);
+  border-radius: 40px;
+}
+.editor {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 12px;
+}
+.plans button {
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 2px;
+  font-size: 14px;
+}
+.plans button:hover,
+.plans button[aria-pressed="true"] {
+  background: color-mix(in srgb, #6fcaff 12%, var(--background));
+  border-color: #65bce9;
+}
+.plans button[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px #65bce9;
+}
+.page [role="status"]:not(:empty) {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--background);
+}

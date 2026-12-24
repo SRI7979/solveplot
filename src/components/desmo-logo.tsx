@@ -4,7 +4,7 @@ import styles from "./desmo-logo.module.css";
 export default function DesmoLogo({ centered = false }: { centered?: boolean }) {
   return (
     <Link
-      href="/"
+      href="/?landing=1"
       className={`${styles.logo}${centered ? ` ${styles.centered}` : ""}`}
       aria-label="Desmo home"
     >

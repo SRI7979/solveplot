@@ -14,6 +14,21 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "workspace-navigation-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Find your way around SolvePlot",
+    summary: "Click the SolvePlot logo to visit the homepage, even when you’re signed in.",
+    changes: [
+      "Spot your plan on the logo. Plus gets a diamond, Pro gets a crown and SAT Pass gets a crown with a green jewel.",
+      "Look for the gem in Tutor to turn on Advanced. A checkmark shows when it’s active.",
+      "A new mountain scene helps you find your way back from a missing page.",
+      "Plan comparison headings now scroll with the table. We also removed duplicate controls from upgrade prompts.",
+    ],
+    link: { href: "/?landing=1", label: "Visit the homepage" },
+    visual: "landing",
+  },
+  {
     id: "plan-checkout-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

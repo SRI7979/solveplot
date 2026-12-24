@@ -18,8 +18,9 @@ export const metadata = publicPageMetadata({
   path: "/",
 });
 
-export default async function Page() {
-  if (await getCurrentUser()) redirect(DEFAULT_AUTH_DESTINATION);
+export default async function Page({ searchParams }: { searchParams: Promise<{ landing?: string }> }) {
+  // An explicit home link should still open the public site for signed-in users.
+  if ((await searchParams).landing !== "1" && await getCurrentUser()) redirect(DEFAULT_AUTH_DESTINATION);
 
   return (
     <div className="cloud-page">

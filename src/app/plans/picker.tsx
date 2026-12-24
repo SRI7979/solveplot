@@ -20,7 +20,7 @@ import s from "./plans.module.css";
 
 const details = {
   plus: { description: "35 solves and 100 Tutor messages a day" },
-  monthly: { description: "100 solves a day · Unlimited Tutor" },
+  monthly: { description: "100 solves a day and unlimited Tutor messages" },
   sat: { description: "Pro through your test date" },
 };
 function dateLabel(date: string) {
@@ -72,6 +72,7 @@ export default function PlanPicker({
   offers,
   connected,
   initialLimit,
+  grant,
   purchase: initialPurchase,
 }: {
   access: ReturnType<typeof planAccess>;
@@ -79,6 +80,7 @@ export default function PlanPicker({
   offers: Offer[];
   connected: boolean;
   initialLimit?: string;
+  grant?: import("@/lib/billing/grants").Grant | null;
   purchase: Purchase | null;
 }) {
   const router = useRouter();
@@ -212,6 +214,10 @@ export default function PlanPicker({
             </ul>
           </header>
           <section id="choose" tabIndex={-1} className={s.panel} data-choice={showOrder ? plan : chosen.plan}>
+            {grant && <div className={s.notice}>
+              <Art kind={grant.plan} />
+              <p>Complimentary {grant.plan === "sat" ? "SAT Pass" : grant.plan === "monthly" ? "Pro" : "Plus"} {grant.date ? "through "+dateLabel(grant.date) : "with no expiration"}. {purchase ? "Your billing stays separate." : "No payment required."}</p>
+            </div>}
             {showOrder && purchase ? (
               <section className={s.receipt} aria-live="polite">
                 {purchase.state === "paid" && <StudyBuddy pose="celebrate" className={s.confirmed} />}
@@ -245,7 +251,7 @@ export default function PlanPicker({
                       <strong>SolvePlot {purchase.name}</strong>
                       <p>
                         {purchase.date
-                          ? "Through " + dateLabel(purchase.date) + " · Eastern time"
+                          ? "Through " + dateLabel(purchase.date) + " (Eastern time)"
                           : purchase.state === "ending"
                             ? "Renewal stopped"
                             : "Monthly subscription"}
@@ -403,7 +409,7 @@ export default function PlanPicker({
                     options={dates.map((o) => ({
                       value: o.date!,
                       icon: CalendarDays,
-                      label: dateLabel(o.date!) + " · $" + (o.cents / 100).toFixed(2),
+                      label: dateLabel(o.date!) + " for $" + (o.cents / 100).toFixed(2),
                     }))}
                   />
                 )}
@@ -419,7 +425,7 @@ export default function PlanPicker({
                 <button
                   className={s.cta}
                   disabled={
-                    !connected ||
+                    access.plan === chosen.plan || !connected ||
                     !!busy ||
                     (!!purchase && (purchase.state !== "pending" || !!purchase.resumable))
                   }
@@ -431,7 +437,7 @@ export default function PlanPicker({
                 {!purchase && (
                   <button
                     className={s.parent}
-                    disabled={!connected || !!busy}
+                    disabled={access.plan === chosen.plan || !connected || !!busy}
                     onClick={() => start("parent", chosen)}
                   >
                     <Users size={18} /> {busy === "parent" ? "Creating link…" : "Ask a parent to pay"}

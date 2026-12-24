@@ -115,7 +115,7 @@ function Popup({
         </div>
         <div className={s.body}>
           <strong className={s.label}>
-            {names[state.plan]} {localPreview() ? "preview" : ""} ·{" "}
+            {names[state.plan]}{localPreview() ? " preview" : ""},{" "}
             {target ? (feature ? "Included in " : "Higher limits with ") + names[target] : "Usage limit"}
           </strong>
           <h2
@@ -136,12 +136,11 @@ function Popup({
           {target && (
             <button className={s.primary} onClick={upgrade}>
               <ArrowUpCircle />
-              Upgrade to {names[target]} · {target === "plus" ? "$1.99" : "$4.99"}/mo
+              Upgrade to {names[target]} for {target === "plus" ? "$1.99" : "$4.99"}/mo
             </button>
           )}
-          <footer>
-            <button onClick={() => close()}>Dismiss</button>
-            {localPreview() && (
+          {localPreview() && (
+            <footer style={{ marginTop: 20 }}>
               <button
                 onClick={() => {
                   if (saveSample(null)) close(true);
@@ -149,8 +148,8 @@ function Popup({
               >
                 End preview
               </button>
-            )}
-          </footer>
+            </footer>
+          )}
         </div>
       </dialog>
     </div>

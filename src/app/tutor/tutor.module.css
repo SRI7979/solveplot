@@ -378,5 +378,21 @@
   .conversation summary svg {transition:transform .18s;}
 }
 @keyframes turnIn {from {opacity:0;translate:0 5px;}}
-.editor .advanced {border:1px solid var(--border); border-radius:999px; background:transparent;color:inherit;font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
-.editor .advanced[aria-pressed=true] {color:var(--foreground);background:#71bafa30;border-color:#71bafa}
+.editor .tools { gap: 12px; flex-wrap: wrap; }
+.editor .symbols { margin-right:auto; }
+.editor .advanced {
+  display:inline-flex; align-items:center; gap:7px;
+  border:1px solid color-mix(in srgb,#58b5ec 52%,var(--border));
+  background:color-mix(in srgb,#58b5ec 10%,var(--paper));
+  color:var(--foreground); padding:7px 14px; border-radius:999px;
+  font:700 13px/1.35 var(--display); margin-bottom:3px;
+  box-shadow:0 3px color-mix(in srgb,#3697d9 40%,var(--border));
+  transition:transform .13s,box-shadow .13s,background .2s;
+}
+.advanced > svg:first-child {width:21px;filter:drop-shadow(0 1px 2px #1071b544)}
+.editor .advanced:hover {background:color-mix(in srgb,#58b5ec 20%,var(--paper))}
+.editor .advanced[aria-pressed=true] {background:#99daff;color:#072f50;border-color:#86cdf8;}
+.editor .advanced:active {transform:translateY(3px);box-shadow:none}
+@container (max-width:530px){
+  .editor .tools:has(.advanced) .symbols {order:-1;flex-basis:100%;}
+}

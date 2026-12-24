@@ -122,7 +122,7 @@ function WorkspacePreview() {
   );
 }
 
-export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
+export function AppearanceStudio({ settings = false, admin = false }: { settings?: boolean; admin?: boolean }) {
   const { preferences, setPreferences, reset: resetAppearance } = useAppearance();
   const { isGuest, requestSignIn } = useGuestAuth();
   const palette = getPalette(preferences.palette);
@@ -156,6 +156,7 @@ export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
         </Link>}
       </SettingsBanner>
       <div className="appearancePageInner">
+        {admin && <Link href="/settings/admin" className="secondaryButton" style={{marginBottom:20,marginRight:12}}>Admin <ArrowUpRight size={16}/></Link>}
         {process.env.NODE_ENV==="development"&&<Link href="/settings/subscription" className="secondaryButton" style={{marginBottom:20}}>Plan & usage <ArrowUpRight size={16}/></Link>}
         <div className="appearanceLayout">
           <section className="appearanceOptions" aria-label="Workspace appearance">
@@ -252,7 +253,7 @@ export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
               </fieldset>
             </div>
             <footer className="appearanceFooter">
-              <div><p><Check size={13} /> Changes saved in this tab</p><span role="status">{resetMessage}</span></div>
+              <div><span role="status">{resetMessage}</span></div>
               <button type="button" className="appearanceReset secondaryButton" onClick={() => { resetAppearance(); setFilter("all"); setResetMessage("Default appearance restored."); }}><RotateCcw size={14} /> Reset to default</button>
             </footer>
           </section>

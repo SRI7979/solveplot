@@ -1,5 +1,7 @@
 import { styleCheckout, formResponse } from "./checkout-style";
 import "server-only";
+import {accountGrant} from "./admin";
+import {effectivePlan} from "./grants";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPurchase, priceFor, type Purchase } from "./sandbox";
@@ -58,6 +60,10 @@ export async function liveSummary(student: string, refresh = false) {
     resumable: !!row.session,
     embedded: !!offer.embedded,
   };
+}
+export async function liveAccess(student:string){
+  const [purchase,grant]=await Promise.all([liveSummary(student),accountGrant(student).catch(()=>null)]);
+  return effectivePlan(purchase,grant);
 }
 export async function liveWebhook(request: Request, stripe: Stripe) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();

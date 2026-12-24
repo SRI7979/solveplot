@@ -181,9 +181,6 @@
 }
 
 .matrix thead {
-  position:sticky;
-  top:0;
-  z-index:1;
   background:linear-gradient(180deg,#101c3df7,#101c3de8);
   backdrop-filter:blur(14px);
 }

@@ -74,7 +74,7 @@ function OrderSummary({ offer, discount: saved }: { offer: Offer; discount: numb
             {Number.isInteger(percent) ? percent + "%" : dollars(saved)} discount applied
           </span>
         )}
-        {!date && !saved && <span className={s.term}>Monthly · Cancel anytime</span>}
+        {!date && !saved && <span className={s.term}>Monthly, cancel anytime</span>}
         {date && (
           <span className={s.expiry}>
             <Clock3 size={15} />

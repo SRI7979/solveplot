@@ -1,0 +1,48 @@
+.sky {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 3vw, 44px);
+  color: white;
+  background: radial-gradient(ellipse at center, #071432bb, transparent 70%),
+    url("./plans/aurora.svg") center / 100% 100% no-repeat #091531;
+  font-family: var(--font-sans);
+  overflow: hidden;
+}
+.brand, .actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+}
+.brand { width: fit-content; font-size: 24px; letter-spacing: -1px; }
+.brand span { display: grid; place-items: center; background: white; color: #102043; border-radius: 13px; width: 37px; height: 37px; }
+.content { text-align: center; margin: auto; padding: 30px 0 12vh; }
+.code {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin: auto;
+  font-size: min(31vw, 26vh, 220px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 .032em #8cc4ff, 0 .08em .19em #183972;
+}
+.trail { position: absolute; width: 137%; animation: drift 12s linear infinite; }
+.buddy { position: relative; width: .99em; height: .99em; animation: bob 4s ease-in-out infinite; }
+.content h1 { font-size: clamp(28px,4vw,48px); letter-spacing: -.045em; font-weight: 700; line-height: 1.1; margin: 24px 0 12px; }
+.content h1 span { position: absolute; clip-path: inset(50%); }
+.content p { font-size: clamp(16px,1.6vw,19px); line-height: 1.5; color: #daeaff; margin: 0; text-wrap: balance; }
+.actions { display: flex; gap: 14px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+.actions a { padding: 0 clamp(15px, 3vw, 26px); min-height: 48px; font-size: 16px; border-radius: 40px; background: #203962; border: 1px solid #98caff66; box-shadow: 0 4px #0c1c3c; transition: transform .15s, filter .15s; }
+.actions a:last-child { background: #98e0ff; color: #082442; box-shadow: 0 4px #509dce; }
+.actions a:hover { filter: brightness(1.12); }
+.actions a:active { transform: translateY(3px); box-shadow: none; }
+@keyframes bob { 0%,100% { transform: translateY(3%) rotate(-6deg); } 50% { transform: translateY(-5%) rotate(4deg); } }
+@keyframes drift { to { stroke-dashoffset: -140; } }
+@media (max-aspect-ratio: 1) { .sky { background-size: 100% 100%, 150% 100%; } }
+@media (prefers-reduced-motion: reduce) { .buddy, .trail { animation: none; } }

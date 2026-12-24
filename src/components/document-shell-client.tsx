@@ -62,7 +62,7 @@ export default function DocumentShellClient({ children, section, pages }: { chil
     <a href="#document-content" className={styles.skip}>Skip to content</a>
     <div ref={bar} className={styles.bar}>
       <div className={styles.barInner}>
-        <Link href="/" className={styles.brand} aria-label="SolvePlot home"><Image src="/landing/logo.svg" alt="" width={26} height={26} /><span>SolvePlot</span></Link>
+        <Link href="/?landing=1" className={styles.brand} aria-label="SolvePlot home"><Image src="/landing/logo.svg" alt="" width={26} height={26} /><span>SolvePlot</span></Link>
         <div className={styles.actions}>
           <button type="button" className={styles.search} onClick={openSearch} aria-label="Search guides and updates"><Search size={15} /><span>Search</span><kbd>/</kbd></button>
           <Link href="/solve" className={styles.solver}>Open solver <ArrowUpRight size={14} /></Link>

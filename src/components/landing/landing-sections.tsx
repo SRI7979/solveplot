@@ -23,7 +23,7 @@ export function LandingHero() {
 </svg><header className={"hero"}>
 <div className={"hero-sky"} aria-hidden={"true"}></div>
 <nav className={"nav"} aria-label="Main navigation">
-<Link className={"brand"} href={"/"} aria-label="SolvePlot home" prefetch={false}><Image src={"/landing/logo.svg"} alt={""} width={34} height={34} unoptimized={true} /><span>{"SolvePlot"}</span></Link>
+<Link className={"brand"} href={"/?landing=1"} aria-label="SolvePlot home" prefetch={false}><Image src={"/landing/logo.svg"} alt={""} width={34} height={34} unoptimized={true} /><span>{"SolvePlot"}</span></Link>
 <LandingNavigation />
 <div className={"nav-actions"}>
 <Link className={"nav-login"} href={"/login"} prefetch={false}>{"Log in"}</Link>
@@ -337,7 +337,7 @@ export function LandingFooter() {
 <footer className={"footer"}>
 <div className={"footer-top"}>
 <div className={"footer-brand"}>
-<Link className={"brand dark"} href={"/"} prefetch={false}><Image src={"/landing/logo.svg"} alt={""} width={32} height={32} unoptimized={true} /><span>{"SolvePlot"}</span></Link>
+<Link className={"brand dark"} href={"/?landing=1"} prefetch={false}><Image src={"/landing/logo.svg"} alt={""} width={32} height={32} unoptimized={true} /><span>{"SolvePlot"}</span></Link>
 <p>{"Solve SAT Math with Desmos."}</p>
 <div className={"socials"}>
 <a href={BRAND.socialProfiles[0].href} aria-label={"Instagram"} target={"_blank"} rel={"noopener noreferrer"}><svg viewBox={"0 0 24 24"}><rect x={"3"} y={"3"} width={18} height={18} rx={"5"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.8"}></rect><circle cx={"12"} cy={"12"} r={"4"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.8"}></circle><circle cx={"17.3"} cy={"6.7"} r={"1.2"} fill={"currentColor"}></circle></svg></a>

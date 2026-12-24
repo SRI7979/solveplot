@@ -1,5 +1,6 @@
 "use client";
 
+import { StudyBuddy } from "../study/study-buddy";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Action, Footer, Header } from "./Navigation.jsx";
@@ -112,6 +113,7 @@ function StudyTools({ symbol }) {
   return (
     <div className="study-tools" aria-hidden="true">
       <InfinityLoop className="orbit" weight="bold" />
+      <StudyBuddy pose="learn" className="landing-buddy" />
       <div className="tile formula">
         <span key={symbol}>
           <MathText>{symbol}</MathText>

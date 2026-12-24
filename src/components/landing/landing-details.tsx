@@ -28,7 +28,7 @@ export function LandingFooter() {
   return <footer className="site-footer">
     <div className="footer-top">
       <div className="footer-brand">
-        <Link href="/" className="landing-logo" aria-label={`${BRAND.name} home`}><span className="provided-mark" aria-hidden="true"><img src="/images/solveplot-logo-source.png" alt="" /></span>{BRAND.wordmark}</Link>
+        <Link href="/?landing=1" className="landing-logo" aria-label={`${BRAND.name} home`}><span className="provided-mark" aria-hidden="true"><img src="/images/solveplot-logo-source.png" alt="" /></span>{BRAND.wordmark}</Link>
         <p>SAT Math solver</p>
         <span className="prototype-label">Independent of Desmos</span>
       </div>

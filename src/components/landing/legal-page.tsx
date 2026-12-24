@@ -15,11 +15,11 @@ export const LEGAL_UPDATED = "October 13, 2026";
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return <div className="solveplot-landing legal-page" id="top">
     <header className="faq-nav">
-      <Link href="/" className="landing-logo" aria-label={`${BRAND.name} home`}><span className="provided-mark" aria-hidden="true"><img src="/images/solveplot-logo-source.png" alt="" /></span>{BRAND.wordmark}</Link>
+      <Link href="/?landing=1" className="landing-logo" aria-label={`${BRAND.name} home`}><span className="provided-mark" aria-hidden="true"><img src="/images/solveplot-logo-source.png" alt="" /></span>{BRAND.wordmark}</Link>
       <Link href="/solve" className="nav-cta">Open solver <ArrowRight size={15} /></Link>
     </header>
     <main className="legal-content">
-      <div className="legal-heading"><Link href="/">← Back to home</Link><h1>{title}</h1><p>{intro}</p><span>Last updated {LEGAL_UPDATED}</span></div>
+      <div className="legal-heading"><Link href="/?landing=1">← Back to home</Link><h1>{title}</h1><p>{intro}</p><span>Last updated {LEGAL_UPDATED}</span></div>
       <article className="legal-body" aria-label={title}>{children}</article>
     </main>
     <div className="landing-content"><LandingFooter /></div>

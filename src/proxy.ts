@@ -13,9 +13,9 @@ async function permitted(request: NextRequest, feature: import("./lib/billing/pr
     });
     const { data, error } = await client.auth.getUser();
     if (error || !data.user) return false;
-    const { liveSummary } = await import("./lib/billing/live");
+    const { liveAccess } = await import("./lib/billing/live");
     const { planAccess } = await import("./lib/billing/access");
-    return planAccess(await liveSummary(data.user.id)).features[feature];
+    return planAccess(await liveAccess(data.user.id)).features[feature];
   } catch {
     return false;
   }

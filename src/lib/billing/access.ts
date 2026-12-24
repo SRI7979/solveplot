@@ -18,7 +18,9 @@ export const benefits = {
 
 type VerifiedPurchase = { plan?: Offer["plan"]; state: string; until?: number | null };
 export function planAccess(purchase?: VerifiedPurchase | null, now = Date.now() / 1000) {
-  const paid = purchase && ["paid", "ending"].includes(purchase.state) && (purchase.until ?? 0) > now;
+  const paid = purchase && (purchase.state === "complimentary"
+    ? purchase.until === null || (purchase.until ?? 0) > now
+    : ["paid", "ending"].includes(purchase.state) && (purchase.until ?? 0) > now);
   const plan = paid && purchase.plan ? purchase.plan : "free";
   const pro = plan === "monthly" || plan === "sat";
   const plus = plan !== "free";

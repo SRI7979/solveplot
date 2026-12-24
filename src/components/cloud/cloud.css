@@ -218,6 +218,20 @@ html:has(.cloud-page .hero) body {
 .cloud-page .study-tools {
   pointer-events: none;
 }
+.cloud-page .landing-buddy {
+  position: absolute;
+  left: 1%;
+  top: 37%;
+  width: 16%;
+  height: auto;
+  z-index: 1;
+  filter: drop-shadow(0 1cqw 1.5cqw #10265242);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-page .landing-buddy {
+    animation: cloud-hover-tool 2.8s ease-in-out infinite alternate;
+  }
+}
 .cloud-page .orbit {
   position: absolute;
   font-size: 121cqw;

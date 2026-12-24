@@ -260,10 +260,10 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       // spend ceiling and the student's own tutor allowance apply, the daily
       // solve cap does not.
       if(process.env.VERCEL_ENV==="production" && process.env.SOLVEPLOT_LIVE_SALES==="enabled"){
-        const {liveSummary}=await import("./billing/live");
+        const {liveAccess}=await import("./billing/live");
         const {planAccess}=await import("./billing/access");
         const {createAdminClient}=await import("./supabase/admin");
-        const caps=planAccess(await liveSummary(auth.user.id)).included.allowance;
+        const caps=planAccess(await liveAccess(auth.user.id)).included.allowance;
         const advanced=request.headers.get("X-Tutor-Mode")==="advanced";
         await meter.authorizeRetry();
         const {data,error}=await createAdminClient().rpc("reserve_plan_tutor",{

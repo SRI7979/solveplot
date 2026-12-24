@@ -32,6 +32,7 @@ import MathText from "@/components/math-text";
 import chatStyles from "@/components/tutor-conversation.module.css";
 import StudySky from "@/components/cloud/study-sky";
 import t from "./tutor.module.css";
+import { Art } from "../plans/art";
 
 type Turn = { question: string; title: string; answer?: string; explanation: string };
 type Chat = { id: string; english?: string; turns: Turn[] };
@@ -273,8 +274,15 @@ export default function StudyTutor({
           }
         }}
       />
-      {preview && <button type="button" disabled={busy} aria-pressed={advanced} className={t.advanced} onClick={() => { if (advanced || !blockFeature("advanced")) toggleAdvanced(!advanced); }}>Advanced · {advanced ? "On" : "Off"}</button>}
       <div className={t.tools}>
+        {preview && (
+          <button type="button" disabled={busy} aria-pressed={advanced} className={t.advanced}
+            title={advanced ? "Switch to standard Tutor" : "Use advanced Tutor"}
+            onClick={() => { if (advanced || !blockFeature("advanced")) toggleAdvanced(!advanced); }}>
+            <Art kind="plus" /> Advanced
+            {advanced && <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+          </button>
+        )}
         <div className={t.symbols} role="group" aria-label="Insert math symbols">
           {["²", "√", "π", "÷", "≤", "≥"].map(symbol => (
             <button key={symbol} type="button" disabled={busy} onClick={() => insert(symbol)} aria-label={"Insert " + symbol}>{symbol}</button>
@@ -407,7 +415,7 @@ export default function StudyTutor({
                   </Link>
                   <details className={t.source}>
                     <summary>
-                      Reading and Writing · {reading.title}
+                      Reading and Writing, {reading.title}
                       <ChevronDown size={17} />
                     </summary>
                     <p>{reading.passage}</p>

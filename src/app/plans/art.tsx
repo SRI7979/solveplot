@@ -60,7 +60,7 @@ const drawings = {
     </g>
   ),
 };
-export function Art({ kind }: { kind: keyof typeof drawings }) {
+export function Art({ kind, emerald }: { kind: keyof typeof drawings; emerald?: boolean }) {
   const id = useId();
   const tones = {
     lessons: ["#86baff", "#f897ef"],
@@ -80,6 +80,12 @@ export function Art({ kind }: { kind: keyof typeof drawings }) {
         </linearGradient>
       </defs>
       <g fill={`url(#${id})`}>{drawings[kind]}</g>
+      {emerald && kind === "monthly" && (
+        <g>
+          <path d="M24 13 33 24 24 35 15 24Z" fill="#008055" stroke="#fff6ce" strokeWidth="2" />
+          <path d="M24 15 31 24H17Z" fill="#32ffc1" />
+        </g>
+      )}
     </svg>
   );
 }

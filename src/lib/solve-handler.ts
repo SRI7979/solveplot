@@ -103,9 +103,9 @@ async function meterFor(dependencies: MethodDependencies, userId: string, solveI
   const telemetry = telemetryFor(dependencies);
   const limits={...(dependencies.limits ?? limitsFromEnv)()};
   if(process.env.SOLVEPLOT_LIVE_SALES==="enabled" && process.env.VERCEL_ENV==="production"){
-    const {liveSummary}=await import("./billing/live");
+    const {liveAccess}=await import("./billing/live");
     const {planAccess}=await import("./billing/access");
-    limits.freeSolvesPerDay=planAccess(await liveSummary(userId)).included.allowance.solves;
+    limits.freeSolvesPerDay=planAccess(await liveAccess(userId)).included.allowance.solves;
   }
   return createMeter({
     store: dependencies.getUsage(),

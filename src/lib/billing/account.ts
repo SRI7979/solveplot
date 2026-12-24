@@ -1,3 +1,5 @@
+import { accountGrant } from "./admin";
+import { effectivePlan } from "./grants";
 import { liveStripe, liveSummary } from "@/lib/billing/live";
 import "server-only";
 import { getCurrentUser } from "@/lib/auth";
@@ -12,15 +14,16 @@ export async function accountEntitlements() {
   const live = liveStripe();
   if (!live && !sandbox()) throw new Error("Sandbox unavailable");
   const purchase = live ? await liveSummary(user.id) : await summary(user.id);
-  const access = planAccess(purchase);
+  const effective = effectivePlan(purchase, live ? await accountGrant(user.id).catch(() => null) : null);
+  const access = planAccess(effective);
   return {
     environment: live ? "live" : "sandbox",
-    enforced: !!live && process.env.SOLVEPLOT_LIVE_SALES==="enabled",
+    enforced: !!live && process.env.SOLVEPLOT_LIVE_SALES === "enabled",
     plan: access.plan,
-    state: purchase?.state ?? "free",
+    state: effective?.state ?? "free",
     date: purchase?.date,
     parent: purchase?.parent ?? false,
-    through: access.plan === "free" ? null : (purchase?.until ?? null),
+    through: access.plan === "free" ? null : (effective?.until ?? null),
     features: access.features,
     limits: access.included.allowance,
   };

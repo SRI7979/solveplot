@@ -1,3 +1,4 @@
+import {owner} from "@/lib/billing/admin";
 import { getCurrentUser } from "@/lib/auth";
 import HistoryShell from "@/app/history/history-shell";
 import { AppearanceStudio } from "@/components/appearance-studio";
@@ -17,7 +18,7 @@ export default async function SettingsPage() {
       active="settings"
       fullWidth
     >
-      <AppearanceStudio settings />
+      <AppearanceStudio settings admin={!!user && !!(await owner())} />
     </HistoryShell>
   );
 }

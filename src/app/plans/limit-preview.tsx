@@ -113,7 +113,7 @@ export default function LimitPreview({
         </div>
         <div className={s.body}>
           <strong className={s.label}>
-            {plan === "free" ? "Free" : pro ? "Pro · SAT pass" : "Plus"} ·{" "}
+            {plan === "free" ? "Free" : pro ? "Pro and SAT Pass" : "Plus"}{" "}
             {mode === "solver" ? "Solver" : "Tutor"}
           </strong>
           <h2 id="limit-title">{title}</h2>
@@ -162,9 +162,6 @@ export default function LimitPreview({
               <ArrowRight />
             </a>
           )}
-          <button className={s.dismiss} onClick={dismiss}>
-            {burst ? "Got it" : "Maybe later"}
-          </button>
         </div>
         <footer>
           <span>Preview only</span>

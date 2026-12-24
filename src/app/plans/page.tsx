@@ -1,3 +1,5 @@
+import {accountGrant} from "@/lib/billing/admin";
+import {effectivePlan} from "@/lib/billing/grants";
 import { liveSummary, salesEnabled } from "@/lib/billing/live";
 import { notFound } from "next/navigation";
 import HistoryShell from "@/app/history/history-shell";
@@ -26,11 +28,13 @@ export default async function Page({
         () => ({ state: "error" as const, name: "Billing" }),
       )
     : null;
+  const grant = live && user ? await accountGrant(user.id).catch(()=>null) : null;
   return (
     <HistoryShell authenticated={!!user} {...user} active="plans" fullWidth>
       <PlanPicker
         initialLimit={(await searchParams).limit}
-        access={planAccess(purchase)}
+        access={planAccess(effectivePlan(purchase,grant))}
+        grant={grant}
         bands={passBands}
         offers={offers()}
         connected={live || !!sandbox()}

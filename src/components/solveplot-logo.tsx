@@ -1,3 +1,4 @@
+import { LogoPlan } from "./logo-plan";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 import styles from "./solveplot-logo.module.css";
@@ -18,12 +19,13 @@ export function SolvePlotMark() {
 export default function SolvePlotLogo({ centered = false, variant = "default" }: { centered?: boolean; variant?: "default" | "workspace" }) {
   return (
     <Link
-      href="/"
+      href="/?landing=1"
       className={`${styles.logo}${centered ? ` ${styles.centered}` : ""}${variant === "workspace" ? ` ${styles.workspaceLogo}` : ""}`}
       aria-label={`${BRAND.name} home`}
     >
       <span className={styles.mark} aria-hidden="true">
         <SolvePlotMark />
+        {!centered && <LogoPlan />}
       </span>
       <span className={styles.wordmark}>{BRAND.name}</span>
     </Link>
