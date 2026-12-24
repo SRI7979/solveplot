@@ -20,6 +20,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
     title: "More room to study on your phone",
     summary: "See more of the conversation in Tutor and more of each question when you turn your phone sideways.",
     changes: [
+      "Explore and Library have their own row above the flashcard controls in Vocabulary.",
       "Question Rush and planner forms use less space on small screens.",
       "The workspace adjusts to the keyboard when you type on a phone.",
     ],

@@ -472,3 +472,14 @@
   .term:hover > svg { translate: 3px 0; }
 }
 @keyframes revealWord { from { opacity:.45; translate:0 5px; } }
+
+
+@container study (max-width: 680px) {
+  .toolbar.toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .toolbar .tabs { width: 100%; }
+  .toolbar > div:last-child { justify-content: space-between; flex-wrap: wrap; }
+}
