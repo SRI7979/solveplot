@@ -569,6 +569,12 @@ export function createSolveHandler(dependencies: SolveDependencies) {
         meter,
         deadlineFor(dependencies, requestStarted),
       );
+      // Reserve one submission before the shared cache can supply an answer.
+      // History and method changes use separate routes and never spend a solve.
+      if (process.env.SOLVEPLOT_LIVE_SALES === "enabled" && process.env.VERCEL_ENV === "production") {
+        await meter.authorizeSolve();
+        pipeline.meter = { ...meter, authorizeSolve: meter.authorizeRetry };
+      }
       pipeline.trace = createTrace();
       const userId = user.id;
 

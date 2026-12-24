@@ -7,6 +7,7 @@ export type Tier = z.infer<typeof tier>;
 export const names = { free: "Free", plus: "Plus", monthly: "Pro", sat: "SAT pass" };
 const sample = z.object({
   plan: tier,
+  used: z.object({solves:z.number(),replies:z.number(),advanced:z.number()}).optional(),
   slots: z.object({ solves:z.number().optional(), daily:z.number().optional(), advanced:z.number().optional(), rate:z.number().optional() }).optional(),
   unlockId: z.uuid().optional(),
   giftNote: z.string().max(160).optional(),
@@ -39,6 +40,7 @@ export function nextMonth(time: number) {
   return d.getTime();
 }
 export function counts(state: Sample, now: number) {
+  if (state.slots && state.used) return state.used;
   const totals = { solves: 0, replies: 0, advanced: 0 };
   for (const event of state.usage) {
     if (event.at <= now - 86400000) continue;

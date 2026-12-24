@@ -175,10 +175,19 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
     }
     refreshLive();
     window.addEventListener("focus", refreshLive);
-    const timer = setInterval(refreshLive, 60000);
+    function refreshVisible() {
+      if (!document.hidden) refreshLive();
+    }
+    window.addEventListener("online", refreshVisible);
+    window.addEventListener("pageshow", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
+    const timer = setInterval(refreshVisible, path === "/solve" || path === "/tutor" ? 15000 : 60000);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", refreshLive);
+      window.removeEventListener("online", refreshVisible);
+      window.removeEventListener("pageshow", refreshVisible);
+      document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, [path]);
   // Apply scheduled downgrades and pass expiry even if Settings isn't open.

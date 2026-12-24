@@ -41,6 +41,9 @@ try {
     const [table] = await tx`select to_regclass('public.tutor_threads') as threads`;
     if (!table.threads)
       await tx.unsafe(readFileSync("supabase/migrations/202612230002_tutor_threads.sql", "utf8"));
+    const [usage] = await tx`select to_regprocedure('public.account_usage(uuid,integer,integer,integer)') as reader`;
+    if (!usage.reader)
+      await tx.unsafe(readFileSync("supabase/migrations/202612240003_account_usage.sql", "utf8"));
     const [retention] = await tx`select position('offset 30' in pg_get_functiondef(
       'public.save_tutor_thread(uuid,uuid,uuid,uuid,text,jsonb,boolean,jsonb)'::regprocedure)) as cutoff`;
     if (retention.cutoff)

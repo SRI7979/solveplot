@@ -31,20 +31,23 @@ export async function refreshAccess() {
   let value = fresh;
   try {
     const response = await fetch("/api/billing/entitlements", { cache: "no-store" });
+    if (!response.ok && response.status !== 401) throw new Error("Usage unavailable");
     if (response.ok) {
       const result = await response.json();
       if (result.environment === "live" && result.enforced) {
         const skew = Date.now() - (result.serverTime ?? Date.now());
         const slots = Object.fromEntries(Object.entries(result.slots ?? {}).flatMap(([key, at]) =>
           typeof at === "number" ? [[key,at+skew]] : []));
-        value = { ...fresh, slots, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
+        value = { ...fresh, slots, used: result.used, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
       }
     }
-  } finally {
-    if (seq === requestNumber) {
-      verified = JSON.stringify(value);
-      window.dispatchEvent(new Event(key));
-    }
+  } catch {
+    // Preserve the last verified clock and locks while offline.
+    return;
+  }
+  if (seq === requestNumber) {
+    verified = JSON.stringify(value);
+    window.dispatchEvent(new Event(key));
   }
 }
 function read() {

@@ -20,17 +20,12 @@ export async function accountEntitlements() {
   const access = planAccess(effective);
   const allowance = access.included.allowance;
   const db = live ? createAdminClient() : null;
-  // Fetch only the reservation that frees the next slot, even after a downgrade.
-  const index = allowance.solves - 1;
-  const [slots, solves] = db ? await Promise.all([
-    db.rpc("tutor_slots", {
-      p_student: user.id, p_max: allowance.replies, p_advanced: allowance.advanced,
-    }),
-    db.from("daily_solves").select("created_at").eq("user_id", user.id)
-      .gt("created_at", new Date(Date.now() - 86400000).toISOString())
-      .order("created_at", { ascending: false }).range(index, index),
-  ]) : [];
-  const solveAt = solves?.data?.[0]?.created_at;
+  const snapshot = db ? await db.rpc("account_usage", {
+    p_student: user.id, p_solves: allowance.solves,
+    p_max: allowance.replies, p_advanced: allowance.advanced,
+  }) : null;
+  if (db && (snapshot?.error || !snapshot?.data?.slots || !snapshot.data.used))
+    throw new Error("Account usage unavailable");
   const complimentary = effective?.state === "complimentary";
   const unlockId = complimentary
     ? grant?.unlockId
@@ -48,7 +43,8 @@ export async function accountEntitlements() {
     through: access.plan === "free" ? null : (effective?.until ?? null),
     features: access.features,
     limits: allowance,
-    slots: live ? { ...slots?.data, solves: solveAt ? Date.parse(solveAt) + 86400000 : undefined } : undefined,
-    serverTime: Date.now(),
+    slots: snapshot?.data.slots,
+    used: snapshot?.data.used,
+    serverTime: snapshot?.data.serverTime ?? Date.now(),
   };
 }

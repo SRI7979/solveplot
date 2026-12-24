@@ -43,7 +43,7 @@ export function useSolverAvailability() {
   const [now, tick] = useState(() => Date.now());
   const [fallback, setFallback] = useState(0);
   const local = state && !state.slots ? limit(state, "solves", now) : undefined;
-  const reset = state?.slots?.solves ?? (local?.metric === "solves" ? local.reset : fallback);
+  const reset = state?.slots?.solves ?? (state?.slots ? 0 : local?.metric === "solves" ? local.reset : fallback);
   useEffect(() => {
     if (reset <= now) return;
     const timer = setTimeout(

@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "account-limits-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "One daily allowance across devices",
+    summary: "Solver and Tutor now show the same account limits when you move between browsers.",
+    changes: [
+      "Every new Solver submission counts once, even when the solution is already cached. You can still open saved solutions in History.",
+      "Advanced messages count toward Tutor usage. Your remaining time updates when you return to the tab or reconnect.",
+    ],
+    visual: "solver",
+  },
+  {
     id: "study-sync-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",
