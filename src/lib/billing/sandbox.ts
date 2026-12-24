@@ -22,6 +22,7 @@ export function openLedger(memory = false) {
   const db = new sqlite.DatabaseSync(memory ? ":memory:" : join(folder, "stripe-test.sqlite"));
   db.exec(`
     PRAGMA busy_timeout=3000;
+    CREATE TABLE IF NOT EXISTS processed_events (id TEXT PRIMARY KEY, completed INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS customers (account TEXT PRIMARY KEY, customer TEXT UNIQUE NOT NULL);
     CREATE TABLE IF NOT EXISTS purchases (
       id TEXT PRIMARY KEY, customer TEXT NOT NULL, offer TEXT NOT NULL, price TEXT NOT NULL,
@@ -71,7 +72,7 @@ export async function ensureCustomer(stripe: Stripe, db: DatabaseSync, account: 
   return id;
 }
 
-async function priceFor(stripe: Stripe, offer: Offer) {
+export async function priceFor(stripe: Stripe, offer: Offer, live = false) {
   const lookup_key = ["solveplot", offer.plan, offer.date, offer.cents].filter(Boolean).join("_");
   const recurring = offer.plan !== "sat";
   const prices = await stripe.prices.list({ lookup_keys: [lookup_key], limit: 1 });
@@ -84,13 +85,14 @@ async function priceFor(stripe: Stripe, offer: Offer) {
         unit_amount: offer.cents,
         ...(recurring ? { recurring: { interval: "month" as const } } : {}),
         product_data: {
+          ...(live ? { tax_code: "txcd_10103000" } : {}),
           name: "SolvePlot " + offer.name + (offer.date ? " through " + offer.date + " (Eastern time)" : ""),
         },
       },
       { idempotencyKey: lookup_key },
     ));
   if (
-    price.livemode ||
+    price.livemode !== live ||
     !price.active ||
     price.currency !== "usd" ||
     price.unit_amount !== offer.cents ||
@@ -179,20 +181,88 @@ export async function startSession(
   return saved.embedded ? "/plans/checkout" : session.url;
 }
 
+// A paid invoice stays paid even when its card charge is later reversed.
+export async function settledInvoice(
+  stripe: Stripe,
+  invoice: string,
+  payer: string,
+  cents: number,
+  live = false,
+) {
+  const payments = await stripe.invoicePayments.list({
+    invoice,
+    status: "paid",
+    limit: 2,
+    expand: ["data.payment.payment_intent.latest_charge"],
+  });
+  const entry = payments.data[0];
+  const intent = entry?.payment.payment_intent;
+  const charge = typeof intent === "object" && intent?.latest_charge;
+  return !!(
+    payments.data.length === 1 &&
+    !payments.has_more &&
+    entry.livemode === live &&
+    entry.amount_paid === cents &&
+    entry.currency === "usd" &&
+    entry.invoice === invoice &&
+    intent &&
+    typeof intent !== "string" &&
+    intent.livemode === live &&
+    intent.status === "succeeded" &&
+    intent.customer === payer &&
+    charge &&
+    typeof charge !== "string" &&
+    charge.livemode === live &&
+    charge.customer === payer &&
+    charge.paid &&
+    charge.captured &&
+    charge.amount_captured === cents &&
+    charge.currency === "usd" &&
+    !charge.refunded &&
+    !charge.disputed &&
+    charge.amount_refunded === 0
+  );
+}
+
+export async function portalFor(stripe: Stripe, customer: string) {
+  const configs = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
+  const config = configs.data.find(
+    (c) =>
+      !c.livemode &&
+      c.metadata?.app === "solveplot-4319" &&
+      c.features.subscription_cancel.enabled &&
+      c.features.subscription_cancel.mode === "at_period_end" &&
+      !c.features.subscription_update.enabled,
+  );
+  if (!config) throw Error("Missing sandbox portal configuration");
+  return stripe.billingPortal.sessions.create({
+    customer,
+    configuration: config.id,
+    return_url: origin + "/plans",
+  });
+}
+
 // Re-read Stripe on returns, webhooks and account visits. Never grant from URL parameters or event order.
-export async function reconcile(stripe: Stripe, db: DatabaseSync, order: Purchase, now = Date.now() / 1000) {
-  if (!order.session) return order;
+export async function verifyPurchase(stripe: Stripe, order: Purchase, now: number, live: boolean) {
+  if (!order.session) throw Error("Missing checkout");
   const offer: Offer & { parent?: boolean; payer?: string } = JSON.parse(order.offer);
   const session = await stripe.checkout.sessions.retrieve(order.session, {
     expand: ["line_items", "subscription.latest_invoice", "payment_intent.latest_charge"],
   });
   const payer = offer.payer ?? order.customer;
   const line = session.line_items?.data[0];
+  const total = session.amount_total ?? 0;
+  const validTax =
+    live &&
+    session.amount_subtotal === offer.cents &&
+    total >= offer.cents &&
+    total === offer.cents + (session.total_details?.amount_tax ?? 0);
   if (
-    session.livemode ||
+    session.livemode !== live ||
     session.customer !== payer ||
     session.client_reference_id !== order.id ||
-    session.amount_total !== offer.cents ||
+    (total !== offer.cents && !validTax) ||
+    (live && session.amount_subtotal != null && session.amount_subtotal !== offer.cents) ||
     session.currency !== "usd" ||
     line?.price?.id !== order.price ||
     line.quantity !== 1 ||
@@ -219,10 +289,16 @@ export async function reconcile(stripe: Stripe, db: DatabaseSync, order: Purchas
           state = "closed";
         else if (
           session.payment_status === "paid" &&
+          intent &&
+          typeof intent !== "string" &&
+          intent.livemode === live &&
+          intent.status === "succeeded" &&
+          charge.livemode === live &&
+          charge.customer === payer &&
           charge.paid &&
           charge.captured &&
-          charge.amount === offer.cents &&
-          charge.amount_captured === offer.cents &&
+          charge.amount === total &&
+          charge.amount_captured === total &&
           charge.currency === "usd"
         ) {
           if (easternDate.format(charge.created * 1000) >= offer.date) state = "review";
@@ -237,6 +313,7 @@ export async function reconcile(stripe: Stripe, db: DatabaseSync, order: Purchas
       if (
         !sub ||
         typeof sub === "string" ||
+        sub.livemode !== live ||
         sub.customer !== payer ||
         sub.items.data.length !== 1 ||
         sub.items.data[0].price.id !== order.price
@@ -247,24 +324,47 @@ export async function reconcile(stripe: Stripe, db: DatabaseSync, order: Purchas
       else if (
         invoice &&
         typeof invoice !== "string" &&
+        invoice.livemode === live &&
         invoice.status === "paid" &&
-        invoice.amount_paid === offer.cents &&
+        (invoice.amount_paid === offer.cents ||
+          (live &&
+            invoice.subtotal === offer.cents &&
+            invoice.amount_paid === invoice.total &&
+            invoice.total ===
+              offer.cents +
+                (invoice.total_taxes ?? [])
+                  .filter((t) => t.tax_behavior === "exclusive")
+                  .reduce((sum, t) => sum + t.amount, 0))) &&
         invoice.currency === "usd" &&
         invoice.customer === payer &&
         sub.status === "active" &&
-        sub.items.data[0].current_period_end > now
+        sub.items.data[0].current_period_end > now &&
+        (await settledInvoice(stripe, invoice.id, payer, invoice.amount_paid, live))
       ) {
         until = sub.items.data[0].current_period_end;
         state = sub.cancel_at_period_end ? "ending" : "paid";
       } else state = "attention";
     }
   }
-  db.prepare("UPDATE purchases SET state=?,until=?,revision=revision+1 WHERE id=? AND revision=?").run(
-    state,
-    until,
-    order.id,
-    order.revision,
-  );
+  return { state, until };
+}
+
+export async function reconcile(stripe: Stripe, db: DatabaseSync, order: Purchase, now = Date.now() / 1000) {
+  if (!order.session) return order;
+  const { state, until } = await verifyPurchase(stripe, order, now, false);
+  const updated = db
+    .prepare("UPDATE purchases SET state=?,until=?,revision=revision+1 WHERE id=? AND revision=?")
+    .run(state, until, order.id, order.revision);
+  if (!updated.changes) {
+    const latest = current(db, order.customer);
+    // Two delivery attempts can verify the same payment at once.
+    if (
+      (!latest && state === "closed") ||
+      (latest?.id === order.id && latest.state === state && latest.until === until)
+    )
+      return latest;
+    throw Error("Concurrent update. Retry reconciliation.");
+  }
   return current(db, order.customer);
 }
 
@@ -289,6 +389,44 @@ export async function summary(account: string) {
       resumable: !!order.session,
       embedded: !!(offer as { embedded?: boolean }).embedded,
     };
+  } finally {
+    db.close();
+  }
+}
+
+// Show only invoice totals for payers tied to this account's local test orders.
+// Parent contact details, payment methods and hosted invoice URLs stay private.
+export async function invoiceHistory(account: string) {
+  const stripe = sandbox();
+  if (!stripe) return [];
+  const db = openLedger();
+  try {
+    const customer = customerFor(db, account);
+    if (!customer) return [];
+    const orders = db
+      .prepare("SELECT offer FROM purchases WHERE customer=? AND session IS NOT NULL ORDER BY rowid DESC")
+      .all(customer);
+    const payers = new Set<string>([customer]);
+    for (const row of orders) {
+      const offer = JSON.parse(String(row.offer));
+      if (offer.parent && offer.payer) payers.add(offer.payer);
+    }
+    const groups = await Promise.all(
+      [...payers].slice(0, 11).map(async (payer) => {
+        const invoices = await stripe.invoices.list({ customer: payer, status: "paid", limit: 10 });
+        return invoices.data
+          .filter((i) => !i.livemode && i.customer === payer && i.currency === "usd")
+          .map((i) => ({
+            at: (i.status_transitions.paid_at ?? i.created) * 1000,
+            cents: i.amount_paid,
+            parent: payer !== customer,
+          }));
+      }),
+    );
+    return groups
+      .flat()
+      .sort((a, b) => b.at - a.at)
+      .slice(0, 10);
   } finally {
     db.close();
   }

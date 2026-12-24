@@ -1,4 +1,6 @@
 "use client";
+import {blockUsage} from "@/components/preview-actions";
+import { countSample } from "@/components/plan-simulation";
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -76,6 +78,7 @@ async function askTutor(
         : "The tutor could not answer. Please try again.",
     );
   }
+  if (process.env.NODE_ENV === "development" && !signal?.aborted) countSample("replies");
   return data as TutorAnswer;
 }
 
@@ -134,7 +137,7 @@ export function useTutor(source: TutorSource | null): Tutor {
 
   function send(current: Ask) {
     if (!source) return;
-    if (requireSignIn("tutor")) return;
+    if (blockUsage("replies") || requireSignIn("tutor")) return;
     const controller = start();
     setState({ key, view: { status: "loading", ask: current } });
     askTutor(
@@ -208,7 +211,7 @@ export function useTutor(source: TutorSource | null): Tutor {
 
   function requestPractice() {
     if (!source || view.status !== "ready") return;
-    if (requireSignIn("practice")) return;
+    if (blockUsage("replies") || requireSignIn("practice")) return;
     const ready = view;
     const controller = start();
     setState({ key, view: { ...ready, practice: { status: "loading" } } });

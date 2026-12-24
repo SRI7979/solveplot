@@ -99,13 +99,19 @@ function deadlineFor(dependencies: MethodDependencies, startedAt: number): numbe
 }
 
 /** A meter for one request: usage recorded under this user and request id. */
-function meterFor(dependencies: MethodDependencies, userId: string, solveId: string) {
+async function meterFor(dependencies: MethodDependencies, userId: string, solveId: string) {
   const telemetry = telemetryFor(dependencies);
+  const limits={...(dependencies.limits ?? limitsFromEnv)()};
+  if(process.env.SOLVEPLOT_LIVE_SALES==="enabled" && process.env.VERCEL_ENV==="production"){
+    const {liveSummary}=await import("./billing/live");
+    const {planAccess}=await import("./billing/access");
+    limits.freeSolvesPerDay=planAccess(await liveSummary(userId)).included.allowance.solves;
+  }
   return createMeter({
     store: dependencies.getUsage(),
     userId,
     solveId,
-    limits: (dependencies.limits ?? limitsFromEnv)(),
+    limits,
     onRecordError: (error) => telemetry.error(error, { userId, solveId, stage: "usage_record" }),
     onCeiling: (error) => {
       console.error(`[solveplot:ALERT] ceiling_hit: ${error.message}`);
@@ -544,7 +550,7 @@ export function createSolveHandler(dependencies: SolveDependencies) {
           { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(retryAfter) } },
         );
       }
-      meter = meterFor(dependencies, user.id, diagnosticId);
+      meter = await meterFor(dependencies, user.id, diagnosticId);
       if (input.kind === "image") {
         const {bytes, mime} = input;
         const modelImage = await step(route, "image_prepare", () => prepareModelImage(bytes, mime));
@@ -724,7 +730,7 @@ export function createMethodHandler(dependencies: MethodDependencies) {
       if (!process.env.OPENAI_API_KEY?.trim()) return missingKey();
       // Switching methods on a problem already solved is never limited:
       // at most one explanation per method, cached, and still recorded.
-      const pipeline = pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted));
+      const pipeline = pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), await meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted));
       const payload = methodsPayload(resolved, true, method.id);
       const summary = { ...payload, method: payload.methods.find((item) => item.id === method.id) };
       const switched = (source: string, failure?: unknown) => {
@@ -832,7 +838,7 @@ export function createPreflightHandler(dependencies: MethodDependencies) {
       const resolved =
         current.status === "needs-retry"
           ? await resolveOrRetry(
-              pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted)),
+              pipelineFor(cache, tier, diagnosticId, request.signal, await loadSolveContext(), await meterFor(dependencies, user.id, diagnosticId), deadlineFor(dependencies, requestStarted)),
               entry,
             )
           : current;

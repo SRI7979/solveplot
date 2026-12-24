@@ -1,0 +1,197 @@
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #124578ed, #090e2bf5 54%, #060d20ee);
+  backdrop-filter: blur(9px);
+  animation: unveil 1100ms ease-out both;
+}
+.burst {
+  position: relative;
+  width: clamp(64px, 17vmin, 94px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.burst::before {
+  content: "";
+  position: absolute;
+  width: 520%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #fff, #64f2ff80 20%, #716dff38 48%, transparent);
+  animation: light 580ms 240ms both;
+}
+.logo,
+.logo span,
+.crack {
+  position: absolute;
+  inset: 0;
+}
+.logo {
+  filter: drop-shadow(0 0 16px #75ddff85);
+  animation: windup 330ms both;
+}
+.logo span {
+  display: grid;
+  place-items: center;
+  color: #103456;
+  background: linear-gradient(140deg, white, #99e5ff);
+  border-radius: 28%;
+  box-shadow: inset 0 -5px #60b8ff;
+  animation: split 360ms 330ms cubic-bezier(0.12, 0.7, 0.25, 1) both;
+}
+.logo span svg {
+  width: 79%;
+  height: auto;
+}
+.left {
+  --side: -1;
+  clip-path: polygon(0 0, 56% 0, 41% 39%, 60% 51%, 44% 100%, 0 100%);
+}
+.right {
+  --side: 1;
+  clip-path: polygon(55% 0, 100% 0, 100% 100%, 43% 100%, 59% 51%, 40% 39%);
+}
+.crack {
+  filter: drop-shadow(0 0 4px #17adff);
+  stroke-dasharray: 1;
+  animation: crack 140ms 215ms both;
+}
+.burst > span {
+  position: absolute;
+  width: 85%;
+  filter: drop-shadow(0 5px 3px #06153980) drop-shadow(0 0 18px var(--glow));
+  animation: prize 630ms 350ms both;
+}
+.burst > span svg {
+  width: 100%;
+  display: block;
+}
+.gem {
+  --x: -140%;
+  --y: 5%;
+  --spin: -14deg;
+  --glow: #38bcff99;
+}
+.pass {
+  --x: 140%;
+  --y: 5%;
+  --spin: 27deg;
+  --glow: #56ffc580;
+}
+.burst > .crown {
+  --x: 0%;
+  --y: -40%;
+  --spin: 0deg;
+  --glow: #ffba4377;
+  width: 100%;
+}
+.burst i {
+  position: absolute;
+  width: 10%;
+  aspect-ratio: 1;
+  background: #fff6bf;
+  clip-path: polygon(50% 0, 64% 37%, 100% 50%, 64% 63%, 50% 100%, 36% 63%, 0 50%, 36% 37%);
+  animation: spark 570ms 340ms cubic-bezier(0.12, 0.65, 0.25, 1) both;
+}
+.burst i:nth-of-type(even) {
+  background: #75faff;
+  width: 6%;
+  animation-delay: 380ms;
+}
+.burst i:nth-of-type(3n) {
+  background: #ffaedf;
+  width: 8%;
+}
+@keyframes unveil {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  68% {
+    opacity: 1;
+  }
+}
+@keyframes windup {
+  from {
+    transform: scale(0.45) rotate(-14deg);
+    opacity: 0;
+  }
+  59% {
+    transform: scale(1.08) rotate(3deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.91);
+  }
+}
+@keyframes crack {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes split {
+  to {
+    transform: translate(calc(155% * var(--side)), 85%) rotate(calc(61deg * var(--side))) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes light {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+@keyframes spark {
+  from {
+    transform: rotate(var(--angle)) translateY(-200%) scale(0);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--angle)) translateY(-2450%) scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes prize {
+  from {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  42% {
+    transform: translate(var(--x), var(--y)) rotate(var(--spin)) scale(1.1);
+    opacity: 1;
+  }
+  65% {
+    transform: translate(var(--x), var(--y)) rotate(var(--spin)) scale(1);
+  }
+  to {
+    transform: translate(var(--x), calc(var(--y) - 24%)) rotate(var(--spin));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    display: none;
+  }
+}

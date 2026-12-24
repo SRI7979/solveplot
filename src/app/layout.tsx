@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import PrivacyAnalytics from "@/components/privacy-analytics";
 import ThemeProvider from "@/components/theme-provider";
 import AppearanceProvider from "@/components/appearance-provider";
@@ -14,6 +14,7 @@ import "@/components/app-controls.css";
 import "@/components/cloud/flyouts.css";
 import RaisedButtonFeedback from "@/components/raised-buttons";
 import WorkspaceAccountProvider from "@/components/workspace-account-provider";
+import PreviewGuard from "@/components/preview-guard";
 import GuestAuthProvider from "@/components/guest-auth-provider";
 
 // Carry existing browser preferences into the renamed keys before the first paint.
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <RaisedButtonFeedback />
         <ThemeProvider>
           <AppearanceProvider>
-            <WorkspaceAccountProvider><GuestAuthProvider>{children}</GuestAuthProvider></WorkspaceAccountProvider>
+            <WorkspaceAccountProvider><GuestAuthProvider>{(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PAID_PLANS==="1") ? <Suspense fallback={null}><PreviewGuard>{children}</PreviewGuard></Suspense> : children}</GuestAuthProvider></WorkspaceAccountProvider>
           </AppearanceProvider>
         </ThemeProvider>
         <PrivacyAnalytics />

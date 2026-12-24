@@ -156,6 +156,7 @@ export function AppearanceStudio({ settings = false }: { settings?: boolean }) {
         </Link>}
       </SettingsBanner>
       <div className="appearancePageInner">
+        {process.env.NODE_ENV==="development"&&<Link href="/settings/subscription" className="secondaryButton" style={{marginBottom:20}}>Plan & usage <ArrowUpRight size={16}/></Link>}
         <div className="appearanceLayout">
           <section className="appearanceOptions" aria-label="Workspace appearance">
             <div className="appearanceGroup">

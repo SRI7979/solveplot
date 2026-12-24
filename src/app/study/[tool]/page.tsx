@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import HistoryShell from "@/app/history/history-shell";
 import { getCurrentUser } from "@/lib/auth";
-import { BANK_QUESTIONS, BANK_PREVIEW_ID } from "@/content/question-bank";
-import { tools, mathItem, type Tool } from "@/lib/study-tools";
+import { studyPool } from "@/lib/study-pools";
+import { tools, type Tool } from "@/lib/study-tools";
 import StudyWorkspace from "@/components/study/study-workspace";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +31,6 @@ export default async function StudyPage({ params, searchParams }: Props) {
           ? "practice-tests"
           : tool;
   const scope = user ? "user:" + user.id : "guest";
-  const math =
-    tool === "sheets" || tool === "cards"
-      ? []
-      : BANK_QUESTIONS.filter((q) => user || q.id === BANK_PREVIEW_ID).map(mathItem);
   const question = typeof query.question === "string" ? query.question : undefined;
   return (
     <HistoryShell
@@ -49,7 +45,7 @@ export default async function StudyPage({ params, searchParams }: Props) {
         key={[scope, tool, question].join("/")}
         scope={scope}
         tool={tool}
-        math={math}
+        pool={studyPool(tool, Boolean(user), question)}
         initialDay={new Date().toISOString().slice(0, 10)}
         startId={question}
       />

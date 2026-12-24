@@ -1,6 +1,9 @@
 "use client";
+import Link from "next/link";
+import PlanReveal from "./plan-reveal";
+import PlanMatrix from "./plan-matrix";
 import LimitPreview from "./limit-preview";
-import { daily, extraTools } from "@/lib/billing/preview";
+import { daily } from "@/lib/billing/preview";
 import {
   Copy,
   Users,
@@ -15,15 +18,15 @@ import {
 } from "lucide-react";
 import PaymentForm from "./checkout/payment-form";
 import { Comparison } from "./comparison";
-import { ChevronDown, ArrowUp, Check, Minus } from "lucide-react";
+import { ChevronDown, ArrowUp, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StudyBuddy } from "@/components/study/study-buddy";
 import { ArrowRight, CalendarDays, FlaskConical } from "lucide-react";
 import { Art } from "./art";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import StudyMenu from "@/components/cloud/StudyMenu";
-import { benefits as features, type planAccess } from "@/lib/billing/access";
+import { type planAccess } from "@/lib/billing/access";
 import type { Offer } from "@/lib/billing/offers";
 import s from "./plans.module.css";
 
@@ -44,7 +47,7 @@ function focusSharedLink(node: HTMLInputElement | null) {
     });
   }
 }
-const proExtras = extraTools;
+
 function allowances(pro: boolean) {
   const cap = pro ? daily.monthly : daily.plus;
   return [
@@ -55,19 +58,7 @@ function allowances(pro: boolean) {
     cap.advanced + " of those messages can use the advanced model each day",
   ];
 }
-const more = [
-  "SAT Math Solver for photos and typed questions",
-  "Step-by-step solutions by hand",
-  "Math and English question banks",
-  "Timed Math practice tests",
-  "Custom practice sets",
-  "Five-minute Question Rush",
-  "Mistake notebook",
-  "Vocabulary flashcards and quizzes",
-  "Desmos walkthroughs",
-  "Question hints and explanations",
-  "Saved calculator tricks",
-];
+
 function glide(id: string) {
   const el = document.getElementById(id);
   el?.focus({ preventScroll: true });
@@ -108,6 +99,33 @@ export default function PlanPicker({
   const [purchase, setPurchase] = useState(initialPurchase);
   const [link, setLink] = useState("");
   const waiting = purchase?.parent && purchase.state === "pending";
+  useEffect(() => {
+    if (!waiting && purchase?.state !== "processing") return;
+    let busy = false;
+    const abort = new AbortController();
+    async function refresh() {
+      if (document.hidden || busy) return;
+      busy = true;
+      try {
+        const response = await fetch("/api/billing/entitlements", {
+          cache: "no-store",
+          signal: abort.signal,
+        });
+        if (response.ok && (await response.json()).state !== purchase?.state) window.location.reload();
+      } catch {
+        /* Keep manual refresh available when offline. */
+      } finally {
+        busy = false;
+      }
+    }
+    const interval = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      abort.abort();
+    };
+  }, [waiting, purchase?.state]);
   const [copied, setCopied] = useState(false);
   const dates = offers.filter((item) => item.date);
   const [date, setDate] = useState(dates.find((o) => o.date === purchase?.date)?.date ?? dates[0]?.date);
@@ -150,7 +168,7 @@ export default function PlanPicker({
         if (offer) setPurchase({ ...offer, parent: true, state: "pending", resumable: true });
         return;
       }
-      if (action === "checkout") {
+      if (action === "checkout" && process.env.NODE_ENV==="development") {
         setPurchase({ ...offer!, state: "pending", resumable: true });
         router.push("/plans/checkout");
       } else window.location.assign(data.url);
@@ -175,6 +193,7 @@ export default function PlanPicker({
   const plan = purchase?.plan ?? chosen.plan;
   return (
     <>
+      {!inCheckout && <PlanReveal />}
       <div className={s.page} id="plans">
         <div className={s.layout}>
           {inCheckout ? (
@@ -264,6 +283,7 @@ export default function PlanPicker({
           <section id="choose" tabIndex={-1} className={s.panel} data-choice={showOrder ? plan : chosen.plan}>
             {showOrder && purchase ? (
               <section className={s.receipt} aria-live="polite">
+                {purchase.state === "paid" && <StudyBuddy pose="celebrate" className={s.confirmed} />}
                 <div className={s.kicker}>
                   {waiting ? (
                     <Users />
@@ -287,7 +307,11 @@ export default function PlanPicker({
                         : "Order summary"
                       : pending
                         ? "Pick up where you left off"
-                        : purchase.name}
+                        : purchase.state === "paid"
+                          ? purchase.parent
+                            ? "Your parent paid for " + purchase.name
+                            : "Welcome to " + purchase.name
+                          : purchase.name}
                 </h2>
                 {purchase.plan && !(inCheckout && purchase.embedded) && (
                   <div className={s.order}>
@@ -383,7 +407,7 @@ export default function PlanPicker({
                       className={s.cta}
                       disabled={!!busy}
                       onClick={() => {
-                        if (!waiting && !inCheckout) router.push("/plans/checkout");
+                        if (process.env.NODE_ENV==="development" && !waiting && !inCheckout) router.push("/plans/checkout");
                         else void start("resume");
                       }}
                     >
@@ -398,7 +422,7 @@ export default function PlanPicker({
                     </button>
                   ))
                 )}
-                {waiting && <p>After they pay, refresh to confirm your plan.</p>}
+                {waiting && <p>We’ll check for payment automatically while this page is open.</p>}
                 <div className={s.actions}>
                   {!inCheckout && (
                     <button disabled={!!busy} onClick={() => window.location.reload()}>
@@ -411,7 +435,7 @@ export default function PlanPicker({
                       {busy === "cancel" ? "Canceling…" : waiting ? "Revoke link" : "Cancel checkout"}
                     </button>
                   )}
-                  {purchase.parent && !purchase.date && ["paid", "attention"].includes(purchase.state) && (
+                  {(purchase.parent || process.env.NODE_ENV==="production") && !purchase.date && ["paid", "attention"].includes(purchase.state) && (
                     <button
                       disabled={!!busy}
                       onClick={() => {
@@ -422,7 +446,7 @@ export default function PlanPicker({
                       Stop renewal
                     </button>
                   )}
-                  {!purchase.parent &&
+                  {process.env.NODE_ENV==="development" && !purchase.parent &&
                     !purchase.date &&
                     ["paid", "attention", "ending"].includes(purchase.state) && (
                       <button disabled={!!busy} onClick={() => start("manage")}>
@@ -449,11 +473,11 @@ export default function PlanPicker({
                         <Art kind={o.plan} />
                         <span>
                           <strong>{o.name}</strong>{" "}
-                          {o.comparison && <small>{o.comparison.percent}% off</small>}
+                          {process.env.NODE_ENV==="development" && o.comparison && <small>{o.comparison.percent}% off</small>}
                           <span>{description}</span>
                         </span>
                         <span className={s.price}>
-                          {o.comparison && <s>${(o.comparison.cents / 100).toFixed(2)}</s>}{" "}
+                          {process.env.NODE_ENV==="development" && o.comparison && <s>${(o.comparison.cents / 100).toFixed(2)}</s>}{" "}
                           <b>${(o.cents / 100).toFixed(2)}</b>
                           <span>{o.date ? "one time" : "per month"}</span>
                         </span>
@@ -476,13 +500,13 @@ export default function PlanPicker({
                   />
                 )}
                 <div className={s.total}>
-                  <strong>Total due today</strong>
+                  <strong>Price before tax</strong>
                   <b>${(chosen.cents / 100).toFixed(2)}</b>
                 </div>
                 <p>
                   {chosen.date
                     ? "Through " + dateLabel(chosen.date) + " (Eastern time). No renewal."
-                    : "Renews monthly until canceled."}
+                    : "Renews monthly until canceled. Stripe shows any applicable tax before you pay."}
                 </p>
                 <button
                   className={s.cta}
@@ -508,14 +532,19 @@ export default function PlanPicker({
               </>
             )}
             {error && <p role="alert">{error}</p>}
-            <div className={s.notice}>
+            {process.env.NODE_ENV==="development" && <div className={s.notice}>
               <FlaskConical size={18} />
               <p>
-                <strong>Test mode</strong> · All features stay free.{" "}
+                <strong>Test mode</strong> · Free access unless you simulate a plan.{" "}
                 {connected ? "Use Stripe test cards only." : "Stripe sandbox is disconnected."}{" "}
                 {!showOrder && "Crossed-out prices are preview comparisons."}
               </p>
-            </div>
+            </div>}
+            {process.env.NODE_ENV==="development" && !checkout && (
+              <Link className={s.jump} href="/settings/subscription">
+                Developer plan switcher <ArrowRight size={17} />
+              </Link>
+            )}
             {!checkout && (
               <a
                 className={s.jump}
@@ -538,16 +567,17 @@ export default function PlanPicker({
               What’s in <em>each plan?</em>
             </h2>
             <p>
-              Proposed Free plan · {daily.free.solves} solve and {daily.free.replies} Tutor replies a day,
-              plus one lesson per section. All features stay open during testing. These limits are a preview.
+              Every plan includes both question banks, the study planner, vocabulary flashcards and quizzes,
+              hints and step-by-step explanations. Try the first lesson in each subject, the first Math test
+              and the first cheat sheet for free.
             </p>
-            <LimitPreview
+            {process.env.NODE_ENV==="development" && <LimitPreview
               initial={initialLimit}
               onUpgrade={(plan) => {
                 if (!showOrder) setSelected(plan);
                 glide("choose");
               }}
-            />
+            />}
             <div className={s.cards}>
               {choices.map((o) => (
                 <article key={o.plan} data-choice={o.plan}>
@@ -577,19 +607,25 @@ export default function PlanPicker({
                   <ul>
                     {[
                       ...allowances(o.plan !== "plus"),
-                      ...(o.plan === "plus" ? [] : proExtras),
-                      ...features.plus,
-                      ...more,
-                      ...(o.plan === "plus" ? proExtras : []),
-                    ].map((item) => {
-                      const included = o.plan !== "plus" || !proExtras.includes(item);
-                      return (
-                        <li key={item} data-included={included}>
-                          {included ? <Check aria-label="Included" /> : <Minus aria-label="Not included" />}
-                          {item}
-                        </li>
-                      );
-                    })}
+                      ...(o.plan === "plus"
+                        ? [
+                            "All lessons and three end-of-course tests",
+                            "All four Math tests and Question Rush",
+                            "Practice analysis, adaptive review and mistake notebook",
+                            "Custom vocabulary sets",
+                          ]
+                        : [
+                            "All Plus lessons, tests and review tools",
+                            "Custom practice, Challenge bank and adaptive practice",
+                            "Remix and scheduled retries",
+                            "All cheat sheets, personal flashcards and spaced review",
+                          ]),
+                    ].map((item) => (
+                      <li key={item}>
+                        <Check aria-label="Included" />
+                        {item}
+                      </li>
+                    ))}
                   </ul>
                   {o.date && (
                     <a
@@ -605,6 +641,20 @@ export default function PlanPicker({
                 </article>
               ))}
             </div>
+          </section>
+          <section>
+            <h2>
+              Compare <em>all four plans</em>
+            </h2>
+            <p>
+              The SAT pass includes every Pro feature through your test date. Pay once and it ends
+              automatically.
+            </p>
+            <PlanMatrix />
+            <p>
+              Daily limits use a rolling 24-hour window. Advanced replies count toward your Tutor total. Pro
+              and SAT pass allow up to {daily.monthly.perMinute} messages per minute.
+            </p>
           </section>
           <Comparison />
 

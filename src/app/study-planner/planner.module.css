@@ -642,6 +642,9 @@
   border-radius: 18px;
   margin-bottom: 26px;
 }
+.planner .adapt {border-radius:18px;overflow:clip}
+.planner .adapt > summary {border-radius:17px;outline-offset:-3px}
+.planner .adapt[open] > summary {border-radius:17px 17px 0 0}
 .adapt summary {
   display: flex;
   align-items: center;
@@ -660,7 +663,7 @@
   background: var(--hover);
   color: var(--sky);
 }
-.adapt summary > span {
+.adapt summary > span[data-active] {
   font-size: 13px;
   font-weight: 470;
   color: var(--muted);

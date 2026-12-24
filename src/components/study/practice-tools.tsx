@@ -1,5 +1,7 @@
 "use client";
 
+import {usePreview} from "../plan-simulation";
+import {locked} from "@/lib/billing/preview-gates";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from "react";
@@ -459,6 +461,7 @@ function RushSetup({
 
 export default function PracticeTools({ scope, tool, pool, events, record, startId }: Props) {
   const [scores, setScores] = useStudyData<Score[]>(scope, "scores-" + tool, []);
+  const reviewOnly = (locked(usePreview(), "sets") || Boolean(startId)) && tool === "sets";
   const startQuestion = tool === "sets" && pool.find((q) => q.id === startId);
   const [round, setRound] = useState<Round | null>(
     startQuestion ? { tool, questions: [startQuestion], seconds: 0 } : null,
@@ -494,7 +497,7 @@ export default function PracticeTools({ scope, tool, pool, events, record, start
     <div className={p.workspace}>
       {tool === "sets" && startId && !startQuestion && (
         <p role="status" className={s.muted}>
-          That question is unavailable. Choose another one below.
+          That question is unavailable.
         </p>
       )}
       {isRush || tool === "adaptive" ? (
@@ -590,7 +593,10 @@ export default function PracticeTools({ scope, tool, pool, events, record, start
           )}
         </>
       ) : (
-        <Builder pool={pool} events={events} tool={tool} play={setRound} />
+        reviewOnly ? <div className={s.row}>
+          <Link className={s.pill} href="/study/mistakes">Back to mistakes</Link>
+          <Link className={s.pill} href="/study/sets">Custom practice</Link>
+        </div> : <Builder pool={pool} events={events} tool={tool} play={setRound} />
       )}
       {round && <Session scope={scope} round={round} pool={pool} record={record} finish={finish} />}
       {review && !round && (
@@ -932,6 +938,7 @@ function useDialog() {
 
 type SessionProps = Pick<Props, "scope" | "pool" | "record"> & {
   round: Round;
+  finalTitle?: string;
   remix?: boolean;
   finish: (review: Review | null) => void;
 };
@@ -939,11 +946,12 @@ type SessionProps = Pick<Props, "scope" | "pool" | "record"> & {
 type Draft = { answer?: string; strikes?: number[]; marks?: string[]; note?: string; marked?: boolean };
 type PracticePopup = "exit" | "reference" | "notes" | "directions" | "hint" | "solution" | "tutor";
 
-export function Session({ scope, round, pool, record, finish, remix }: SessionProps) {
+export function Session({ scope, round, pool, record, finish, remix, finalTitle }: SessionProps) {
   const { tool } = round;
   const rush = tool === "rush",
     adaptive = tool === "adaptive";
-  const allowHelp = !rush && !adaptive;
+  const scored = adaptive || Boolean(finalTitle);
+  const allowHelp = !rush && !scored;
   const pace = round.seconds / round.questions.length;
   const dialog = useDialog();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -980,7 +988,8 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
   }
 
   const q = questions[index];
-  const checked = answers.find((result) => result.id === q.id);
+  const attempts = new Map(answers.map((answer) => [answer.id, answer]));
+  const checked = attempts.get(q.id);
   const earned = rush && checked ? rushStars(checked, pace) : 0;
   const draft = drafts[q.id] ?? {};
   const given = draft.answer ?? "",
@@ -990,11 +999,11 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
   // Only unsubmitted questions count toward the next adaptive module. A visit to
   // an already submitted answer cannot advance the branch or record another result.
   const pending = questions
-    .map((item, i) => (!answers.some((answer) => answer.id === item.id) ? i : -1))
+    .map((item, i) => (!attempts.has(item.id) ? i : -1))
     .filter((i) => i >= 0);
   const last = answers.length + Number(!checked) === total;
   const moduleEnd = adaptive && questions.length === 6 && pending.length === 1 && !checked;
-  const title = remix ? "Remix" : tools[tool][0];
+  const title = finalTitle ?? (remix ? "Remix" : tools[tool][0]);
   const math = q.subject === "Math";
   const update = (patch: Draft) =>
     setDrafts((current) => ({ ...current, [q.id]: { ...current[q.id], ...patch } }));
@@ -1099,7 +1108,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
     const results = [...answers, result];
     setAnswers(results);
     record(result);
-    if (adaptive) advance(results);
+    if (scored) advance(results);
   }
 
   const notes = (
@@ -1113,7 +1122,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
     setHighlight((value) => !value);
   }
   const marks = draft.marks ?? [];
-  const result = !adaptive && checked ? (checked.correct ? "correct" : "incorrect") : undefined;
+  const result = !scored && checked ? (checked.correct ? "correct" : "incorrect") : undefined;
   const prompt = q.id.startsWith("variant-") ? q.prompt.replace(/\$(\d+)/g, "$1 dollars") : q.prompt;
   return (
     <dialog
@@ -1305,7 +1314,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
                   </div>
                 ) : (
                   <p className={b.feedback} role="status">
-                    Answer submitted. Review your results after both modules.
+                    Answer submitted. Review your results after {finalTitle ? "the test" : "both modules"}.
                   </p>
                 ))}
             </QuestionCard>
@@ -1424,7 +1433,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
                 data-rush={rush || undefined}
                 disabled={!given.trim()}
               >
-                {checked || adaptive
+                {checked || scored
                   ? last
                     ? "Finish"
                     : moduleEnd
@@ -1439,7 +1448,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
                 id={navId}
                 title={adaptive && questions.length === 6 ? "Questions in module 1" : "Questions in this set"}
                 triggerRef={navTrigger}
-                graded={!adaptive}
+                graded={!scored}
                 onPick={jump}
                 onClose={(restore) => {
                   setNavOpen(false);
@@ -1447,9 +1456,9 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
                 }}
                 items={questions.map((item, i) => {
                   const saved = drafts[item.id];
-                  const done = answers.find((row) => row.id === item.id);
+                  const done = attempts.get(item.id);
                   const status =
-                    done && !adaptive
+                    done && !scored
                       ? done.correct
                         ? "correct"
                         : "incorrect"
@@ -1504,7 +1513,7 @@ export function Session({ scope, round, pool, record, finish, remix }: SessionPr
             note={draft.note ?? ""}
             given={given}
             correct={checked?.correct}
-            mode={tool}
+            mode={finalTitle ? "final" : tool}
             dismiss={() => setPopup(null)}
             end={() => (answers.length ? complete(answers) : finish(null))}
           />
@@ -1528,7 +1537,7 @@ function Popup({
 }: {
   page: PracticePopup;
   attempted: number;
-  mode: Tool;
+  mode: Tool | "final";
   note: string;
   onNote: (note: string) => void;
   q: Item;
@@ -1548,7 +1557,9 @@ function Popup({
     tutor: "Ask AI",
   }[page];
   const task =
-    mode === "rush"
+    mode === "final"
+      ? "Next submits your answer. Use the question list to skip a question or revisit your work. Submitted answers are final. Finish the entire test to save your score and review solutions."
+      : mode === "rush"
       ? "Choose Check answer to lock in your answer and see your stars. Select Next when you’re ready. The clock keeps running. Use the question list to skip a question or return to it. Solutions unlock after the round."
       : mode === "adaptive"
         ? "Submit six answers in each module. Once submitted, your answer is final. You can mark a question or jump back to see your work. Solutions appear after the test."
@@ -1579,7 +1590,7 @@ function Popup({
         <div className={s.stack}>
           <p>
             {attempted
-              ? "You can review your submitted answers now."
+              ? mode === "final" ? "You can review submitted answers now. Only a complete test counts toward your best score." : "You can review your submitted answers now."
               : "You haven’t submitted an answer yet."}
           </p>
           <div className={s.row}>

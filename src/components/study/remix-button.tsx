@@ -1,6 +1,9 @@
 "use client";
+import {usePreview} from "../plan-simulation";
+import {locked} from "@/lib/billing/preview-gates";
+import {blockFeature} from "@/components/preview-actions";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LoaderCircle, Shuffle } from "lucide-react";
 import type { Item } from "@/lib/study-tools";
@@ -15,13 +18,18 @@ export function RemixButton(props: Props) {
 }
 
 function RemixTrigger({ item, className, onOpenChange }: Props) {
+  const restricted = locked(usePreview(),"remix");
   const [batch, setBatch] = useState<Remix>();
   const [status, setStatus] = useState<"ready" | "loading" | "failed">("ready");
+  useEffect(() => {
+    if (restricted && batch) onOpenChange?.(false);
+  }, [restricted,batch,onOpenChange]);
   const cursor = useRef(0);
   const token = useId();
   const trigger = useRef<HTMLButtonElement>(null);
 
   async function open() {
+    if (blockFeature("remix")) return;
     if (status === "loading") return;
     setStatus("loading");
     try {
@@ -66,7 +74,7 @@ function RemixTrigger({ item, className, onOpenChange }: Props) {
           {status === "loading" ? "Opening…" : status === "failed" ? "Retry Remix" : "Remix"}
         </span>
       </button>
-      {batch &&
+      {!restricted && batch &&
         createPortal(
           <div
             style={{ display: "contents" }}

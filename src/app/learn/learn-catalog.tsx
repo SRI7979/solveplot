@@ -1,5 +1,6 @@
 "use client";
 
+import FinalCard from "./final/final-card";
 import ProgressReport from "./progress-report";
 import EnglishCourse, {EnglishStart} from "./english-course";
 import { BookOpenText } from "lucide-react";
@@ -96,7 +97,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
 
       {selected === "english" ? <EnglishCourse scope={progressScope} query={search} clearSearch={() => setQuery("")} /> : <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
         {!search && <>
-            <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
+            <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints · 1 final</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
           <Link href={suggested.href} className={styles.continueCard} key={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
             <div className={styles.continueArt}><LessonArt slug={suggested.slug} /></div>
             <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Up next" : "First lesson"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
@@ -127,6 +128,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
             {!search && <Link href={checkpointHref(unit.id)} className={styles.checkpoint} data-completed={Boolean(checkpoint)} aria-label={`${unit.group} section checkpoint, 4 questions${checkpoint ? `, best score ${checkpoint.correct} of ${checkpoint.total}` : ""}`} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, checkpointHref(unit.id))}><span className={styles.checkpointIcon}>{checkpoint ? <Check size={20} /> : <Flag size={20} />}</span><span><strong>{unit.group} checkpoint</strong><small>{checkpoint ? `Completed · Best score ${checkpoint.correct} / ${checkpoint.total}` : "4 questions"}</small></span><span className={styles.checkpointAction}>{checkpoint ? "Try again" : "Take checkpoint"}<ChevronRight size={18} /></span></Link>}
           </section>;
         })}
+        {!search && <FinalCard track={pathId} scope={progressScope} />}
         {!matches.length && <div className={styles.empty}><Search size={25} /><h3>No lessons found</h3><p>Try another search</p><button type="button" className={styles.clearButton} onClick={() => setQuery("")}>Clear search</button></div>}
       </section>}
     </LearnTheme>

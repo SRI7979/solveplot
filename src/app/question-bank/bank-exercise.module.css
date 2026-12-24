@@ -101,9 +101,9 @@
 .prompt,.choiceText { font:400 clamp(16px,1.19vw,18px)/1.59 var(--font-sans); letter-spacing:-.012em; overflow-wrap:anywhere; }
 .prompt { margin:0 0 16px; text-wrap:pretty; }
 .prompt :global(.katex),.choiceText :global(.katex) { font-size:1.07em; }
-.prompt mark { color:inherit; background:transparent; border:0; }
 .prompt[data-highlighting=true] { cursor:text; }
-.prompt[data-highlighting=true] ::selection { color:#2b2614; background:#ffe487; }
+.practice .prompt::selection,.practice .prompt ::selection,
+.practice .choiceText::selection,.practice .choiceText ::selection { color:#2b2614; background:#ffe487; }
 .textButton { border:0; background:none; color:var(--bank-selection); font:inherit; font-size:12px; padding:6px 0; cursor:pointer; margin:-12px 0 14px; }
 
 .answerArea { min-width:0; }
@@ -166,17 +166,32 @@
 .feedback:not(:empty) { margin-top:14px; }
 .questionFoot { position:relative; border-top:1px solid var(--bank-line); }
 .footerNavigation,.helpers,.footerActions { display:flex; align-items:center; min-width:0; }
+.footerNavigation { grid-area:back; justify-self:start; }
+.helpers { grid-area:middle; }
+.footerActions { grid-area:forward; justify-self:end; }
 .navChevron { transition:rotate .18s; }
 .navigatorButton[aria-expanded=true] .navChevron { rotate:180deg; }
 .helpers .quietButton[data-help=tutor] svg path { stroke:currentColor; }
-/* Centered with auto margins, not a transform, so the open animation's transform cannot displace it. */
-.navigator { position:absolute; bottom:calc(100% + 12px); left:0; right:0; margin-inline:auto; width:min(460px,calc(100cqw - 24px)); max-height:min(560px,calc(100dvh - 200px)); overflow-y:auto; padding:12px; border:1px solid var(--dropdown-border); border-radius:22px; background:var(--dropdown-background); box-shadow:var(--dropdown-shadow); -webkit-backdrop-filter:var(--dropdown-backdrop); backdrop-filter:var(--dropdown-backdrop); }
+/* Keep the question list next to its trigger as the footer changes layout. */
+.navigator { position:absolute; bottom:calc(100% + 12px); left:clamp(12px,2.3cqw,40px); width:min(460px,calc(100cqw - 24px)); max-height:min(560px,calc(100dvh - 160px)); overflow-y:auto; padding:12px; border:1px solid var(--dropdown-border); border-radius:22px; background:var(--dropdown-background); box-shadow:var(--dropdown-shadow); -webkit-backdrop-filter:var(--dropdown-backdrop); backdrop-filter:var(--dropdown-backdrop); }
 .navigator header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; padding:4px; }
 .navigator header strong { font-size:16px; font-weight:600; }
 .navLegend { display:flex; flex-wrap:wrap; gap:9px 14px; padding:0 0 14px; margin:0 4px 23px; border-bottom:1px solid var(--dropdown-border); font-size:12px; color:var(--dropdown-muted); }
 .navLegend span { display:inline-flex; align-items:center; gap:6px; }
 .navLegend i { display:block; width:13px; height:13px; border-radius:3px; }
 .navGrid { list-style:none; margin:0; padding:0 4px 8px; display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:18px 10px; }
+/* Keep the legend visible while navigating a long set. On short screens let
+   the entire panel scroll so the question list always has room. */
+@media (min-height: 365px) {
+  .navigator { display:flex; flex-direction:column; }
+  .navigator header, .navigator .navLegend { flex:none; }
+  .navigator .navLegend { margin-bottom:0; }
+  .navigator .navGrid { padding-top:23px; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:20px 8px; }
+}
+@media (min-height: 365px) and (max-height: 479px) {
+  .navigator header { padding:0; margin-bottom:6px; }
+  .navigator .navLegend { gap:4px 10px; padding-bottom:6px; }
+}
 .navGrid button { position:relative; display:grid; place-items:center; width:100%; height:44px; border-radius:14px; font:inherit; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--bank-text); cursor:pointer; }
 .navLegend i[data-status],.navGrid button {
   border:1px solid var(--bank-outline);

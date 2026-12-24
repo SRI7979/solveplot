@@ -1,5 +1,8 @@
 "use client";
 
+import { PlanBadge } from "@/components/plan-badge";
+import { blockFeature } from "@/components/preview-actions";
+import { paidTestPath } from "@/lib/predictions";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import Link from "next/link";
 import WorkspaceBanner from "@/components/cloud/WorkspaceBanner";
@@ -41,6 +44,16 @@ function useSnapshots(scope: string | undefined, modules: CatalogModule[]): Map<
 
 const NEW: ModuleSnapshot = { phase: "new" };
 
+function SectionPlot({ id }: { id: PredictionSectionCard["id"] }) {
+  if (id === "1" || id === "2") return <TestPlot number={Number(id)} />;
+  return <svg viewBox="-50 -50 100 100" className={styles.orbit} aria-hidden="true"
+    fill="none" stroke="currentColor" strokeWidth=".46" strokeOpacity=".78">
+    {Array.from({ length: 44 }, (_, i) => id === "3"
+      ? <ellipse key={i} transform={`rotate(${i * 360 / 44})`} cx="14" rx="30" ry="14" />
+      : <ellipse key={i} transform={`rotate(${i * 4})`} rx="43" ry={9 + i * .46} />)}
+  </svg>;
+}
+
 function SectionTestCard({ section, modules, snapshots }: { section: PredictionSectionCard; modules: CatalogModule[]; snapshots: Map<PredictionForm, ModuleSnapshot> }) {
   const parts = section.forms.map(form => ({
     module: modules.find(module => module.form === form)!,
@@ -58,7 +71,7 @@ function SectionTestCard({ section, modules, snapshots }: { section: PredictionS
         <h2>{section.title}</h2>
         <p>{section.questions} questions <span aria-hidden="true">·</span> {section.minutes} min</p>
       </div>
-      <TestPlot number={Number(section.id)} />
+      <SectionPlot id={section.id} />
     </div>
     <div className={styles.parts}>
       {parts.map(({ module, snapshot }) => <Link key={module.form} href={"/practice-tests?test=" + module.form} prefetch={false}
@@ -69,6 +82,7 @@ function SectionTestCard({ section, modules, snapshots }: { section: PredictionS
     </div>
     <div className={styles.testFoot}>
       <Link className={styles.cta} href={"/practice-tests?section=" + section.id} prefetch={false}>{label}<ArrowRight size={16} aria-hidden="true" /></Link>
+      {section.id !== "1" && <PlanBadge feature="tests" />}
       {current.snapshot.phase === "live" && <span className={styles.live}>{minutesLeft(current.snapshot.secondsLeft)} · {current.snapshot.answered} answered</span>}
     </div>
   </article>;
@@ -86,9 +100,15 @@ export default function PracticeTestCatalog({ scope, modules, sections }: {
       <Link href="/question-bank">Question bank <ArrowRight size={16} /></Link>
     </WorkspaceBanner>
     <div className={styles.cards} onClickCapture={event => {
-      if (scope || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a[href^="/practice-tests?"]');
       if (!link) return;
+      if (paidTestPath(new URL(link.href).searchParams) && blockFeature("tests")) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (scope) return;
       event.preventDefault();
       requestSignIn("test", link.pathname + link.search);
     }}>

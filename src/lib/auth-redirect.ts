@@ -4,21 +4,24 @@ import { LEARNING_UNITS } from "./learning-path";
 
 export const DEFAULT_AUTH_DESTINATION = "/tutor";
 
-/** A timed module, a full two-module section, or one practice question (dec-01 to dec-132). */
-const PRACTICE_TEST_TARGET = /^\/(?:practice-tests|predictions)\?(?:test=(?:mixed|advanced|mixed-2|advanced-2|drill-1|drill-2)|section=[12]|question=dec-(?:0[1-9]|[1-9][0-9]|1[0-2][0-9]|13[0-2]))$/;
+/** A timed module, a full two-module section, or one practice question (dec-01 to dec-220). */
+const PRACTICE_TEST_TARGET = /^\/(?:practice-tests|predictions)\?(?:test=(?:(?:mixed|advanced)(?:-[234])?|drill-[12])|section=[1-4]|question=dec-(?:0[1-9]|[1-9][0-9]|1[0-9]{2}|2[01][0-9]|220))$/;
 
 // Only public route names and stable question IDs belong in the callback.
 // Keep the full practice catalogs and free-form Tutor drafts out of this client-side helper.
 const STUDY_PAGES = new Set([
+  "/learn/final/desmos", "/learn/final/sat", "/learn/final/english",
   "/plans", "/tutor", "/question-bank?subject=math", "/question-bank?subject=english",
   "/question-bank?subject=english&status=incorrect",
   "/study/rush", "/study/challenge", "/study/sets", "/study/adaptive",
   "/study/sheets", "/study/analysis", "/study/mistakes", "/study/cards",
 ]);
-const READING_IDS = new Set(Array.from({ length: 24 }, (_, i) => "rw" + String(i + 1).padStart(2, "0")));
+const READING_IDS = new Set(Array.from({ length: 208 }, (_, i) => "rw" + String(i + 1).padStart(2, "0")));
 const STUDY_IDS = new Set([
   ...BANK_QUESTION_IDS,
   ...READING_IDS,
+  ...["rush-m-", "challenge-m-", "rrw", "crw"].flatMap(prefix =>
+    Array.from({ length: 100 }, (_, i) => prefix + String(i + 1).padStart(3, "0"))),
   ...Array.from({ length: 48 }, (_, i) => "variant-" + i),
   "study-map-scale", "study-print-run", "study-sheet-density", "study-rainfall-range",
   "study-clock-offset", "study-combined-mean", "study-habitat-survey", "study-chorus",

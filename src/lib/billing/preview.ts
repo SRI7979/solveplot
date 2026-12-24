@@ -5,7 +5,8 @@ export const daily = {
   monthly: { solves: 100, replies: null, advanced: 100, perMinute: 10 },
 } as const;
 export const extraTools = [
-  "Printable cheat sheets",
+  "Custom practice sets",
+  "All printable cheat sheets",
   "Challenge bank for hard SAT questions",
   "Spaced vocabulary review",
   "Adaptive practice that adjusts after six answers",

@@ -32,7 +32,13 @@
 .testCard[data-section="2"] .testHeading {
   background: radial-gradient(ellipse 67% 166% at 82% 47%, #d372cd, #7040c5 41%, #4d2896 68%, #281664);
 }
-.testHeading canvas {
+.testCard[data-section="3"] .testHeading {
+  background: radial-gradient(ellipse 73% 170% at 82% 42%, #28b7a0, #146875 40%, #164963 68%, #082748);
+}
+.testCard[data-section="4"] .testHeading {
+  background: radial-gradient(ellipse 73% 170% at 82% 42%, #ff9859, #b54867 40%, #722856 68%, #3b1949);
+}
+.testHeading canvas, .orbit {
   position: absolute;
   height: 100%;
   width: 43%;
@@ -112,5 +118,7 @@
   .cards { grid-template-columns: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .testCard:hover canvas { scale: 1.06; }
+  .testCard:hover :is(canvas, .orbit) { scale: 1.06; }
+  .orbit { animation: orbit 34s linear infinite; }
+  @keyframes orbit { to { rotate: 1turn; } }
 }

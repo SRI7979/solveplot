@@ -1,4 +1,6 @@
 "use client";
+import {blockUsage} from "@/components/preview-actions";
+import { countSample } from "@/components/plan-simulation";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -822,7 +824,7 @@ export default function SolverWorkspace({
       setError(SOLVER_OFFLINE_MESSAGE);
       return;
     }
-    if (requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
+    if (blockUsage("solves") || requireSignIn("solve", "/solve", preserveInputForSignIn)) return;
     inputVersion.current += 1;
     void discardSolverInput().catch(() => {});
     const controller = new AbortController();
@@ -951,6 +953,7 @@ export default function SolverWorkspace({
         throw new Error(
           "The solver returned an invalid response. Please try again.",
         );
+      if (process.env.NODE_ENV === "development" && sawResult && solveToken.current === token) countSample("solves");
       if (solveToken.current === token) timer.current?.finish();
     } catch (cause) {
       if (!controller.signal.aborted || timedOut) measurement.current?.fail(timedOut ? "timeout" : "request");

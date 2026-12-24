@@ -13,7 +13,7 @@ import {
   DOMAINS, domainBreakdown, domainOf, leaning, leanFor, MODULE_CEILING, MODULE_FLOOR, moduleScore, outcomeOf, secondsUsed, sectionScore, summarizeModule, summarizeSection,
 } from "../src/lib/prediction-score";
 import {
-  countdownLabel, daysUntilTestDay, isPredictionForm, isPredictionSection, MODULE_MINUTES, PREDICTION_FORM_ORDER, PREDICTION_FORMS, PREDICTION_SECTIONS, TEST_DAY,
+  paidTestPath, countdownLabel, daysUntilTestDay, isPredictionForm, isPredictionSection, MODULE_MINUTES, PREDICTION_FORM_ORDER, PREDICTION_FORMS, PREDICTION_SECTIONS, TEST_DAY,
   type PredictionForm,
 } from "../src/lib/predictions";
 
@@ -36,15 +36,26 @@ const KEY: Record<string, string> = {
   "114": "It is plausible that between 34% and 46% of all students prefer morning classes.", "115": "4.71", "116": "$3(x-2)(x+2)$", "117": "13",
   "118": "75", "119": "3", "120": "8", "121": "12", "122": "-1", "123": "9", "124": "-32", "125": "$\\frac{x+3}{x-2}$", "126": "1/3", "127": "3",
   "128": "94", "129": "3/10", "130": "12", "131": "61", "132": "8",
+  "133":"12", "134":"43", "135":"99", "136":"225", "137":"13", "138":"84", "139":"8", "140":"8",
+  "141":"25", "142":"4", "143":"20", "144":"7/25", "145":"68", "146":"7", "147":"12/19", "148":"7",
+  "149":"20", "150":"8", "151":"60", "152":"100", "153":"-2", "154":"-22", "155":"-11", "156":"180",
+  "157":"12", "158":"8", "159":"33.5", "160":"22", "161":"21", "162":"24", "163":"3", "164":"0.9",
+  "165":"7", "166":"28", "167":"10", "168":"10", "169":"20", "170":"7", "171":"3.75", "172":"70",
+  "173":"10/9", "174":"20", "175":"13", "176":"-4", "177":"12", "178":"16", "179":"43", "180":"12",
+  "181":"325", "182":"2", "183":"7.2", "184":"12", "185":"18", "186":"31", "187":"75", "188":"19",
+  "189":"4", "190":"5270", "191":"10", "192":"4", "193":"11", "194":"3", "195":"20", "196":"40",
+  "197":"360", "198":"-1", "199":"4", "200":"-6", "201":"10", "202":"4", "203":"85", "204":"20",
+  "205":"24", "206":"9", "207":"19", "208":"8", "209":"7", "210":"8", "211":"7", "212":"3",
+  "213":"17", "214":"-14", "215":"7.2", "216":"6", "217":"512", "218":"7", "219":"-4", "220":"36",
 };
 
-test("six modules of 22 questions are numbered dec-01 to dec-132, each used once", () => {
-  assert.deepEqual(forms, ["mixed", "advanced", "mixed-2", "advanced-2", "drill-1", "drill-2"]);
+test("ten modules of 22 questions are numbered dec-01 to dec-220, each used once", () => {
+  assert.deepEqual(forms, ["mixed", "advanced", "mixed-2", "advanced-2", "drill-1", "drill-2", "mixed-3", "advanced-3", "mixed-4", "advanced-4"]);
   for (const form of forms) assert.equal(DECEMBER_FORMS[form].length, 22, form);
-  assert.equal(DECEMBER_QUESTIONS.length, 132);
-  assert.deepEqual(DECEMBER_QUESTIONS.map(q => q.id), Array.from({ length: 132 }, (_, i) => "dec-" + String(i + 1).padStart(2, "0")));
-  assert.equal(new Set(DECEMBER_QUESTIONS.map(q => q.title)).size, 132);
-  assert.equal(new Set([...BANK_QUESTIONS, ...DECEMBER_QUESTIONS].map(q => q.prompt)).size, BANK_QUESTIONS.length + 132);
+  assert.equal(DECEMBER_QUESTIONS.length, 220);
+  assert.deepEqual(DECEMBER_QUESTIONS.map(q => q.id), Array.from({ length: 220 }, (_, i) => "dec-" + String(i + 1).padStart(2, "0")));
+  assert.equal(new Set(DECEMBER_QUESTIONS.map(q => q.title)).size, 220);
+  assert.equal(new Set([...BANK_QUESTIONS, ...DECEMBER_QUESTIONS].map(q => q.prompt)).size, BANK_QUESTIONS.length + 220);
 });
 
 test("every question is written like a question bank question and its answer grades itself", () => {
@@ -82,16 +93,18 @@ test("every question is written like a question bank question and its answer gra
 test("each module keeps the difficulty mix and domain spread it was designed with", () => {
   const mixes: Record<PredictionForm, [number, number, number]> = {
     mixed: [4, 12, 6], advanced: [1, 7, 14], "mixed-2": [5, 13, 4], "advanced-2": [1, 7, 14], "drill-1": [5, 12, 5], "drill-2": [1, 7, 14],
+    "mixed-3": [5,12,5], "advanced-3":[1,7,14], "mixed-4":[5,12,5], "advanced-4":[1,7,14],
   };
   for (const form of forms) {
     const qs = DECEMBER_FORMS[form];
     const count = (level: string) => qs.filter(q => q.difficulty === level).length;
     assert.deepEqual([count("Easy"), count("Medium"), count("Hard")], mixes[form], form);
     const byDomain = DOMAINS.map(domain => qs.filter(q => domainOf(q) === domain).length);
-    assert.deepEqual(byDomain, [7, 7, 4, 4], form + " covers the four domains like a real module");
+    const expected = form === "mixed-3" || form === "mixed-4" ? [7,8,4,3] : form === "advanced-3" || form === "advanced-4" ? [8,7,3,4] : [7,7,4,4];
+    assert.deepEqual(byDomain, expected, form + " covers the four domains like a real module");
   }
   // The second module of a section is the hard route, so it is harder than the first.
-  for (const id of ["1", "2"] as const) {
+  for (const id of ["1", "2", "3", "4"] as const) {
     const [first, second] = PREDICTION_SECTIONS[id].modules;
     const hard = (form: PredictionForm) => DECEMBER_FORMS[form].filter(q => q.difficulty === "Hard").length;
     assert.ok(hard(second) > hard(first), id);
@@ -99,7 +112,7 @@ test("each module keeps the difficulty mix and domain spread it was designed wit
 });
 
 test("the reviewed answer key matches every question", () => {
-  assert.equal(Object.keys(KEY).length, 132);
+  assert.equal(Object.keys(KEY).length, 220);
   for (const q of DECEMBER_QUESTIONS) assert.equal(q.answer, KEY[q.id.slice(4)], q.id);
 });
 
@@ -152,8 +165,16 @@ test("every answer agrees with an independent calculation from the question's ow
     "It is plausible that between 34% and 46% of all students prefer morning classes.", Math.round(Math.PI * 16 * 9 / 96 * 100) / 100, "$3(x-2)(x+2)$", (435 - 240) / 15, 5 * 80 - (72 + 85 + 90 + 78),
     /* 119 */ [0, 3].find(k => k > 0 && k * (2 * k - 6) - 6 === -6)!, 3 * y120 - y120, best, 12 / 6 + 12 / -4, roots(1, -11, 18).filter(x => x - 5 >= 0 && Math.abs(Math.sqrt(x + 7) - (x - 5)) < 1e-9)[0], (24 / 12) * (2 + 2) * (2 - 6), "$\\frac{x+3}{x-2}$", [-3, 1 / 3].filter(x => Math.abs(Math.abs(x - 2) - (2 * x + 1)) < 1e-9)[0], 12 / Math.cbrt(96 / 12) ** 2,
     Math.round(my + slope * (8 - mx)), choose(4, 2) * choose(6, 1) / choose(10, 3), 2 * heron / 14, Math.round(30 / (cot(40) - cot(55))), Math.sqrt(100 - 36),
+    /* 133 */ (630-414)/18, (-2-4)**2+7, 11*36/4, 3*75, 3+2*5, 180-2*(180-36)/3, (10.4*20-160)/6, roots(1,-5,-24)[0], 100*(1/.8-1), -2+(2-11)/(-12/8), 100*(Math.sqrt(1.44)-1),
+    /* 144 */ "7/25", (480-38)/6.5, 2*5-3, "12/19", -(25-50+18), 22-2, roots(1,-8,0)[0], (12*51-9*48)/3, 4*(4**2+3**2), 19-(40-19), 3-100/4,
+    /* 155 */ 9-20, 4*45, 27*(4/6)**2, 80-2*(936-9*80)/6, (18*32-14+41)/18, (5+.5)*4, 3*(23+5)/(7-3), 51*8/17, 6*(8-2)/(9+3), Math.sqrt(.81), 11-4,
+    /* 166 */ 100*(1-54/75), 2*(3+2)*(3-2), 3*4-2, 2*Math.sqrt(26**2-24**2), (2*27+7*3-1-11)/9, 15*6/(15+9), 100*.6*.35/.3, "10/9", 45*Math.sqrt(32/(32+130)), 9+12/3, -12+32*(2/4)**2,
+    /* 177 */ (9-5)*3, [12,18,14,22,13,18,16].sort((x,y)=>x-y)[3], 12*5-17, 84*2/14, 325*1.08**0, (4-5+8)-(1+7-3), 36/5, 180/(54/3.6), 3+3*(31-6)/5, (18/3)**2-5, 360*5/24,
+    /* 188 */ (450-110)/17-1, 3-5+8-2, 8500*.62, 4*(58-38)/(20-12), (1+7)/2, 3*5-4, 2+4/((27-3)/6), (51-9-6)/1.8, 3*9+12+1, 2*30**2/5, 11-2*8+4,
+    /* 199 */ (46-14)/8, -3-Math.sqrt(18/2), 72-45-33+16, (47+9)/(2+12), 3*(180+4)/8+16, 64/4+4, 27-3, (405-81)/36, Math.ceil(88/4.75), roots(1,-4,-12)[0]-roots(1,-4,-12)[1], 35/(1+Math.sqrt(16)),
+    /* 210 */ .3*50-.7*10, 2*(2*(1+9)/2-5)-3, 12/Math.cbrt(96/12)**2, 18*1.5-15/1.5, -3.5*Math.sqrt(40/2.5), 9*12/Math.hypot(9,12), (8*24-180)/2, 2**9, 28*(1.5/3)**2, 5+3*(-3), 144/4,
   ];
-  assert.equal(expected.length, 132);
+  assert.equal(expected.length, 220);
   const mismatches = expected.flatMap((value, i) => {
     const q = DECEMBER_QUESTIONS[i];
     const entered = typeof value === "number" ? String(Math.round(value * 1e9) / 1e9) : value;
@@ -285,10 +306,10 @@ test("the test-day countdown counts New York calendar days", () => {
   assert.equal(countdownLabel(-1), "");
 });
 
-test("the catalog places every question in exactly one module and builds two full sections", () => {
+test("the catalog places every question in exactly one module and builds four full sections", () => {
   const { tiles, modules, sections } = buildPredictionCatalog(DECEMBER_FORMS);
-  assert.equal(tiles.length, 132);
-  assert.equal(new Set(tiles.map(t => t.id)).size, 132);
+  assert.equal(tiles.length, 220);
+  assert.equal(new Set(tiles.map(t => t.id)).size, 220);
   assert.deepEqual(modules.map(m => m.form), [...forms]);
   for (const set of modules) {
     assert.equal(set.ids.length, 22);
@@ -298,28 +319,38 @@ test("the catalog places every question in exactly one module and builds two ful
     assert.ok(set.ids.every(id => tiles.find(t => t.id === id)?.form === set.form));
   }
   assert.deepEqual(modules[0].mix, { Easy: 4, Medium: 12, Hard: 6 });
-  assert.deepEqual(modules.map(m => [m.section, m.part]), [["1", 1], ["1", 2], ["2", 1], ["2", 2], [null, null], [null, null]]);
-  assert.deepEqual(sections.map(s => [s.id, s.forms, s.minutes, s.questions]), [["1", ["mixed", "advanced"], 70, 44], ["2", ["mixed-2", "advanced-2"], 70, 44]]);
+  assert.deepEqual(modules.map(m => [m.section, m.part]), [["1", 1], ["1", 2], ["2", 1], ["2", 2], [null, null], [null, null], ["3",1], ["3",2], ["4",1], ["4",2]]);
+  assert.deepEqual(sections.map(s => [s.id, s.forms, s.minutes, s.questions]), [["1", ["mixed", "advanced"], 70, 44], ["2", ["mixed-2", "advanced-2"], 70, 44], ["3", ["mixed-3", "advanced-3"], 70, 44], ["4", ["mixed-4", "advanced-4"], 70, 44]]);
   assert.ok(!("answer" in tiles[0]) && !("solution" in tiles[0]) && !("hint" in tiles[0]));
 });
 
 test("form and section checks only accept the ids the app defines", () => {
   for (const form of forms) assert.ok(isPredictionForm(form));
-  for (const bad of ["", "Mixed", "mixed-3", "drill", undefined, 4, null]) assert.equal(isPredictionForm(bad), false);
+  for (const bad of ["", "Mixed", "mixed-5", "drill", undefined, 4, null]) assert.equal(isPredictionForm(bad), false);
   assert.ok(isPredictionSection("1") && isPredictionSection("2"));
-  for (const bad of ["0", "3", "", 1, undefined]) assert.equal(isPredictionSection(bad), false);
+  for (const bad of ["0", "5", "", 1, undefined]) assert.equal(isPredictionSection(bad), false);
   assert.ok(forms.every(form => PREDICTION_FORMS[form].title.length > 0));
 });
 
 test("sign-in redirects accept every module, section and question link and nothing else", () => {
   for (const base of ["/predictions", "/practice-tests"]) {
     for (const form of forms) assert.equal(safeAuthRedirect(base + "?test=" + form), base + "?test=" + form);
-    for (const section of ["1", "2"]) assert.equal(safeAuthRedirect(base + "?section=" + section), base + "?section=" + section);
+    for (const section of ["1", "2", "3", "4"]) assert.equal(safeAuthRedirect(base + "?section=" + section), base + "?section=" + section);
     for (const q of DECEMBER_QUESTIONS) assert.equal(safeAuthRedirect(base + "?question=" + q.id), base + "?question=" + q.id);
     assert.equal(safeAuthRedirect(base), base);
-    for (const bad of [base + "?test=mixed-3", base + "?section=3", base + "?question=dec-133", base + "?question=dec-00", base + "?test=advanced&next=//bad.example", base + "?question=dec-1"]) {
+    for (const bad of [base + "?test=mixed-5", base + "?section=5", base + "?question=dec-221", base + "?question=dec-00", base + "?test=advanced&next=//bad.example", base + "?question=dec-1"]) {
       assert.equal(safeAuthRedirect(bad), "/tutor", bad);
     }
+  }
+});
+
+test("the Plus preview recognizes all test 2–4 module, review and section URLs", () => {
+  for (const form of forms) {
+    const section = PREDICTION_FORMS[form].section;
+    const paid = section !== null && section !== "1";
+    if (section) assert.equal(paidTestPath(new URLSearchParams({section})), paid);
+    assert.equal(paidTestPath(new URLSearchParams({test:form})), paid);
+    for(const q of DECEMBER_FORMS[form]) assert.equal(paidTestPath(new URLSearchParams({question:q.id})), paid);
   }
 });
 

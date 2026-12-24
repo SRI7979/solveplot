@@ -20,7 +20,12 @@ test("Every study guide provides four distinct review cards and an original work
     assert.equal(guide.rules.length, 4);
     assert.equal(new Set(guide.rules.map(([term]) => term)).size, 4);
     assert.ok(guide.rules.every(([front, back]) => front && back));
-    assert.ok(guide.exercise && guide.steps.length && guide.trap && guide.alt);
+    assert.ok(guide.exercise && guide.answer && guide.trap && guide.alt);
+    assert.equal(guide.choices.length, 4);
+    assert.equal(new Set(guide.choices).size, 4);
+    assert.ok(guide.choices[guide.correct]);
+    assert.equal(guide.steps.length, 3);
+    assert.ok(guide.steps.every(([title, instruction]) => title && instruction));
     assert.equal(guide.check.length, 2);
   }
 });
@@ -31,7 +36,8 @@ test("Each gallery result has a one-page Letter PDF and both portrait renders", 
     const pdf = await readFile(base + ".pdf", "latin1");
     assert.ok(pdf.startsWith("%PDF-") && pdf.trimEnd().endsWith("%%EOF"), base);
     assert.ok(pdf.includes("/Title (" + guide.title + " | SolvePlot)"), base);
-    if (guide.subject === "Desmos") {
+    if (guide.subject !== "English") {
+      assert.match(guide.steps.flat().join(" "), /Desmos/);
       assert.match(pdf, /\/Subtype\s+\/Image\b/, "Calculator capture missing from " + base);
       assert.match(pdf, /\/BaseFont\s+\/\w+\+STIX/, "Typeset equations missing from " + base);
     }

@@ -1,6 +1,6 @@
 import type { QuestionBankQuestion } from "./question-bank-types";
 
-export type PredictionSource = { title: string; url: string };
+export type PredictionSource = { title: string; url: string; frameworkOnly?: boolean };
 
 /**
  * Written exactly like a question bank question (skill, hint, and a Desmos-first
@@ -15,10 +15,10 @@ export type PredictionQuestion = Omit<QuestionBankQuestion, "provenance"> & {
 export type PredictionSummary = Pick<PredictionQuestion, "id" | "title" | "topic" | "difficulty" | "skillId">;
 
 /** One 22-question, 35-minute module. The name is historical: every saved attempt is keyed by it. */
-export type PredictionForm = "mixed" | "advanced" | "mixed-2" | "advanced-2" | "drill-1" | "drill-2";
-export type PredictionSectionId = "1" | "2";
+export type PredictionForm = "mixed" | "advanced" | "mixed-2" | "advanced-2" | "drill-1" | "drill-2" | "mixed-3" | "advanced-3" | "mixed-4" | "advanced-4";
+export type PredictionSectionId = "1" | "2" | "3" | "4";
 
-export const PREDICTION_FORM_ORDER: readonly PredictionForm[] = ["mixed", "advanced", "mixed-2", "advanced-2", "drill-1", "drill-2"];
+export const PREDICTION_FORM_ORDER: readonly PredictionForm[] = ["mixed", "advanced", "mixed-2", "advanced-2", "drill-1", "drill-2", "mixed-3", "advanced-3", "mixed-4", "advanced-4"];
 
 /**
  * `part` is the module's place in a full Math section: Module 1 is the standard
@@ -31,12 +31,18 @@ export const PREDICTION_FORMS = {
   "advanced-2": { title: "Stretch practice", description: "Harder systems, vertex and tangent problems, polynomial structure, and multi-step geometry.", section: "2", part: 2 },
   "drill-1": { title: "Standard route drill", description: "A single module at Module 1 difficulty, weighted toward medium questions across all four domains.", section: null, part: null },
   "drill-2": { title: "Hard route drill", description: "A single module at Module 2 difficulty, with mostly hard questions across all four domains.", section: null, part: null },
+  "mixed-3": { title: "Patterns and models", description: "Connect linear rates, changes in scale and exponential growth.", section: "3", part: 1 },
+  "advanced-3": { title: "Hidden relationships", description: "Find unknown coefficients and combine properties of lines and circles.", section: "3", part: 2 },
+  "mixed-4": { title: "Equations and data", description: "Read data, compare functions and use geometry to solve for missing measures.", section: "4", part: 1 },
+  "advanced-4": { title: "Constraints and roots", description: "Reason through constraints, repeated roots and proportional relationships.", section: "4", part: 2 },
 } satisfies Record<PredictionForm, { title: string; description: string; section: PredictionSectionId | null; part: 1 | 2 | null }>;
 
 /** Two modules back to back, like the Math half of a full practice test. */
 export const PREDICTION_SECTIONS = {
   "1": { title: "Practice test 1", description: "A full Math section: a standard module followed by a hard one.", modules: ["mixed", "advanced"] },
   "2": { title: "Practice test 2", description: "A second full Math section with new questions in the same two-module order.", modules: ["mixed-2", "advanced-2"] },
+  "3": { title: "Practice test 3", description: "Two timed modules on modeling, algebraic structure, data and geometry.", modules: ["mixed-3", "advanced-3"] },
+  "4": { title: "Practice test 4", description: "Two timed modules on equations, data, geometry and advanced functions.", modules: ["mixed-4", "advanced-4"] },
 } satisfies Record<PredictionSectionId, { title: string; description: string; modules: readonly [PredictionForm, PredictionForm] }>;
 
 export const MODULE_MINUTES = 35;
@@ -46,7 +52,22 @@ export function isPredictionForm(value: unknown): value is PredictionForm {
 }
 
 export function isPredictionSection(value: unknown): value is PredictionSectionId {
-  return value === "1" || value === "2";
+  return typeof value === "string" && Object.hasOwn(PREDICTION_SECTIONS, value);
+}
+
+/** Questions 1–44 belong to test 1 and 89–132 to standalone drills. */
+export function paidTestPath(query: Pick<URLSearchParams, "get">): boolean {
+  const section = query.get("section");
+  const form = query.get("test");
+  const question = query.get("question");
+  if (isPredictionSection(section)) return section !== "1";
+  if (isPredictionForm(form)) {
+    const test = PREDICTION_FORMS[form].section;
+    return test !== null && test !== "1";
+  }
+  if (!question || !/^dec-\d{2,3}$/.test(question)) return false;
+  const n = Number(question.slice(4));
+  return (n >= 45 && n <= 88) || (n >= 133 && n <= 220);
 }
 
 /** The administration this section is built around (a Saturday). */

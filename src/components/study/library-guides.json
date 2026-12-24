@@ -3,381 +3,240 @@
     "id": "intersections",
     "subject": "Desmos",
     "title": "Intersections and tangency",
-    "rules": [
-      [
-        "Graph both sides",
-        "Graph both sides separately in Desmos. Every point where the curves meet gives a solution. Check the required domain."
-      ],
-      [
-        "Read the requested value",
-        "For a solution to f(x) = g(x), read x. For a system, record both coordinates. Check any limits on x."
-      ],
-      [
-        "Count real solutions",
-        "For a line and a parabola, one real intersection means a repeated root. In ax² + bx + c = 0, set b² − 4ac = 0."
-      ],
-      [
-        "Check the viewing window",
-        "Zoom out for distant crossings and zoom in near a possible touch. Substitute to confirm an exact answer."
-      ]
-    ],
-    "exercise": "The line y = 2x + k intersects y = x² − 4x + 12 at exactly one point. Find k.",
+    "summary": "Find the one height where a horizontal line just touches a curve.",
+    "headline": "Look for the bottom of the U",
+    "pitch": "A line like y = 5 stays at the same height all the way across the graph.",
+    "formula": "In y = k, the height is k.",
+    "exercise": "The horizontal line y = k meets the parabola y = x² − 4x + 7 at exactly one point. What is the value of k?",
+    "choices": ["2", "3", "4", "7"],
+    "correct": 1,
     "steps": [
-      [
-        "Isolate the unknown",
-        "Set 2x + k = x² − 4x + 12. Subtract 2x from both sides to get k = x² − 6x + 12."
-      ],
-      [
-        "Graph the new expression",
-        "Enter y = x² − 6x + 12. Its lowest point is (3, 3). A horizontal line at k = 3 touches this curve once."
-      ],
-      [
-        "Check the original pair",
-        "At x = 3, the line and parabola both give y = 9. The original point is (3, 9), and the requested constant is k = 3."
-      ]
+      ["Draw the curve", "In Desmos, click line 1. Type y=x^2, then press the right arrow to bring the cursor back down. Finish with -4x+7."],
+      ["Click the lowest point", "Click the U-shaped curve, then the gray dot at the bottom. Read (2, 3). The second number gives the height."],
+      ["Test that height", "On line 2, type y=3. The flat line touches the U once. Try y=4 and it crosses twice. Try y=2 and it misses."]
     ],
-    "summary": "Use intersections to solve equations and the vertex to find a missing constant.",
-    "headline": "Find the height first",
-    "pitch": "In f(x) = g(x) + k, subtract g(x). The height of the new curve gives k at each possible x.",
-    "formula": "y = f(x) − g(x)",
-    "alt": "Desmos shows the parabola y = x² − 6x + 12 and the horizontal line y = 3 touching at (3, 3). In the original system, k = 3 gives the point (3, 9).",
-    "trap": "A graph can hide two nearby intersections. For the example, k just above 3 produces two distinct solutions. A rounded display can make them look identical.",
+    "alt": "Desmos shows a horizontal line at height 3 touching the bottom of the parabola at (2, 3).",
+    "answer": "The point (2, 3) is 2 units to the right and 3 units up. A horizontal line at height 3 has equation y = 3. That makes k = 3.",
+    "trap": "Picking 2 because it comes first. In (x, y), the first number tells you how far across to go. The second tells you the height.",
     "check": [
-      "For y = 4x + b and y = x² + 10, which b gives one intersection?",
-      "b = 6. Subtract 4x to get (x − 2)² + 6. Its minimum height is 6."
+      "A U-shaped curve has its lowest point at (5, 8). Which horizontal line touches it just once?",
+      "y = 8. Read the second number."
+    ],
+    "rules": [
+      ["What is an intersection?", "A point that sits on both graphs. Click it to read the coordinates."],
+      ["How do I read a point?", "In (x, y), x gives the horizontal position and y gives the height."],
+      ["What does tangent mean here?", "The horizontal line touches the parabola once, right at its turning point."],
+      ["What if the point is off the screen?", "Zoom out until you see the turn in the curve, click the curve, then click the gray point."]
     ]
   },
   {
     "id": "regression",
     "subject": "Desmos",
     "title": "Tables and regression",
-    "rules": [
-      [
-        "Set up the table",
-        "Use one row per observation. Put the input in x_1 and the measured output in y_1. Type an underscore for a subscript."
-      ],
-      [
-        "Fit a line",
-        "Enter y_1 ~ m x_1 + b in Desmos. The slope m is the change per input unit. The intercept b is the estimate at x = 0."
-      ],
-      [
-        "Fit an exponential",
-        "Enter y_1 ~ a b^(x_1). The initial value is a. For a positive model, b is the factor per input unit."
-      ],
-      [
-        "Read rates and residuals",
-        "The percent change is 100(b − 1)%. A residual is observed minus predicted. A positive residual means a low estimate."
-      ]
-    ],
-    "exercise": "A quantity starts at 40 and reaches 90 after 2 hours and 202.5 after 4 hours. Under an exponential model, what is the hourly growth rate?",
+    "summary": "Turn three measurements into an hourly growth rate in Desmos.",
+    "headline": "Read the multiplier, then find the increase",
+    "pitch": "Regression fits a model to the numbers in a table. For exponential growth, b is the factor for one unit of time.",
+    "formula": "Percent growth = (b − 1) × 100.",
+    "exercise": "A culture grows exponentially. It weighs 40 grams at hour 0, 90 grams at hour 2 and 202.5 grams at hour 4. By what percent does its mass increase each hour?",
+    "choices": ["1.5%", "25%", "50%", "150%"],
+    "correct": 2,
     "steps": [
-      [
-        "Preserve the time scale",
-        "Use 0, 2, 4 for the inputs. Listing 0, 1, 2 would make the fitted factor describe two hours at a time."
-      ],
-      [
-        "Recover the hourly factor",
-        "90 ÷ 40 = 202.5 ÷ 90 = 2.25. This is b², so the positive hourly factor b is 1.5."
-      ],
-      [
-        "Convert to a percent",
-        "The growth rate is (1.5 − 1) × 100% = 50%. Check with 40 × 1.5² = 90 after two hours."
-      ]
+      ["Enter the table", "In Desmos, click + and select Table. Type 0, 2, 4 down the left column and 40, 90, 202.5 down the right. Click the little magnifier to see all the dots."],
+      ["Fit the curve", "Click the empty line below the table and type y1~ab^x1. Use the wavy ~ to ask Desmos to fit a curve to your points. Find ~ under ABC on the keypad."],
+      ["Find the hourly rate", "Below the formula, read b = 1.5. Subtract 1 to get 0.5. Multiply by 100 to turn that into 50% growth per hour."]
     ],
-    "summary": "Match the model to the data, then translate its parameters into the units asked for.",
-    "headline": "Compare equal intervals",
-    "pitch": "On equal x-steps, constant differences suggest a line. A constant positive ratio suggests an exponential model.",
-    "formula": "Line    mx + b       Curve    a b^x",
-    "alt": "A table with times 0, 2 and 4 hours and amounts 40, 90 and 202.5. A rising exponential passes through all three points. Each two-hour step multiplies the amount by 2.25.",
-    "trap": "A multiplier of 1.5 means the new value is 150% of the old value. The increase is only 50%. Keep full precision until the final calculation.",
+    "alt": "The Desmos table pairs each hour with a mass. The fitted curve passes through all three points. Desmos reports a = 40 and b = 1.5.",
+    "answer": "Check two hours. Start with 40 grams, multiply by 1.5 to get 60, then by 1.5 again to get 90. That matches the table.",
+    "trap": "A factor of 1.5 means you have 150% of the original mass. You already had 100%, so the extra amount is 50%.",
     "check": [
-      "An amount falls from 500 to 405 over two years at a fixed annual percent rate. Find the rate.",
-      "10% decrease. The two-year factor is 405 ÷ 500 = 0.81. The annual factor is 0.9."
+      "Another culture has an hourly multiplier of 1.08. What is its hourly growth rate?",
+      "8%. Subtract 1, then multiply by 100."
+    ],
+    "rules": [
+      ["What goes in each column?", "Use the left column for time and the right column for the amount at that time."],
+      ["Why type a tilde?", "The ~ tells Desmos to fit a model. Type y1~ab^x1 for an exponential model."],
+      ["Which number gives the starting value?", "In an exponential model, a is the amount at time zero."],
+      ["How do I convert a growth factor?", "Subtract 1 from b to get the increase. Multiply by 100 to write it as a percentage."]
     ]
   },
   {
     "id": "roots",
     "subject": "Math",
     "title": "Quadratic shortcuts",
-    "rules": [
-      [
-        "Standard form",
-        "Write ax² + bx + c = 0 with a nonzero. Keep each coefficient’s sign. A missing term has coefficient 0."
-      ],
-      [
-        "Sum and product",
-        "For roots r and s, r + s = −b/a and rs = c/a. Expanding a(x − r)(x − s) shows where the signs come from."
-      ],
-      [
-        "Powers and reciprocals",
-        "Use r² + s² = (r + s)² − 2rs. If both roots are nonzero, 1/r + 1/s = (r + s)/(rs)."
-      ],
-      [
-        "Number of real roots",
-        "Compute D = b² − 4ac. Positive D gives two distinct real roots. Zero gives one repeated root. Negative D gives none."
-      ]
-    ],
-    "exercise": "The equation 2x² − 10x + 3 = 0 has roots r and s. What is the value of r² + s²?",
+    "summary": "Read the two solutions of a quadratic directly from the graph.",
+    "headline": "Roots are places where the graph hits zero",
+    "pitch": "At every point on the horizontal axis, the height is zero.",
+    "formula": "For a point (x, 0), x is a root.",
+    "exercise": "The equation x² − 7x + 10 = 0 has two solutions. What is the larger solution?",
+    "choices": ["0", "2", "5", "10"],
+    "correct": 2,
     "steps": [
-      [
-        "Read the sum",
-        "The coefficient of x is −10 and the leading coefficient is 2. The sum is −(−10)/2 = 5."
-      ],
-      ["Read the product", "The constant is 3. Divide by 2 to obtain rs = 3/2. Keep this fraction exact."],
-      [
-        "Build the target",
-        "Expand (r + s)² to get r² + 2rs + s². Subtract 2rs to find r² + s² = 5² − 2(3/2) = 22."
-      ]
+      ["Graph the left side", "In Desmos, type y=x^2. Press the right arrow to leave the exponent. Finish the line by typing -7x+10."],
+      ["Click both crossings", "Click the red curve, then click each gray dot where it crosses the horizontal axis. The labels read (2, 0) and (5, 0)."],
+      ["Read the x-values", "Both heights are zero, so both points solve the equation. Read the first number in each pair. Between 2 and 5, pick 5."]
     ],
-    "summary": "Use coefficients, symmetry and the discriminant to answer questions without solving twice.",
-    "headline": "Read the roots as a pair",
-    "pitch": "In a(x − r)(x − s), the zeros are r and s. The axis of symmetry runs halfway between the two roots.",
-    "formula": "x = (r + s) / 2 = −b / (2a)",
-    "alt": "The graph y = (x − 1)(x − 5) has roots at 1 and 5. Its vertex is (3, −4). The vertical symmetry line x = 3 is midway between the roots.",
-    "trap": "For 3x² + 12x = 6, move 6 to the left before reading c. Here c = −6, so the product of the roots is −2. Using +6 would reverse its sign.",
+    "alt": "The Desmos graph crosses the horizontal axis at (2, 0) on the left and (5, 0) on the right.",
+    "answer": "Check by replacing x with 5. You get 5² − 7 × 5 + 10 = 25 − 35 + 10 = 0. The other solution, 2, is smaller.",
+    "trap": "The lowest point sits between the roots. Look for the two crossings at height zero.",
     "check": [
-      "If r and s solve 3x² + 12x = 6, find r² + s².",
-      "20. The sum is −4 and the product is −2, so (−4)² − 2(−2) = 20."
+      "Change the expression to y = x² − 6x + 8. What is the smaller root?",
+      "2. The crossings are (2, 0) and (4, 0)."
+    ],
+    "rules": [
+      ["What is a root?", "An x-value that makes the expression equal zero. On a graph it is the x-coordinate of a point on the horizontal axis."],
+      ["How do I leave the exponent?", "After typing x^2, press the right arrow once before entering the next term."],
+      ["Which crossing is larger?", "Read the x-value of the rightmost crossing. This works even when both roots are negative."],
+      ["How do I check the answer?", "Replace x with the value you found. Do the arithmetic and check that the result is zero."]
     ]
   },
   {
     "id": "scale",
     "subject": "Math",
     "title": "Geometry and scaling",
-    "rules": [
-      [
-        "Length and perimeter",
-        "For similar figures, k = new length / original length. Heights, radii and perimeters all scale by k. Angles stay the same."
-      ],
-      [
-        "Area and surface area",
-        "Use the factor k². For a triangle, A = bh/2. For a circle, A = πr². Surface area also uses square units."
-      ],
-      [
-        "Volume",
-        "Use the factor k³. A cylinder has volume πr²h and a cone has volume πr²h/3. Use the perpendicular height."
-      ],
-      [
-        "Reverse the scale",
-        "Take the positive square root of an area ratio or the cube root of a volume ratio to recover the length factor."
-      ]
-    ],
-    "exercise": "Two similar cones have volumes in the ratio 8 to 27. The smaller cone has surface area 48 cm². Find the larger cone’s surface area.",
+    "summary": "Use the widths of two similar signs to find the area of the larger sign.",
+    "headline": "Both dimensions grow",
+    "pitch": "Similar shapes have the same proportions, so the width and the height grow by the same factor.",
+    "formula": "New area = original area × (new width ÷ original width)².",
+    "exercise": "Two rectangular signs are similar. The smaller sign is 4 feet wide and has an area of 12 square feet. The larger sign is 10 feet wide. What is its area in square feet?",
+    "choices": ["30", "48", "60", "75"],
+    "correct": 3,
     "steps": [
-      [
-        "Fix the direction",
-        "The question goes from smaller to larger. Divide the larger volume by the smaller one to obtain 27/8."
-      ],
-      [
-        "Recover the length ratio",
-        "Since the cones are similar, k³ = 27/8. Take the cube root to get k = 3/2."
-      ],
-      [
-        "Apply the correct power",
-        "Surface area uses k² = 9/4. Multiply the original 48 cm² by 9/4 to get 108 cm²."
-      ]
+      ["Find the scale factor", "In Desmos, type 10/4 to divide the new width by the old width. You get 2.5. The new sign is 2.5 times as wide as the old one."],
+      ["Count two dimensions", "The sign is also 2.5 times as tall. Area is width times height, so use the factor twice. Press Enter for a new line."],
+      ["Calculate the area", "Type 12*2.5^2. The star means multiply. The little 2 means use 2.5 twice. Desmos shows 75 on the right."]
     ],
-    "summary": "Turn one ratio into the matching scale for a side, an area or a volume.",
-    "headline": "Count what changes",
-    "pitch": "If every length scales by k, an area picks up two factors of k. A volume picks up three. Use the same direction for every ratio.",
-    "formula": "Length k     Area k²     Volume k³",
-    "alt": "Two similar right triangles have side lengths 3, 4, 5 and 6, 8, 10. A length factor of 2 changes their areas from 6 to 24 square units.",
-    "trap": "Check that the figures are similar. Doubling only a cylinder’s radius while keeping its height fixed multiplies πr²h by 4. The factor 8 requires the height to double too.",
+    "alt": "The small rectangle is 4 feet wide and 3 feet tall. The enlarged one is 10 by 7.5 feet. Desmos shows 10 divided by 4 equals 2.5 and 12 times the square of 2.5 equals 75.",
+    "answer": "Check the heights. The small sign is 12 ÷ 4 = 3 feet tall. The large one is 3 × 2.5 = 7.5 feet tall, so its area is 10 × 7.5 = 75 square feet.",
+    "trap": "Multiplying 12 by 2.5 just once gives 30. That would stretch the width but leave the height unchanged.",
     "check": [
-      "A model’s area becomes 144% of the original. What percent increase in length produced this?",
-      "20%. The length factor is the square root of 1.44, which is 1.2."
+      "A similar copy is twice as wide as the 12-square-foot sign. What is its area?",
+      "48 square feet. Multiply 12 × 2 × 2."
+    ],
+    "rules": [
+      ["What does similar mean?", "The same shape at a different size. All matching lengths have the same scale factor."],
+      ["How do lengths change?", "Divide the new length by the old length to find the scale factor. Perimeter changes by this factor too."],
+      ["How do areas change?", "Multiply the original area by the scale factor twice, once for width and once for height."],
+      ["How do volumes change?", "For similar solids, multiply the original volume by the scale factor three times, once per dimension."]
     ]
   },
   {
     "id": "modifiers",
     "subject": "English",
     "title": "Modifiers and agreement",
-    "rules": [
-      [
-        "Opening modifiers",
-        "Ask who is doing the action in the opening phrase. The subject that follows the comma must be able to perform it."
-      ],
-      [
-        "Subject and verb",
-        "Set aside phrases starting with of, with or along with. Find the head noun, then match the verb to that noun’s number."
-      ],
-      [
-        "Interruptions",
-        "An optional phrase inside a clause needs paired punctuation. Remove the phrase and check that the sentence still works."
-      ],
-      [
-        "Complete clauses",
-        "A full clause expresses a complete thought. Join two independent clauses with a period, a semicolon or a comma plus a coordinating conjunction."
-      ]
-    ],
-    "exercise": "Which phrase fills the blank in “After studying the samples for six months, _____ a pattern in the ice layers”?",
+    "summary": "Find who does the action, then pick the verb that matches.",
+    "headline": "Who did the first action?",
+    "pitch": "An opening description often leaves out the person doing the action. The words after the comma should tell us who that person is.",
+    "formula": "One scientist studies. Two scientists study.",
+    "exercise": "After examining the fossils, _____ a diagram of each specimen. Which choice completes the text so that it follows Standard English?",
+    "choices": ["the researchers draw", "the researchers draws", "the lab contains", "the fossils inspire"],
+    "correct": 0,
     "steps": [
-      [
-        "Name the actor",
-        "The opening describes the people studying samples. “A pattern emerged” would give the pattern the job of studying."
-      ],
-      [
-        "Find the core subject",
-        "Try “the team of researchers.” Removing “of researchers” leaves the singular subject “team.”"
-      ],
-      [
-        "Supply a finite verb",
-        "“The team identifies a pattern” works. Restore the detail to get the answer “the team of researchers identifies.”"
-      ]
+      ["Find the action", "Look at “examining the fossils.” Ask who can do that. The researchers can examine fossils. A lab and the fossils themselves cannot."],
+      ["Compare A and B", "Both put the researchers right after the comma, where the people doing the examining belong. The only difference is the verb."],
+      ["Try a pronoun", "Replace “the researchers” with “they.” You would say “they draw,” so keep “draw.”"]
     ],
-    "summary": "Identify who performs the action, then match the verb to the subject that controls it.",
-    "headline": "Find the actor first",
-    "pitch": "After an opening phrase that describes an action, name its performer. Read past any extra details to find the main verb.",
-    "formula": "Opening phrase + actor + verb",
-    "alt": "In the sentence “Reviewing the data, the team of scientists notices a dip,” the opening phrase belongs to the team. The subject team is singular and agrees with notices. The phrase of scientists can be set aside.",
-    "trap": "The closest noun can be misleading. In “The results of the study reveal a trend,” the plural subject “results” requires “reveal,” even though “study” is singular.",
+    "alt": "The words “After examining the fossils” point to “the researchers.” The subject is plural, so the matching verb is “draw.”",
+    "answer": "Read the whole sentence. “After examining the fossils, the researchers draw a diagram of each specimen.” The same people examine and draw.",
+    "trap": "“Fossils” is close to the blank, but the fossils did not examine anything. Always ask who did the action first.",
     "check": [
-      "Working by candlelight, _____ the final details. Which fits, “the artist adds” or “the portrait gains”?",
-      "The artist adds. The artist can work by candlelight. The portrait is the object being painted."
+      "After checking the labels, the scientist _____ the jars. Choose “sort” or “sorts.”",
+      "Sorts. One scientist means “she sorts.”"
+    ],
+    "rules": [
+      ["How do I spot an opening modifier?", "Look for an opening description such as “After examining the fossils,” and ask who did the examining."],
+      ["Where should the person doing the action go?", "Put that person right after the opening description."],
+      ["How do I test a plural subject?", "Try “they” in place of the subject. The researchers draw because they draw."],
+      ["What if extra words get in the way?", "Read the subject and verb alone. In “The box of samples is heavy,” one box is heavy."]
     ]
   },
   {
     "id": "evidence",
     "subject": "English",
     "title": "Reading evidence",
-    "rules": [
-      [
-        "Pin down the claim",
-        "Rewrite the claim in a few words. Keep its scope. “Some birds” and “all birds” require different evidence."
-      ],
-      [
-        "Match the comparison",
-        "Compare the same outcome in the relevant groups over the same time period. Check units, sample sizes and starting values."
-      ],
-      [
-        "Check the strength",
-        "An association can support a relationship. Claiming that one thing caused another requires evidence ruling out other explanations."
-      ],
-      [
-        "Compare two texts",
-        "State each author’s position separately. Decide if they disagree about a result, its explanation or how broadly it applies."
-      ]
-    ],
-    "exercise": "A botanist predicts larger gains in seedling height under thin canopies than under dense canopies. Do the spring data above support this?",
+    "summary": "Use a data table to choose the result that supports a claim.",
+    "headline": "Look for the exact comparison the claim makes",
+    "pitch": "If the author says one group grew more, compare the change in each group.",
+    "formula": "Growth = final height − starting height.",
+    "exercise": "A botanist claims that seedlings in bright light grew more over four weeks than seedlings in shade. Which finding from the table below most directly supports the claim?",
+    "choices": ["The shaded plants started taller.", "Both groups gained height.", "Both groups ended at 14 cm.", "Growth was 10 cm in light and 6 cm in shade."],
+    "correct": 3,
     "steps": [
-      [
-        "Identify the outcome",
-        "The claim predicts a change in height during spring. Compare the gains in centimeters for the two groups."
-      ],
-      [
-        "Use both measurements",
-        "Subtract the start from the end. The thin group gained 21 − 12 = 9 cm. The dense group gained 22 − 17 = 5 cm."
-      ],
-      [
-        "Limit the conclusion",
-        "The thin group gained 4 cm more on average. The data support the prediction for this sample. They do not establish a cause."
-      ]
+      ["Underline “grew more”", "The botanist is talking about the change in height over four weeks. A starting height or an ending height alone cannot tell you how much a plant grew."],
+      ["Subtract for each group", "Bright light gives 14 − 4 = 10 cm of growth. Shade gives 14 − 8 = 6 cm of growth."],
+      ["Compare the changes", "The plants in bright light gained 4 cm more than the others. Only D compares the two gains directly."]
     ],
-    "summary": "Compare what a claim predicts with what a study actually measured.",
-    "headline": "Predict before reading",
-    "pitch": "Name the groups, the outcome and the direction. A finding supports the prediction when it shows the expected difference.",
-    "formula": "Group + measure + direction",
-    "alt": "Mean seedling heights change from 12 to 21 cm under thin canopies and from 17 to 22 cm under dense canopies. The thin group gained 9 cm and the dense group gained 5 cm, even though the dense group ended taller.",
-    "trap": "An answer can be true yet irrelevant. The dense group ended taller, but it also started taller. Its final height alone cannot tell you which group grew more.",
+    "alt": "The table shows average seedling height in centimeters. In bright light the average rose from 4 to 14. In shade it rose from 8 to 14.",
+    "answer": "D gives both gains, 10 cm and 6 cm. A, B and C are true, but none shows which group grew more.",
+    "trap": "The two groups finish at the same height. They started at different heights, so they grew by different amounts.",
     "check": [
-      "Which result would weaken the prediction, a higher leaf count or greater height gain under dense canopies?",
-      "Greater height gain under dense canopies. That reverses the predicted relationship using the same measure."
+      "Group X grows from 6 to 13 cm. Group Y grows from 9 to 15 cm. Which grows more?",
+      "X gains 7 cm. Y gains 6 cm. X grows more."
+    ],
+    "rules": [
+      ["What should I read first?", "Identify the claim. Circle the words that tell you what to compare, such as grew more or ended higher."],
+      ["What do the labels tell me?", "Check the group names, the units and the dates before using the numbers."],
+      ["How do I find the change?", "Subtract the starting amount from the final amount for each group."],
+      ["Can a true statement be wrong?", "Yes. A choice can be true yet fail to provide evidence for the specific claim."]
     ]
   },
   {
     "id": "boundaries",
     "subject": "English",
     "title": "Boundaries and punctuation",
-    "summary": "Decide what can stand alone before you choose a punctuation mark.",
-    "headline": "Test both sides",
-    "pitch": "Cover the punctuation and read each side as a separate sentence. Does each side have a subject, a complete verb and a finished thought?",
-    "formula": "Two clauses, one clear connection",
-    "alt": "Clouds gathered and Maya packed are independent clauses. In the sentence “Clouds gathered, so Maya packed,” a comma and the conjunction so join the two complete thoughts.",
-    "rules": [
-      [
-        "Two complete clauses",
-        "Use a period, a semicolon or a comma plus a coordinating conjunction such as and, but or so. A comma alone creates a splice."
-      ],
-      [
-        "Dependent opening",
-        "A clause beginning with although or because usually needs a main clause. Add a comma after an introductory dependent clause."
-      ],
-      [
-        "A list or explanation",
-        "Place a colon after a complete thought to introduce a list or explanation. Keep a verb next to its object without a colon."
-      ],
-      [
-        "One subject, two verbs",
-        "In “Maya packed and left,” both verbs share the subject Maya. A coordinating conjunction can join the verbs without a comma."
-      ]
-    ],
-    "exercise": "Choose a colon or a period. “The search team found a clue_____ a fresh boot print beside the creek.”",
+    "summary": "Test each half of a sentence before picking a comma or a joining word.",
+    "headline": "Can each side stand on its own?",
+    "pitch": "A complete sentence has a subject, a verb and a complete thought.",
+    "formula": "A comma followed by “but” can join two complete thoughts that contrast.",
+    "exercise": "The crew had packed extra _____ a sudden storm forced them to turn back. Which choice completes the text so that it follows Standard English?",
+    "choices": ["supplies,", "supplies, but", "supplies but,", "supplies"],
+    "correct": 1,
     "steps": [
-      [
-        "Test the first part",
-        "“The search team found a clue” has a subject, verb and object. It could end with a period."
-      ],
-      [
-        "Look at the second part",
-        "“A fresh boot print beside the creek” is a noun phrase. It names the clue and has no main verb of its own."
-      ],
-      [
-        "Select the boundary",
-        "Use a colon after “clue.” It introduces the specific detail that explains the complete thought before it."
-      ]
+      ["Test the left side", "“The crew had packed extra supplies.” The crew is the subject. “Had packed” tells you what they did. The thought is complete."],
+      ["Test the right side", "“A sudden storm forced them to turn back.” The storm is the subject. “Forced” tells you what it did. This thought is complete too."],
+      ["Join the two thoughts", "The crew was prepared, yet it still had to turn back. Use “but” to show that contrast. Put the comma before “but.”"]
     ],
-    "trap": "A transition such as “however” does not join two sentences on its own. Use a period before the transition and a comma after it, as in “It rained. However, the field stayed dry.”",
+    "alt": "The diagram splits the text into two complete sentences with a comma and “but” between them.",
+    "answer": "“The crew had packed extra supplies, but a sudden storm forced them to turn back.” Only B puts the comma before the joining word.",
+    "trap": "A comma alone cannot connect these two complete thoughts. Putting the comma after “but” breaks up the second thought.",
     "check": [
-      "Choose a comma or a period. “Although the sky was clear_____ Vera carried a raincoat.”",
-      "A comma. The word “although” makes the opening clause dependent on the main clause that follows."
+      "The rain stopped _____ the field stayed wet. Choose “,” or “, but” for the blank.",
+      "Use “, but” to join the two complete thoughts."
+    ],
+    "rules": [
+      ["What is a complete thought?", "It has a subject and a verb and can stand alone as a sentence."],
+      ["What is a comma splice?", "It is a comma joining two complete thoughts by itself. Add a joining word or make two sentences."],
+      ["Where does the comma go with “but”?", "When it joins two full sentences, put the comma before “but.”"],
+      ["Do two verbs always need a comma?", "No. In “The crew packed and left,” the verbs share a subject, so no comma is needed."]
     ]
   },
   {
     "id": "transitions",
     "subject": "English",
     "title": "Transitions and rhetorical synthesis",
-    "summary": "Choose the logical connection between ideas, then select details that serve the writer’s goal.",
-    "headline": "Predict the relationship",
-    "pitch": "Read both ideas before the options. Ask whether the second idea gives a result, an unexpected turn, a parallel point or an example.",
-    "formula": "Idea A  +  connection  +  idea B",
-    "alt": "Both paths begin with heavy rain. Therefore connects rain to an expected result, the trail flooding. Nevertheless connects rain to an unexpected result, the trail remaining dry.",
-    "rules": [
-      [
-        "Result or contrast",
-        "Use “therefore” for a result and “nevertheless” when the second fact runs against an expectation. Check which fact comes first."
-      ],
-      [
-        "Example or addition",
-        "Use “for instance” for a specific case of a general point. Use “moreover” to add another reason or related fact."
-      ],
-      [
-        "Read the goal first",
-        "For a notes question, find the action in the prompt. A comparison needs both items. An introduction needs enough context for a new reader."
-      ],
-      [
-        "Check every detail",
-        "Trace each claim to a note. Reject an answer that invents a cause, swaps a date or describes only one side of a requested contrast."
-      ]
-    ],
-    "exercise": "A student wants to emphasize a difference. A 1910 map shows twelve ferry stops. A 1940 map shows five. Both maps show the same harbor.",
+    "summary": "Choose the facts that do the job the question asks for.",
+    "headline": "Start with the student’s goal",
+    "pitch": "In a notes question, use only the details you need to meet the goal.",
+    "formula": "“By contrast” signals a difference. “Similarly” signals a resemblance.",
+    "exercise": "A student wants to emphasize a difference between the two maps described in the notes below. Which choice most effectively uses the notes to do that?",
+    "choices": ["Both maps show Bell Harbor.", "The 1910 map shows twelve ferry stops.", "The 1910 map shows twelve stops, while the 1940 map shows five.", "The two maps were printed in different years and show ferry routes."],
+    "correct": 2,
     "steps": [
-      [
-        "Identify the comparison",
-        "The word “difference” calls for a shared measure that changes. Both maps label ferry stops, but the counts differ."
-      ],
-      [
-        "Select only useful notes",
-        "Pair each date with its count. The harbor provides context. Mentioning only the harbor would emphasize a similarity."
-      ],
-      [
-        "Write a supported contrast",
-        "“The harbor’s 1910 map shows twelve ferry stops, whereas its 1940 map shows only five.” Both numbers are tied to dates."
-      ]
+      ["Find the goal", "The goal is to emphasize a difference between the maps. Look for one detail that you can compare across both."],
+      ["Pick a matching pair", "Compare ferry stops with ferry stops. The 1910 map shows twelve stops. The 1940 map shows five. The harbor name stays the same."],
+      ["Check the link", "In C, “while” puts the two counts side by side. A gives a similarity. B describes only one map. D assumes we know when the maps were printed."]
     ],
-    "trap": "The maps show fewer stops in 1940. They do not explain why. A claim that cars caused ferry service to decline would go beyond the notes.",
+    "alt": "Both maps show Bell Harbor. The 1910 map marks twelve ferry stops and the 1940 map marks five. No printing dates are given.",
+    "answer": "C names both maps, compares the same feature and uses “while” to make the difference easy to see.",
+    "trap": "A map of a harbor in 1910 could have been printed years later. Stick to what the notes actually say.",
     "check": [
-      "“The first survey missed nesting birds. _____, a second team returned at dawn.” Choose “Therefore” or “Likewise.”",
-      "Therefore. The second visit responds to the first survey’s omission. “Likewise” would signal a similar action."
+      "Both maps show Bell Harbor. Which transition introduces another similarity, “Similarly” or “However”?",
+      "Similarly. “However” sets up a contrast."
+    ],
+    "rules": [
+      ["Which part should I read first?", "Find the student’s goal. Words like compare, introduce and explain tell you which notes matter."],
+      ["How do I show a difference?", "Compare the same feature in both items. Words like “while” or “by contrast” can make the difference clear."],
+      ["How do I show a similarity?", "Choose a feature both items share. Try “both” or “similarly.”"],
+      ["What if an answer sounds plausible?", "Make sure the notes support every detail. A guess about why something happened needs evidence."]
     ]
   }
 ]

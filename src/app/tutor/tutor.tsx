@@ -1,4 +1,6 @@
 "use client";
+import {blockUsage, blockFeature} from "@/components/preview-actions";
+import { countSample, usePreview } from "@/components/plan-simulation";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -129,6 +131,8 @@ export default function StudyTutor({
         ]
       : [],
   );
+  const preview = usePreview();
+  const [advanced, toggleAdvanced] = useState(false);
   const [draft, edit] = useState(prompt);
   const { requestSignIn } = useGuestAuth();
   const tutorPath = reading ? "/tutor?english=" + reading.id : "/tutor";
@@ -168,8 +172,11 @@ export default function StudyTutor({
     question = question.trim();
     if (!question || busy) return;
     report("");
+    const metric = preview && advanced ? "advanced" : "replies";
+    if (blockUsage(metric)) return;
     const ready = !retry && lookup(question);
     if (ready) {
+      countSample(metric);
       append(ready);
       edit("");
       return;
@@ -199,7 +206,7 @@ export default function StudyTutor({
         .slice(0, 4000);
       const response = await fetch("/api/tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Tutor-Mode":metric },
         body: JSON.stringify({ mode: "study", question, previous }),
         signal: controller.signal,
       });
@@ -214,6 +221,7 @@ export default function StudyTutor({
       }
       if (!controller.signal.aborted)
         append({ question, title: answer.title, answer: answer.meaning, explanation: answer.whyHere }, retry);
+      if (process.env.NODE_ENV === "development" && !controller.signal.aborted) countSample(metric);
       if (!retry) edit("");
     } catch {
       if (!controller.signal.aborted) report("The tutor couldn’t connect. Try again in a moment.");
@@ -265,6 +273,7 @@ export default function StudyTutor({
           }
         }}
       />
+      {preview && <button type="button" disabled={busy} aria-pressed={advanced} className={t.advanced} onClick={() => { if (advanced || !blockFeature("advanced")) toggleAdvanced(!advanced); }}>Advanced · {advanced ? "On" : "Off"}</button>}
       <div className={t.tools}>
         <div className={t.symbols} role="group" aria-label="Insert math symbols">
           {["²", "√", "π", "÷", "≤", "≥"].map(symbol => (

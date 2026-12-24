@@ -14,6 +14,16 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "study-plans-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Compare study plans and track your access",
+    summary: "Compare daily limits and study tools across Free, Plus, Pro and the SAT pass.",
+    changes: ["Choose a monthly plan or a one-time pass through your test date.", "Share a private checkout link with a parent and keep your progress on your own account."],
+    link: {href:"/plans", label:"Compare plans"},
+    visual: "progress",
+  },
+  {
     id: "calendar-highlights-2026-12-22",
     date: "2026-12-22",
     category: "Workspace",

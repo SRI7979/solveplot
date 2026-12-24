@@ -1,4 +1,4 @@
-import { englishQuestions, type ReadingTable } from "../content/english";
+import { englishQuestions, type EnglishQuestion, type ReadingTable } from "../content/english";
 import { BANK_SKILLS } from "./question-bank-skills";
 import type { QuestionBankQuestion } from "./question-bank-types";
 export const tools = {
@@ -106,7 +106,7 @@ export function mathItem(q: Omit<QuestionBankQuestion, "provenance">): Item {
         : undefined,
   };
 }
-export const readingItems: Item[] = englishQuestions.map((q) => ({
+export const readingItem = (q: EnglishQuestion): Item => ({
   subject: "English",
   id: q.id,
   skill: q.skill,
@@ -118,7 +118,8 @@ export const readingItems: Item[] = englishQuestions.map((q) => ({
   choices: q.choices,
   why: q.explanation,
   hint: q.hint,
-}));
+});
+export const readingItems = englishQuestions.map(readingItem);
 // Original numeric variants. Keep ids stable for notebook entries.
 export function variants(): Item[] {
   const pool: Item[] = [];
@@ -219,8 +220,9 @@ export function summarize(pool: Pick<Item, "id" | "subject" | "skill">[], events
     string,
     { name: string; subject: string; right: number; total: number; id: string }
   >();
+  const index = new Map(pool.map((q) => [q.id, q]));
   for (const e of events) {
-    const q = pool.find((item) => item.id === e.id);
+    const q = index.get(e.id);
     if (!q) continue;
     const row = skills.get(q.skill) ?? { name: q.skill, subject: q.subject, right: 0, total: 0, id: q.id };
     row.total++;

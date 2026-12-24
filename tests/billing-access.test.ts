@@ -42,3 +42,16 @@ test("Pro pacing releases a slot exactly one minute after a message", () => {
   assert.equal(tutorCooldown(history, 60000), 0);
   assert.equal(tutorCooldown([...history, 60000], 60000), 2000);
 });
+
+test("verified account plans expose every gate separately from free preview availability", () => {
+  for (const plan of ["plus", "monthly", "sat"] as const) {
+    const current = planAccess({ plan, state: "ending", until: 101 }, 100);
+    assert.equal(current.features.rush, true);
+    assert.equal(current.features.finals, true);
+    assert.equal(current.features.sets, plan !== "plus");
+    assert.equal(current.features.sheets, plan !== "plus");
+    const expired = planAccess({ plan, state: "ending", until: 101 }, 101);
+    assert.ok(Object.values(expired.features).every((value) => !value));
+    assert.deepEqual(current.available, expired.available);
+  }
+});

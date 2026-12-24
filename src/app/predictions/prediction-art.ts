@@ -29,5 +29,9 @@ export const FORM_ART: Record<PredictionForm, PredictionArt> = {
   "mixed-2": predictionArt("percentages"),
   "advanced-2": predictionArt("circles"),
   "drill-1": predictionArt("linear-functions"),
+  "mixed-3": predictionArt("linear-functions"),
+  "advanced-3": predictionArt("circles"),
+  "mixed-4": predictionArt("one-variable-data"),
+  "advanced-4": predictionArt("nonlinear-equations"),
   "drill-2": predictionArt("equivalent-expressions"),
 };

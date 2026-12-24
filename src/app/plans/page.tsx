@@ -1,3 +1,4 @@
+import { liveSummary, salesEnabled } from "@/lib/billing/live";
 import { notFound } from "next/navigation";
 import HistoryShell from "@/app/history/history-shell";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,13 +8,23 @@ import { sandbox, summary } from "@/lib/billing/sandbox";
 import PlanPicker from "./picker";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Plans & billing | SolvePlot", robots: { index: false, follow: false } };
+export const metadata = {
+  title: "Plans & billing | SolvePlot",
+  robots: { index: false, follow: false },
+};
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ limit?: string }> }) {
-  if (process.env.NODE_ENV !== "development") notFound();
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ limit?: string }>;
+}) {
+  const live = salesEnabled();
+  if (!live && process.env.NODE_ENV !== "development") notFound();
   const user = await getCurrentUser();
   const purchase = user
-    ? await summary(user.id).catch(() => ({ state: "error" as const, name: "Billing" }))
+    ? await (live ? liveSummary(user.id, true) : summary(user.id)).catch(
+        () => ({ state: "error" as const, name: "Billing" }),
+      )
     : null;
   return (
     <HistoryShell authenticated={!!user} {...user} active="plans" fullWidth>
@@ -22,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         access={planAccess(purchase)}
         bands={passBands}
         offers={offers()}
-        connected={!!sandbox()}
+        connected={live || !!sandbox()}
         purchase={purchase}
       />
     </HistoryShell>

@@ -1,4 +1,5 @@
 "use client";
+import { PlanBadge } from "@/components/plan-badge";
 import Link from "next/link";
 import { ArrowRight, ChartNoAxesCombined, ChevronRight } from "lucide-react";
 import { getBankMetrics, useQuestionBankProgress } from "@/components/use-question-bank-progress";
@@ -52,7 +53,7 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
         <a href="#analytics">
           View progress <ChartNoAxesCombined size={16} />
         </a>
-        <Link href="/study/sets">Custom practice <ArrowRight size={16} /></Link>
+        <Link href="/study/sets"><PlanBadge feature="sets" />Custom practice <ArrowRight size={16} /></Link>
         <Link href="/practice-tests">
           Practice tests <ArrowRight size={16} />
         </Link>

@@ -1,3 +1,6 @@
+import { BANK_BATCH_5 } from "./question-bank-batch-5";
+import { BANK_BATCH_4 } from "./question-bank-batch-4";
+import { BANK_GEOMETRY } from "./question-bank-geometry";
 import { BANK_BATCH_3 } from "./question-bank-batch-3";
 import { BANK_BATCH_2 } from "./question-bank-batch-2";
 import { BANK_SKILLS } from "../lib/question-bank-skills";
@@ -328,6 +331,9 @@ export const BANK_QUESTIONS: QuestionBankQuestion[] = [
   },
   ...BANK_BATCH_2,
   ...BANK_BATCH_3,
+  ...BANK_BATCH_4,
+  ...BANK_GEOMETRY,
+  ...BANK_BATCH_5,
 ];
 
 export const BANK_QUESTION_SUMMARIES = BANK_QUESTIONS.map(({ id, title, skillId, difficulty }) => ({ id, title, skillId, difficulty }));

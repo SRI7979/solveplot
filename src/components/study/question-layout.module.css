@@ -162,15 +162,15 @@
   border-radius: 999px;
 }
 .footer.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-areas: "back middle forward";
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  gap: 12px;
-  padding: 14px 18px max(17px, calc(12px + env(safe-area-inset-bottom)));
+  gap: 16px;
+  padding: 14px clamp(12px, 2.3cqw, 40px) max(17px, calc(12px + env(safe-area-inset-bottom)));
 }
 .footer > div:not([role="dialog"]) {
-  gap: 9px;
+  gap: clamp(9px, 0.85cqw, 16px);
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -245,10 +245,26 @@
   height: 18px;
 }
 
-@container practice-main (max-width: 1040px) {
-  .footer > div[data-question-help] {
-    flex-basis: 100%;
-    order: -1;
+@container practice-main (max-width: 1180px) {
+  .footer.footer > div:not([role="dialog"]) > :is(button, a) {
+    padding-inline: 12px;
+  }
+}
+@container practice-main (max-width: 1060px) {
+  .footer.footer > div:not([role="dialog"]) > :is(button, a)[aria-label="Previous question"] span {
+    display: none;
+  }
+}
+@container practice-main (max-width: 940px) {
+  .footer.footer:has([data-question-help]) {
+    grid-template-areas: "middle middle" "back forward";
+    grid-template-columns: auto auto;
+  }
+}
+@container practice-main (max-width: 790px) {
+  .footer.footer {
+    grid-template-areas: "middle middle" "back forward";
+    grid-template-columns: auto auto;
   }
 }
 @container practice-main (max-width: 960px) {
@@ -275,9 +291,6 @@
   }
   .footer.footer > div:not([role="dialog"]) > :is(button, a)[aria-label="Previous question"] {
     padding-inline: 8px;
-  }
-  .footer.footer > div:not([role="dialog"]) > :is(button, a)[aria-label="Previous question"] span {
-    display: none;
   }
 }
 @container practice-main (max-width: 700px) {

@@ -1,0 +1,18 @@
+.badge[data-plan-mark] {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+  line-height: 1;
+  color: light-dark(#1787dd, #62c8ff);
+}
+.badge[data-plan-mark="pro"] {
+  color: light-dark(#ce7700, #ffc64a);
+}
+.badge[data-plan-mark] > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  flex: none;
+}

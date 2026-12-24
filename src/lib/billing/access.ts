@@ -1,8 +1,18 @@
+import { tools, locked, type Feature } from "./preview-gates";
 import { daily, extraTools } from "./preview";
 import type { Offer } from "./offers";
 
 export const benefits = {
-  plus: ["All Math, Desmos and English lessons", "Practice analysis", "Advanced study planner"],
+  plus: [
+    "All Math, Desmos and English lessons",
+    "Practice analysis",
+    "Advanced study planner with adaptive review",
+    "Three end-of-course tests",
+    "Vocabulary sets",
+    "All four timed Math practice tests",
+    "Five-minute Question Rush",
+    "Mistake notebook",
+  ],
   monthly: ["Our most capable Tutor model", "Higher Solver and Tutor limits", ...extraTools],
 } as const;
 
@@ -14,6 +24,9 @@ export function planAccess(purchase?: VerifiedPurchase | null, now = Date.now() 
   const plus = plan !== "free";
   return {
     plan,
+    features: Object.fromEntries(
+      (Object.keys(tools) as Feature[]).map((feature) => [feature, !locked({ plan }, feature)]),
+    ) as Record<Feature, boolean>,
     included: {
       lessonsPerSection: plus ? "all" : "first",
       analysis: plus,

@@ -116,11 +116,11 @@ function WeekPreview({ sessions, start }: { sessions: Sessions; start: string })
 export default function StudyPlanner({
   scope,
   initialDay,
-  math: mathSkills,
+  skills,
 }: {
   scope: string;
   initialDay: string;
-  math: import("@/lib/practice-insights").SkillRef[];
+  skills: import("@/lib/practice-insights").SkillRef[];
 }) {
   const today = useStudyDay(initialDay);
   const dates = satDates.filter((date) => date > today);
@@ -147,7 +147,7 @@ export default function StudyPlanner({
   if (!draft)
     return (
       <Agenda
-        math={mathSkills}
+        skills={skills}
         today={today}
         scope={scope}
         plan={saved}

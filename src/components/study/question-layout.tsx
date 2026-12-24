@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -464,8 +465,12 @@ export function QuestionNavigator({
   useEffect(() => {
     close.current = onClose;
   });
+  useLayoutEffect(() => {
+    const current = panel.current?.querySelector<HTMLButtonElement>("[aria-current=step]");
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  }, []);
   useEffect(() => {
-    panel.current?.querySelector<HTMLButtonElement>("[aria-current=step]")?.focus({ preventScroll: true });
     const away = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!panel.current?.contains(target) && !triggerRef.current?.contains(target)) close.current(false);

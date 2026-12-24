@@ -1,0 +1,190 @@
+.matrix {
+  container-type: inline-size;
+  margin: 32px auto 0;
+  min-height: 510px;
+}
+.tabs {
+  display: inline-flex;
+  gap: 5px;
+  padding: 5px;
+  background: #070e2380;
+  border: 1px solid #ffffff1a;
+  border-radius: 40px;
+  margin-bottom: 38px;
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-weight: 680;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 40px;
+  color: #c0cfe8;
+  background: transparent;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: white;
+  background: #ffffff0d;
+}
+.tabs button[aria-pressed="true"] {
+  color: #092436;
+  background: #8cf5df;
+  box-shadow:
+    0 3px 0 #389fa1,
+    0 0 24px #7affe52e;
+}
+.tabs button:active {
+  translate: 0 2px;
+}
+.matrix table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: inherit;
+  text-align: center;
+}
+.matrix :is(th, td) {
+  padding: 16px 6px;
+  border-bottom: 1px solid #ffffff21;
+}
+.matrix th:first-child {
+  text-align: left;
+  width: 32%;
+  font-weight: 600;
+}
+.matrix thead th {
+  font: 740 20px var(--font-sans);
+  vertical-align: bottom;
+  letter-spacing: -0.03em;
+}
+.matrix thead svg {
+  display: block;
+  width: 44px;
+  margin: 0 auto 10px;
+}
+.matrix tr > :nth-child(3) {
+  color: #98deff;
+}
+.matrix tr > :nth-child(4) {
+  background: #ffcb5014;
+  color: #ffe196;
+}
+.matrix thead th:nth-child(4) {
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(#ffbf4733, #ffcb5014);
+}
+.matrix tbody tr:last-child td:nth-child(4) {
+  border-radius: 0 0 24px 24px;
+}
+.matrix tr > :nth-child(5) {
+  color: #85f5d7;
+}
+.matrix td {
+  font-weight: 660;
+}
+.matrix td svg {
+  vertical-align: middle;
+  width: 23px;
+  height: 23px;
+  stroke-width: 3;
+  padding: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.matrix td svg path {
+  stroke: #101e38;
+}
+.matrix td svg[aria-label="Not included"] {
+  background: none;
+  color: #8494b2;
+  padding: 2px;
+}
+.matrix td svg[aria-label="Not included"] path {
+  stroke: currentColor;
+}
+.matrix tbody tr:hover {
+  background: #ffffff07;
+}
+.matrix tbody tr:last-child > * {
+  border-bottom: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabs button,
+  .matrix tbody tr {
+    transition:
+      background-color 0.2s,
+      translate 0.15s;
+  }
+  .matrix tbody tr {
+    animation: reveal 0.32s ease-out backwards;
+  }
+  .matrix tbody tr:nth-child(even) {
+    animation-delay: 0.04s;
+  }
+  .matrix thead svg {
+    transition: transform 0.24s;
+  }
+  .matrix thead th:hover svg {
+    transform: translateY(-4px) rotate(8deg);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@container (max-width:660px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-radius: 24px;
+    margin-bottom: 22px;
+  }
+  .tabs button {
+    padding: 9px 3px;
+    font-size: 13px;
+  }
+  .matrix thead th {
+    font-size: 14px;
+  }
+  .matrix thead svg {
+    width: 32px;
+  }
+  .matrix tr {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: stretch;
+  }
+  .matrix th:first-child {
+    grid-column: 1/-1;
+    width: auto;
+    text-align: center;
+    border: 0;
+    padding: 12px 0 5px;
+    font-size: 14px;
+  }
+  .matrix thead th:first-child {
+    display: none;
+  }
+  .matrix td {
+    font-size: clamp(11px, 3.5cqw, 14px);
+    padding: 8px 1px 13px;
+  }
+  .matrix tbody th:first-child {
+    color: #c7d6ee;
+  }
+}
+
+.matrix thead {
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:linear-gradient(180deg,#101c3df7,#101c3de8);
+  backdrop-filter:blur(14px);
+}
+

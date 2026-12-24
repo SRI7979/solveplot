@@ -1,4 +1,6 @@
 "use client";
+import { PlanBadge } from "@/components/plan-badge";
+import {routeFeature} from "@/lib/billing/preview-gates";
 import Link from "next/link";
 import {
   Zap,
@@ -12,11 +14,9 @@ import {
   ChevronRight,
 } from "lucide-react";
 import w from "./study-workspace.module.css";
-import { readingItems, tools, variants, type Tool, type Item, type Result } from "@/lib/study-tools";
+import { tools, type Tool, type Item, type Result } from "@/lib/study-tools";
 import { useStudyData, useStudyDay } from "./use-study-data";
 import { usePracticeLog } from "./use-practice-log";
-import { useMemo } from "react";
-import { studyMath } from "@/content/study-math";
 import PracticeTools from "./practice-tools";
 import LibraryTools from "./library-tools";
 import ReviewTools from "./review-tools";
@@ -41,7 +41,7 @@ const related: Record<Tool, [Tool, Tool]> = {
   analysis: ["mistakes", "adaptive"],
   mistakes: ["sets", "analysis"],
 };
-type Props = { scope: string; tool: Tool; math: Item[]; initialDay: string; startId?: string };
+type Props = { scope: string; tool: Tool; pool: Item[]; initialDay: string; startId?: string };
 export default function StudyWorkspace(props: Props) {
   const { tool } = props;
   const Icon = icons[tool];
@@ -55,7 +55,7 @@ export default function StudyWorkspace(props: Props) {
         <nav aria-label="Related tools">
           {related[tool].map((key) => (
             <Link key={key} href={"/study/" + key}>
-              {tools[key][0]}
+              <PlanBadge feature={routeFeature("/study/"+key)} />{tools[key][0]}
               <ChevronRight size={14} aria-hidden />
             </Link>
           ))}
@@ -69,8 +69,7 @@ export default function StudyWorkspace(props: Props) {
     </div>
   );
 }
-function PracticeWorkspace({ scope, tool, math, initialDay, startId }: Props) {
-  const pool = useMemo(() => [...math, ...readingItems, ...studyMath, ...variants()], [math]);
+function PracticeWorkspace({ scope, tool, pool, initialDay, startId }: Props) {
   const today = useStudyDay(initialDay);
   const [results, save] = useStudyData<Result[]>(scope, "practice-log", []);
   const events = usePracticeLog(scope, results);

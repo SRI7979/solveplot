@@ -1,4 +1,5 @@
 "use client";
+import {blockFeature} from "@/components/preview-actions";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -619,7 +620,7 @@ function Notebook({ scope, pool, events, today }: Props) {
                         key={n}
                         className={s.pill}
                         aria-pressed={!e.done && e.due === plusDays(today, n)}
-                        onClick={() => update({ due: plusDays(today, n), masteredAt: undefined })}
+                        onClick={() => !blockFeature("retries") && update({ due: plusDays(today, n), masteredAt: undefined })}
                       >
                         {n} {n === 1 ? "day" : "days"}
                       </button>

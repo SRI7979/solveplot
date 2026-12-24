@@ -201,6 +201,7 @@
   margin-left: 10px;
 }
 .rushScore {
+  grid-area: middle;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,8 +244,6 @@
 }
 @container practice-main (max-width: 790px) {
   .rushScore {
-    order: -1;
-    flex-basis: 100%;
     font-size: 13px;
   }
 }

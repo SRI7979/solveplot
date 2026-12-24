@@ -1,0 +1,82 @@
+import postgres from "postgres";
+import Stripe from "stripe";
+import { readFileSync } from "node:fs";
+const env = process.env;
+let stage = "environment",
+  sql;
+try {
+  if (env.VERCEL_ENV !== "production") throw Error();
+  stage = "database identity";
+  const url = env.POSTGRES_URL_NON_POOLING || env.POSTGRES_URL;
+  if (!url || !decodeURIComponent(url).includes(new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0]))
+    throw Error();
+  stage = "database connection";
+  sql = postgres(url, {
+    max: 1,
+    prepare: false,
+    connect_timeout: 10,
+    ssl: "require",
+  });
+  const [row] = await sql`select to_regclass('public.live_orders') as orders`;
+  stage = "migration";
+  if (!row.orders)
+    await sql.begin(async (tx) => {
+      await tx.unsafe(readFileSync("supabase/migrations/202612230001_live_orders.sql", "utf8"));
+    });
+  stage = "billing grants";
+  const [permissions] =
+    await sql`select has_table_privilege('authenticated','public.live_orders','UPDATE') as unsafe,has_table_privilege('service_role','public.live_orders','INSERT') as writer, to_regprocedure('public.reserve_plan_tutor(uuid,integer,integer,boolean)') as meter`;
+  if (permissions.unsafe || !permissions.writer || !permissions.meter) throw Error();
+  console.log("Verified database migration");
+  stage = "Stripe keys";
+  console.log(
+    "Production:",
+    env.VERCEL_ENV === "production",
+    "secret:",
+    env.STRIPE_SECRET_KEY?.trim().startsWith("sk_live_"),
+    "publishable:",
+    env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim().startsWith("pk_live_"),
+    "signature:",
+    env.STRIPE_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
+  );
+  if (
+    env.VERCEL_ENV !== "production" ||
+    !env.STRIPE_SECRET_KEY?.trim().startsWith("sk_live_") ||
+    !env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim().startsWith("pk_live_") ||
+    !env.STRIPE_WEBHOOK_SECRET?.trim().startsWith("whsec_")
+  )
+    throw Error();
+  const stripe = new Stripe(env.STRIPE_SECRET_KEY.trim());
+  stage = "Stripe account";
+  if ((await stripe.accounts.retrieve()).id !== "acct_1Upenm3Q6AFhjGjf") throw Error();
+  stage = "webhook";
+  const hook = await stripe.webhookEndpoints.retrieve("we_1Uq01H3Q6AFhjGjffRhcI1Bc");
+  if (!hook.livemode || hook.status !== "enabled" || hook.url !== "https://solveplot.com/api/billing/webhook")
+    throw Error();
+  if (env.VERIFY_CHECKOUT === "1") {
+    stage = "checkout";
+    const { tsImport } = await import("tsx/esm/api");
+    const mod = await tsImport("./check-sessions.ts", import.meta.url);
+    await (mod.checkSessions ?? mod.default.checkSessions)(stripe);
+  }
+  console.log("Verified billing database, live account and webhook destination");
+} catch (e) {
+  console.error(
+    "Billing check failed at",
+    stage,
+    String(e.code || "").slice(0, 20),
+    stage === "checkout"
+      ? [
+          e.type,
+          e.param,
+          e.requestId,
+          String(e.message)
+            .replace(/(sk_|pk_|whsec_|cs_|rk_)\S+/g, "[hidden]")
+            .slice(0, 180),
+        ]
+      : "",
+  );
+  process.exitCode = 1;
+} finally {
+  await sql?.end();
+}

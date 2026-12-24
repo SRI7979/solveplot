@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type Stripe from "stripe";
 import { offers, resolveOffer, endOfExam } from "../src/lib/billing/offers";
 import {
+  verifyPurchase,
   webhookOrder,
   openLedger,
   current,
@@ -58,6 +59,26 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
           let session: Record<string, unknown> = {};
           let attempt = "";
           const client = {
+            invoicePayments: {
+              list: async () => ({
+                data: [
+                  {
+                    livemode: session.livemode,
+                    invoice: "in_fixture",
+                    amount_paid: offer.cents,
+                    currency: "usd",
+                    payment: {
+                      payment_intent: {
+                        livemode: session.livemode,
+                        status: "succeeded",
+                        customer: payer,
+                        latest_charge: charge,
+                      },
+                    },
+                  },
+                ],
+              }),
+            },
             customers: {
               create: async (p: { metadata: { request?: string } }) => ({
                 id: p.metadata.request ? "cus_parent" : "cus_test",
@@ -67,11 +88,16 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
               list: async () => ({ data: [] }),
               create: async () => ({
                 id: "price_fixture",
+                livemode: false,
                 active: true,
                 unit_amount: offer.cents,
                 currency: "usd",
                 type: "one_time",
-                recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+                recurring: {
+                  interval: "month",
+                  interval_count: 1,
+                  usage_type: "licensed",
+                },
               }),
             },
             checkout: {
@@ -98,12 +124,15 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
                   session = {
                     ...params,
                     id: "cs_test",
+                    livemode: false,
                     client_secret: params.ui_mode ? "test" : null,
                     url: params.ui_mode ? null : "https://checkout.stripe.com/test",
                     currency: "usd",
                     status: "open",
                     amount_total: offer.cents,
-                    line_items: { data: [{ price: { id: "price_fixture" }, quantity: 1 }] },
+                    line_items: {
+                      data: [{ price: { id: "price_fixture" }, quantity: 1 }],
+                    },
                   };
                   return session;
                 },
@@ -140,6 +169,9 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
           session.payment_status = "paid";
           const until = product.expires ?? Date.now() / 1000 + 200000;
           const charge = {
+            livemode: false,
+            customer: payer,
+            amount_refunded: 0,
             paid: true,
             captured: true,
             amount_captured: offer.cents,
@@ -148,15 +180,71 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
             created: Date.now() / 1000,
             refunded: false,
           };
-          const invoice = { customer: payer, currency: "usd", amount_paid: offer.cents, status: "paid" };
-          session.payment_intent = { latest_charge: charge };
+          const invoice = {
+            livemode: false,
+            id: "in_fixture",
+            customer: payer,
+            currency: "usd",
+            amount_paid: offer.cents,
+            status: "paid",
+          };
+          session.payment_intent = {
+            livemode: false,
+            status: "succeeded",
+            latest_charge: charge,
+          };
           session.subscription = {
+            livemode: false,
             customer: payer,
             status: "active",
             latest_invoice: invoice,
-            items: { data: [{ price: { id: "price_fixture" }, current_period_end: until }] },
+            items: {
+              data: [{ price: { id: "price_fixture" }, current_period_end: until }],
+            },
           };
           for (let i = 0; i < 2; i++) assert.equal((await refresh())?.until, until);
+          const order = current(db, customer)!;
+          const liveCheck = () => verifyPurchase(client, order, Date.now() / 1000, true);
+          await assert.rejects(liveCheck(), /mismatch/);
+          session.livemode = true;
+          (session.subscription as Stripe.Subscription).livemode = true;
+          (session.payment_intent as Stripe.PaymentIntent).livemode = true;
+          invoice.livemode = true;
+          charge.livemode = true;
+          const reference = session.client_reference_id;
+          session.client_reference_id = "another-student-order";
+          await assert.rejects(liveCheck(), /mismatch/);
+          session.client_reference_id = reference;
+          session.customer = "cus_wrong";
+          await assert.rejects(liveCheck(), /mismatch/);
+          session.customer = payer;
+          await assert.rejects(refresh(), /mismatch/);
+          assert.equal((await liveCheck()).state, "paid");
+          assert.equal((await liveCheck()).until, until);
+          if (product.date) {
+            session.amount_subtotal = offer.cents;
+            session.amount_total = offer.cents + 15;
+            session.total_details = { amount_tax: 15 };
+            charge.amount = charge.amount_captured = offer.cents + 15;
+            assert.equal((await liveCheck()).state, "paid");
+            session.total_details = { amount_tax: 14 };
+            await assert.rejects(liveCheck(), /mismatch/);
+            session.amount_total = charge.amount = charge.amount_captured = offer.cents;
+          }
+          charge.refunded = true;
+          assert.equal((await liveCheck()).until, null);
+          charge.refunded = false;
+          session.livemode = false;
+          (session.subscription as Stripe.Subscription).livemode = false;
+          (session.payment_intent as Stripe.PaymentIntent).livemode = false;
+          invoice.livemode = false;
+          charge.livemode = false;
+          if (!product.date) {
+            charge.amount_refunded = 1;
+            assert.equal((await refresh())?.state, "attention");
+            charge.amount_refunded = 0;
+            assert.equal((await refresh())?.state, "paid");
+          }
           charge.refunded = true;
           invoice.status = "open";
           assert.equal((await refresh())?.state, offer.date ? undefined : "attention");

@@ -9,15 +9,17 @@ const modes = ["solver", "tutor", "advanced"] as const;
 type Mode = (typeof modes)[number];
 type Tier = keyof typeof daily;
 export default function LimitPreview({
+  tier = "plus",
   initial,
   onUpgrade,
 }: {
+  tier?: Tier;
   initial?: string;
   onUpgrade: (plan: "plus" | "monthly") => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>(modes.find((m) => m === initial) ?? "solver");
-  const [plan, setPlan] = useState<Tier>("plus");
+  const [plan, setPlan] = useState<Tier>(tier);
   const [remaining, setRemaining] = useState(8512);
   const [opened, setOpened] = useState(modes.some((m) => m === initial));
   const pro = plan === "monthly";
@@ -32,7 +34,7 @@ export default function LimitPreview({
   const next = plan === "free" ? "plus" : "monthly";
   function show(m: Mode) {
     setMode(m);
-    if (m === "advanced" && plan === "free") setPlan("plus");
+
     setOpened(true);
   }
 
@@ -53,20 +55,25 @@ export default function LimitPreview({
       el.close();
     };
   }, [opened, burst]);
-  const title = burst
-    ? "Give Tutor a moment"
-    : mode === "solver"
-      ? "You’ve used today’s solves"
-      : mode === "advanced"
-        ? "Advanced replies used up"
-        : "Daily Tutor limit reached";
-  const note = burst
-    ? "Your plan has no daily message cap. You can send another message in a few seconds."
-    : mode === "solver"
-      ? "You can still review your solutions in History or practice in the question bank."
-      : mode === "advanced"
-        ? "Switch to standard Tutor to keep going if you have messages left."
-        : "Your Solver allowance is separate. You can still review this chat and practice questions.";
+  const unavailable = plan === "free" && mode === "advanced";
+  const title = unavailable
+    ? "Advanced Tutor"
+    : burst
+      ? "Give Tutor a moment"
+      : mode === "solver"
+        ? "You’ve used today’s solves"
+        : mode === "advanced"
+          ? "Advanced replies used up"
+          : "Daily Tutor limit reached";
+  const note = unavailable
+    ? `Plus includes ${daily.plus.advanced} advanced replies a day. Pro and SAT pass include ${daily.monthly.advanced}.`
+    : burst
+      ? "Your plan has no daily message cap. You can send another message in a few seconds."
+      : mode === "solver"
+        ? "You can still review your solutions in History or practice in the question bank."
+        : mode === "advanced"
+          ? "Switch to standard Tutor to keep going if you have messages left."
+          : "Your Solver allowance is separate. You can still review this chat and practice questions.";
   const unit = burst
     ? "messages this minute"
     : mode === "solver"
@@ -111,24 +118,26 @@ export default function LimitPreview({
           </strong>
           <h2 id="limit-title">{title}</h2>
           <p>{note}</p>
-          <div className={s.meter}>
-            <div>
-              <b>
-                {n} of {n}
-              </b>{" "}
-              {unit}
+          {!unavailable && (
+            <div className={s.meter}>
+              <div>
+                <b>
+                  {n} of {n}
+                </b>{" "}
+                {unit}
+              </div>
+              <div className={s.track} />
+              <div>
+                {burst ? <Timer /> : <Clock3 />}
+                {remaining
+                  ? burst
+                    ? "Try again in"
+                    : "Next " + (mode === "solver" ? "solve" : "reply") + " in"
+                  : "Available again"}{" "}
+                {remaining > 0 && <b>{time}</b>}
+              </div>
             </div>
-            <div className={s.track} />
-            <div>
-              {burst ? <Timer /> : <Clock3 />}
-              {remaining
-                ? burst
-                  ? "Try again in"
-                  : "Next " + (mode === "solver" ? "solve" : "reply") + " in"
-                : "Available again"}{" "}
-              {remaining > 0 && <b>{time}</b>}
-            </div>
-          </div>
+          )}
           {!pro && (
             <button
               className={s.primary}
@@ -163,11 +172,11 @@ export default function LimitPreview({
             {(["free", "plus", "monthly"] as const).map((t) => (
               <button
                 key={t}
-                disabled={mode === "advanced" && t === "free"}
+
                 onClick={() => setPlan(t)}
                 aria-pressed={t === plan}
               >
-                {t === "monthly" ? "Pro" : t === "plus" ? "Plus" : "Free"}
+                {t === "monthly" ? "Pro / SAT" : t === "plus" ? "Plus" : "Free"}
               </button>
             ))}
           </div>

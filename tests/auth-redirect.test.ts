@@ -79,7 +79,8 @@ test("study and Tutor links survive sign-in with only supported question IDs", a
 
 test("study callbacks reject free text, unknown pages, mixed contexts and extra parameters", () => {
   for (const path of [
-    "/tutor?prompt=student+text", "/tutor?english=rw01&prompt=study", "/tutor?english=rw25",
+    "/tutor?prompt=student+text", "/tutor?english=rw01&prompt=study", "/tutor?english=rw209",
+    "/tutor?english=rrw001", "/study/sets?question=challenge-m-101", "/study/sets?question=rrw000",
     "/tutor?english=rw01&english=rw02", "/tutor?english=qb-001", "/tutor?english=rw01#other",
     "/study/not-a-tool", "/study/rush?question=rw01", "/study/coach?question=variant-1",
     "/study/classes", "/study/coach", "/study/sets?question=variant-48",

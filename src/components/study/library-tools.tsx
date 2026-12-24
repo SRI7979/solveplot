@@ -1,8 +1,12 @@
 "use client";
 
+import { PlanBadge } from "../plan-badge";
+import { usePreview } from "../plan-simulation";
+import { blockFeature } from "../preview-actions";
+import { sampleSheet, locked } from "@/lib/billing/preview-gates";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +35,7 @@ import guides from "./library-guides.json";
 import s from "./study.module.css";
 import l from "./library-tools.module.css";
 
+const subscribeOnce = () => () => {};
 type Guide = (typeof guides)[number];
 const groups = [
   { title: "Reading and Writing", subjects: ["English"] },
@@ -40,6 +45,14 @@ const groups = [
 export default function LibraryTools({ scope, tool }: { scope: string; tool: "sheets" | "cards" }) {
   const [query, search] = useState("");
   const [selected, open] = useState<Guide>();
+  // Don't mount paid images or download links before the browser has resolved access.
+  const ready = useSyncExternalStore(
+    subscribeOnce,
+    () => true,
+    () => process.env.NODE_ENV !== "development",
+  );
+  const preview = usePreview();
+  const limited = !ready || locked(preview, "sheets");
   if (tool === "cards") return <Flashcards scope={scope} />;
 
   const terms = query
@@ -55,6 +68,8 @@ export default function LibraryTools({ scope, tool }: { scope: string; tool: "sh
       guide.headline,
       guide.pitch,
       guide.exercise,
+      ...guide.choices,
+      guide.answer,
       ...guide.rules.flat(),
       ...guide.steps.flat(),
       guide.trap,
@@ -81,9 +96,15 @@ export default function LibraryTools({ scope, tool }: { scope: string; tool: "sh
             onChange={(e) => search(e.target.value)}
           />
         </label>
-        <a href="/cheat-sheets/solveplot-sat.pdf" download className={s.pill}>
-          <Download size={16} aria-hidden="true" /> Download all {guides.length} sheets
-        </a>
+        {limited ? (
+          <button className={s.pill} onClick={() => blockFeature("sheets")}>
+            <PlanBadge feature="sheets" /> Download all {guides.length} sheets
+          </button>
+        ) : (
+          <a href="/cheat-sheets/solveplot-sat.pdf" download className={s.pill}>
+            <Download size={16} aria-hidden="true" /> Download all {guides.length} sheets
+          </a>
+        )}
       </div>
       {results.length === 0 && (
         <div className={l.empty} role="status">
@@ -108,15 +129,34 @@ export default function LibraryTools({ scope, tool }: { scope: string; tool: "sh
               </div>
               <div className={l.sheets}>
                 {group.map((g) => (
-                  <button key={g.id} className={l.thumbnail} onClick={() => open(g)} aria-haspopup="dialog">
+                  <button
+                    key={g.id}
+                    className={l.thumbnail}
+                    onClick={() => {
+                      if (g.id !== sampleSheet && blockFeature("sheets")) return;
+                      open(g);
+                    }}
+                    aria-haspopup="dialog"
+                  >
                     <span className={l.frame}>
-                      <Image
-                        src={"/cheat-sheets/" + g.id + "-preview.png"}
-                        width={408}
-                        height={528}
-                        unoptimized
-                        alt=""
-                      />
+                      {limited && g.id !== sampleSheet ? (
+                        <>
+                          <span className={l.paper} aria-hidden="true" />
+                          <span className={l.cover}>
+                            <span>
+                              <PlanBadge feature="sheets" /> Unlock with Pro
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <Image
+                          src={"/cheat-sheets/" + g.id + "-preview.png"}
+                          width={408}
+                          height={528}
+                          unoptimized
+                          alt=""
+                        />
+                      )}
                     </span>
                     <span>{g.title}</span>
                   </button>
@@ -126,7 +166,9 @@ export default function LibraryTools({ scope, tool }: { scope: string; tool: "sh
           )
         );
       })}
-      {selected && <Reader guide={selected} back={() => open(undefined)} />}
+      {selected && (!limited || selected.id === sampleSheet) && (
+        <Reader guide={selected} back={() => open(undefined)} />
+      )}
     </section>
   );
 }
@@ -256,11 +298,19 @@ function Reader({ guide, back }: { guide: Guide; back: () => void }) {
           ))}
           <h3>Worked example</h3>
           <p>{guide.exercise}</p>
+          <ol type="A">
+            {guide.choices.map((choice) => (
+              <li key={choice}>{choice}</li>
+            ))}
+          </ol>
           {guide.steps.map(([term, text]) => (
             <p key={term}>
               <strong>{term}.</strong> {text}
             </p>
           ))}
+          <p>
+            <strong>Answer {"ABCD"[guide.correct]}.</strong> {guide.answer}
+          </p>
           <h3>Common trap</h3>
           <p>{guide.trap}</p>
           <h3>Try it</h3>

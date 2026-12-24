@@ -24,6 +24,7 @@ import {
   suggest,
 } from "./english-progress";
 import { EnglishArt } from "./english-visuals";
+import FinalCard from "./final/final-card";
 import ProgressReport from "./progress-report";
 import s from "./learn.module.css";
 import english from "./english.module.css";
@@ -87,7 +88,7 @@ export default function EnglishCourse({
               <div>
                 <h2>Reading and Writing</h2>
                 <p>
-                  {englishLessons.length} lessons · {units.length} checkpoints
+                  {englishLessons.length} lessons · {units.length} checkpoints · 1 final
                 </p>
               </div>
             </div>
@@ -252,6 +253,7 @@ export default function EnglishCourse({
           </section>
         );
       })}
+      {!query && <FinalCard track="english" scope={scope} />}
       {!count && (
         <div className={s.empty}>
           <Search size={25} />

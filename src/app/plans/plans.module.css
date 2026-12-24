@@ -449,7 +449,7 @@
   overflow: auto;
   margin: 42px 0 18px;
 }
-.lower table {
+.lower :is(.rates, .compare) table {
   width: 100%;
   border-spacing: 0;
   font-size: 14px;
@@ -457,8 +457,7 @@
 .compare table {
   min-width: 725px;
 }
-.lower th,
-.lower td {
+.lower :is(.rates, .compare) :is(th, td) {
   padding: 15px 9px;
   border-bottom: 1px solid #ffffff1a;
 }
@@ -590,15 +589,16 @@
   pointer-events: none;
   z-index: -1;
   background: radial-gradient(ellipse at 45% 30%, #8762ff35, transparent 65%), var(--stars);
-  mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent);
+  mask-image:
+    linear-gradient(transparent, #000 16%, #000 82%, transparent),
+    linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
 }
 .lower .compare::before {
   background: radial-gradient(ellipse at 80% 50%, #1457ac52, transparent 68%), var(--stars);
 }
 .lower .rates::before {
-  background:
-    radial-gradient(ellipse at 20% 60%, #36deb42e, transparent 60%),
-    var(--stars);
+  background: radial-gradient(ellipse at 20% 60%, #36deb42e, transparent 60%), var(--stars);
 }
 @media (prefers-reduced-motion: no-preference) {
   .lower section::before {
@@ -799,4 +799,125 @@
 }
 .checkout .hero {
   padding-top: 26px;
+}
+.receipt .confirmed {
+  width: 90px;
+  display: block;
+  margin: 0 auto 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirmed {
+    animation: congrats 0.65s ease-out;
+  }
+  @keyframes congrats {
+    0% {
+      opacity: 0;
+      transform: translateY(20px) scale(0.6);
+    }
+    60% {
+      transform: scale(1.12) rotate(-8deg);
+    }
+  }
+}
+
+.journey {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 42px 0 54px;
+}
+.journey div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  position: relative;
+}
+.journey strong {
+  font-size: 19px;
+}
+.journey span {
+  color: #becde7;
+}
+.journey svg {
+  width: 58px;
+  margin-bottom: 10px;
+}
+.journey div:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: 66%;
+  width: 76%;
+  height: 18px;
+  border-top: 2px dashed #83eadf7d;
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+@container study (max-width:700px) {
+  .journey {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+  .journey div {
+    grid-template-columns: 56px 1fr;
+    justify-items: start;
+    gap: 2px 15px;
+  }
+  .journey svg {
+    grid-row: span 2;
+    width: 46px;
+    align-self: center;
+    margin: 0;
+  }
+  .journey div::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey svg,
+  .rates > div > svg {
+    animation: driftIcon 4s ease-in-out infinite;
+  }
+  .journey div:nth-child(2) svg {
+    animation-delay: -1.25s;
+  }
+  .journey div:nth-child(3) svg {
+    animation-delay: -2.5s;
+  }
+  .cards article {
+    transition: box-shadow 0.25s;
+  }
+  .cards article:hover {
+    box-shadow: 0 0 32px color-mix(in srgb, var(--tone) 15%, transparent);
+  }
+  .cards h3 svg {
+    transition: transform 0.32s;
+  }
+  .cards article:hover h3 svg {
+    transform: rotate(-9deg) scale(1.12);
+  }
+  @supports (animation-timeline: view()) {
+    .journey div,
+    .cards article,
+    .rates table {
+      animation: riseIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0.18;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes driftIcon {
+  50% {
+    transform: translateY(-6px) rotate(5deg);
+  }
 }

@@ -6,6 +6,18 @@ Run development on Node 24 at http://localhost:4319 and open Settings → Plans 
 
 Plus costs $1.99/month for all lessons, practice analysis and advanced planning. Pro costs $4.99/month and adds the top Tutor model and higher limits. The one-time pass previews Pro through the selected SAT day. Days remaining use US Eastern calendar dates. The price schedule is in [offers.ts](../src/lib/billing/offers.ts) and displayed on /plans. Sales close at the start of the exam date and access would end at the following Eastern midnight.
 
+## Verified sandbox access on 4319
+
+A signed-in student can open /settings/subscription to see the plan verified against Stripe. The preview button copies that tier into the developer switcher. Reset preview clears only the local simulation. Checkout and parent purchases never activate restrictions by themselves.
+
+GET /api/billing/entitlements returns the signed-in student's plan, renewal or expiry timestamp, feature flags and proposed allowances. The endpoint ignores browser plan selections. It uses the server-verified Supabase user and the local ledger, verifies the Stripe session, price, payer and captured charge, and rejects refunded or disputed payments. It returns 401 for guests and 503 on verification failure. Do not treat the switcher or its cookie as authorization.
+
+The local Stripe portal configuration uses metadata app=solveplot-4319. It allows invoice history, payment method updates and cancellation at the period end. Parent-paid subscriptions have a separate payer. Students can stop renewal without access to the parent’s portal.
+
+Forward sandbox Checkout, invoice, subscription, refund and dispute events to /api/billing/webhook. The server verifies signatures, reads the current Stripe objects and records processed IDs in the local SQLite ledger. Account visits refresh purchase state even after missed webhook deliveries. The listener needs to be running for background updates.
+
+The local database, local redirect URLs, development routes and test keys are for sandbox use only. Production storage, event delivery, real usage enforcement and live billing remain separate release tasks.
+
 ## Stripe planner review
 
 Use hosted Checkout for self-service web sales, flat monthly prices, a separate free tier without card collection, the customer portal and automated recovery. Keep existing customer IDs. Use subscription invoices for Plus and Pro. For SAT passes, create a paid invoice with the exam date in metadata after one-time Checkout. Avoid sending a second payment request.

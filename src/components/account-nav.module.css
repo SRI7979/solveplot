@@ -78,17 +78,30 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  container-type: size;
+  min-width: 0;
+  margin-inline: -10px;
+  padding: 9px 10px;
+  scroll-padding: 10px;
   overscroll-behavior: contain;
-  gap: clamp(3px, 0.55dvh, 7px);
-  padding-bottom: 3px;
-  margin-bottom: 22px;
+  gap: 1px;
+  margin-bottom: 14px;
 }
 .category {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 9px 12px 2px;
+  flex: none;
+  margin: 0;
+  min-height: clamp(24px, 3cqh, 32px);
+  padding: 0 9px;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  border-radius: 10px;
   color: var(--subtle);
   font-size: 12px;
   font-weight: 600;
@@ -100,24 +113,129 @@
   height: 1px;
   background: var(--border);
 }
-.collapsed .category {
-  font-size: 0;
-  gap: 0;
-  margin: 7px 8px;
+.category svg {
+  order: 2;
+  transition: rotate 0.2s ease;
+}
+.category[aria-expanded="false"] svg {
+  rotate: -90deg;
+}
+.category:is(:hover, :focus-visible) {
+  color: var(--foreground);
+  background: var(--hover);
+}
+.links a > [data-plan-mark] {
+  margin-inline-start: auto;
+}
+.links a > svg {
+  flex: none;
+}
+.links a .navText {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sidebar .links a[data-section] {
+  min-height: clamp(26px, calc((100cqh - max(115px, 12cqh + 19px)) / 15), 46px);
+  padding: 3px 8px;
+  gap: 7px;
+  font-size: 13px;
+  letter-spacing: -0.022em;
+  border-radius: 13px;
+  line-height: 1.2;
+}
+.sidebar.collapsed .links a[data-section] {
+  padding-inline: 0;
+}
+.mobileSidebar .links a[data-section] {
+  min-height: 41px;
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+@media (max-height: 960px) {
+  .sidebar .brandRow {
+    margin-bottom: 14px;
+  }
+  .sidebar .newProblem {
+    margin-bottom: 10px;
+  }
+  .sidebar .links a[data-section] > svg {
+    width: 17px;
+    height: 17px;
+  }
+  .sidebar .links a[data-section] {
+    padding-block: 2px;
+  }
+  .sidebar .profile {
+    padding-block: 5px;
+  }
+}
+@media (max-height: 852px) {
+  .sidebar .links a[data-section] {
+    padding-block: 2px;
+    min-height: clamp(26px, calc((100cqh - 101px) / 15), 34px);
+  }
+  .sidebar .category {
+    min-height: 20px;
+    font-size: 11px;
+  }
+  .sidebar a[href="/settings/subscription"] {
+    padding: 5px 0;
+    margin-bottom: 7px;
+  }
+  .sidebar a[href="/settings/subscription"] small {
+    display: none;
+  }
+  .sidebar .links.links {
+    gap: 1px;
+  }
+  .sidebar .brandRow {
+    margin-bottom: 9px;
+  }
+  .sidebar .newProblem {
+    min-height: 35px;
+    margin-bottom: 7px;
+    padding-block: 5px;
+  }
+  .sidebar .upgrade {
+    min-height: 39px;
+  }
+  .sidebar .links {
+    margin-bottom: 1px;
+  }
+  .sidebar .offer {
+    padding-block: 7px;
+  }
+  .sidebar .profile {
+    padding-block: 2px;
+  }
+  .sidebar {
+    padding-block: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category svg {
+    transition: none;
+  }
 }
 .links a[data-section] {
-  min-height: clamp(36px, calc((100dvh - 285px) / 17), 47px);
-  padding-block: 6px;
   flex-shrink: 0;
 }
-.links.links { gap: 2px; scrollbar-color: var(--border) transparent; }
-.links a[data-section="settings"] { margin-top: auto; }
+.links.links {
+  gap: 1px;
+  scrollbar-color: var(--border) transparent;
+}
+.links a[data-section="settings"] {
+  margin-top: auto;
+}
 @media (max-height: 880px) {
-  .sidebar .brandRow, .mobileSidebar .brandRow { margin-bottom: 15px; }
-  .sidebar .newProblem, .mobileSidebar .newProblem { margin-bottom: 11px; }
-  .links { gap: 2px; }
-  .links a[data-section] { min-height: 36px; }
-  .category { margin-block: 7px 1px; }
+  .mobileSidebar .brandRow {
+    margin-bottom: 15px;
+  }
+  .mobileSidebar .newProblem {
+    margin-bottom: 11px;
+  }
 }
 .links a {
   display: flex;
@@ -264,15 +382,17 @@
 }
 /* Keep Settings visible on shorter screens. Very short windows still scroll. */
 @media (max-height: 770px) {
-  .sidebar, .mobileSidebar { padding-block: 12px 8px; }
-  .sidebar .brandRow, .mobileSidebar .brandRow { margin-bottom: 8px; }
-  .links { margin-bottom: 14px; }
-  .links a[data-section] {
-    min-height: clamp(36px, calc(10dvh - 31px), 43px);
-    padding-block: 5px;
+  .sidebar,
+  .mobileSidebar {
+    padding-block: 12px 8px;
   }
-  .category { margin-block: 3px 0; }
-  .collapsed .category { margin-block: 4px; }
+  .sidebar .brandRow,
+  .mobileSidebar .brandRow {
+    margin-bottom: 8px;
+  }
+  .links {
+    margin-bottom: 14px;
+  }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .links a:hover > svg {
@@ -374,14 +494,14 @@
   --nav-hover-glow: #9ad9ff0d;
 }
 :global(.solveplot-shell[data-palette])
-  .links a:is(:hover, :focus-visible):not([aria-current="page"]):not(:has([data-pending])) {
+  .links
+  a:is(:hover, :focus-visible):not([aria-current="page"]):not(:has([data-pending])) {
   color: var(--foreground);
   border-color: var(--nav-hover-border);
   background: var(--nav-hover-fill);
   box-shadow: 0 0 8px var(--nav-hover-glow);
 }
-:global(.solveplot-shell[data-palette])
-  .profile:is(:hover, :focus-visible):not([aria-current="page"]) {
+:global(.solveplot-shell[data-palette]) .profile:is(:hover, :focus-visible):not([aria-current="page"]) {
   color: var(--foreground);
   background: var(--nav-hover-fill);
   box-shadow: 0 0 8px var(--nav-hover-glow);
@@ -437,43 +557,82 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: auto 0 10px;
+  --press-scale: none;
+  margin: 0;
   padding: 0 10px;
   min-height: 48px;
-  background: linear-gradient(115deg,#047354,#008257 54%,#046447);
+  background: linear-gradient(115deg, #047354, #008257 54%, #046447);
   border: 1px solid #52e6ae;
   border-radius: 15px;
-  box-shadow: inset 0 1px 0 #ffffff36,0 3px #034e39,0 5px 16px #00bf8030;
+  box-shadow:
+    inset 0 1px 0 #ffffff36,
+    0 3px #034e39,
+    0 5px 16px #00bf8030;
   color: white;
   text-decoration: none;
   font: 700 15px var(--font-sans);
-  transition: filter .18s, transform .1s,box-shadow .1s;
+  transition:
+    filter 0.18s,
+    transform 0.1s,
+    box-shadow 0.1s;
 }
-.upgrade + .profile { margin-top: 0 }
-.upgrade + .profile::before {top:-72px}
-.links:has(+ .upgrade) {margin-bottom:26px}
-.upgrade svg {flex:none}
+.offer {
+  border-top: 1px solid var(--control-border);
+  padding: 12px 0 10px;
+  flex: none;
+}
+.offer + .profile {
+  margin-top: 0;
+  flex: none;
+}
+.offer + .profile::before {
+  display: none;
+}
+.sidebar .links:has(+ a) {
+  margin-bottom: 2px;
+}
+.mobileSidebar .links:has(+ a) {
+  margin-bottom: 10px;
+}
+.upgrade svg {
+  flex: none;
+}
 .upgrade strong {
-  margin-left:auto;
+  margin-left: auto;
   padding: 4px 8px;
   border-radius: 8px;
   background: #bcffda;
-  color:#064631;
-  font-size:12px;
-  white-space:nowrap;
+  color: #064631;
+  font-size: 12px;
+  white-space: nowrap;
 }
-.collapsed .upgrade {justify-content:center;padding:0}
-.upgrade:hover {filter:brightness(1.08)}
-.upgrade:active {transform:translateY(3px);box-shadow:inset 0 1px 4px #00443266}
-@media(prefers-reduced-motion:no-preference){
+.collapsed .upgrade {
+  justify-content: center;
+  padding: 0;
+}
+.upgrade:hover {
+  filter: brightness(1.08);
+}
+.offer .upgrade:is(:active, [data-pressing]) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 4px #00443266;
+}
+@media (prefers-reduced-motion: no-preference) {
   .upgrade::after {
-    content:""; position:absolute; inset:0;
-    pointer-events:none;
-    background:linear-gradient(110deg,transparent 30%,#ffffff38,transparent 70%);
-    animation:emeraldSweep 5s ease-in-out infinite;
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, #ffffff38, transparent 70%);
+    animation: emeraldSweep 5s ease-in-out infinite;
   }
 }
 @keyframes emeraldSweep {
-  0%,70% {transform:translateX(-110%)}
-  100% {transform:translateX(110%)}
+  0%,
+  70% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
 }

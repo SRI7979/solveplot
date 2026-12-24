@@ -259,7 +259,23 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       // Extra model work on a problem the student already has: the global
       // spend ceiling and the student's own tutor allowance apply, the daily
       // solve cap does not.
-      await meter.authorizeTutor((dependencies.tutorLimit ?? tutorQuestionsPerDay)());
+      if(process.env.VERCEL_ENV==="production" && process.env.SOLVEPLOT_LIVE_SALES==="enabled"){
+        const {liveSummary}=await import("./billing/live");
+        const {planAccess}=await import("./billing/access");
+        const {createAdminClient}=await import("./supabase/admin");
+        const caps=planAccess(await liveSummary(auth.user.id)).included.allowance;
+        const advanced=request.headers.get("X-Tutor-Mode")==="advanced";
+        await meter.authorizeRetry();
+        const {data,error}=await createAdminClient().rpc("reserve_plan_tutor",{
+          p_student:auth.user.id,p_max:caps.replies,p_advanced:caps.advanced,p_use_advanced:advanced
+        });
+        if(error)return errorResponse("Unable to verify Tutor access. Please try again.",503);
+        if(data!=="ok")return errorResponse(data==="rate"?"Please wait a minute before sending another message.":data==="advanced"?"Advanced limit reached. Switch to standard Tutor.":"Daily Tutor limit reached.",429);
+        if(advanced){
+          modelRequest.model=process.env.OPENAI_ADVANCED_MODEL?.trim() || "gpt-5";
+          modelRequest.reasoning={effort:"medium"};
+        }
+      }else await meter.authorizeTutor((dependencies.tutorLimit ?? tutorQuestionsPerDay)());
       const response = await callTutorModel(
         {
           client: new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 0 }),

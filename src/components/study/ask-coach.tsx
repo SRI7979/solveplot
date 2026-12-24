@@ -1,4 +1,6 @@
 "use client";
+import {blockUsage} from "@/components/preview-actions";
+import { countSample } from "@/components/plan-simulation";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import { useEffect, useRef, useState } from "react";
 import { SolvePlotTutorIcon } from "@/components/product-icons";
@@ -27,6 +29,7 @@ export default function AskCoach({
   useEffect(() => () => controller.current?.abort(), []);
   async function submit() {
     if (busy || disabled) return;
+    if (blockUsage("replies")) return;
     if (isGuest) {
       requestSignIn("tutor", location.pathname + location.search);
       return;
@@ -55,6 +58,7 @@ export default function AskCoach({
         setError(data.error || "Please try again.");
         return;
       }
+      if (process.env.NODE_ENV === "development" && !abort.signal.aborted) countSample("replies");
       setReply(data);
     } catch {
       if (!abort.signal.aborted) setError("The Tutor could not connect. Please try again.");

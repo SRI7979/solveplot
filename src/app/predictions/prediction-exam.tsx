@@ -209,6 +209,6 @@ export function WorkedSolution({ question, result }: { question: PredictionQuest
         <SolutionExplanation solution={solver} inlineTutor={false} saveControl={null} practiceControl={null} onShowCalculator={load && question.solution.rows.length > 0 ? () => load(question) : undefined} />
       </div>
     </SolutionMethods>
-    <a className={styles.source} href={question.source.url} target="_blank" rel="noreferrer">Topic source: {question.source.title}<ExternalLink size={13} aria-hidden="true" /></a>
+    {!question.source.frameworkOnly && <a className={styles.source} href={question.source.url} target="_blank" rel="noreferrer">Topic source: {question.source.title}<ExternalLink size={13} aria-hidden="true" /></a>}
   </section>;
 }

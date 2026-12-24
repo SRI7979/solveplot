@@ -1,4 +1,8 @@
 "use client";
+import {blockFeature} from "@/components/preview-actions";
+import {usePreview} from "@/components/plan-simulation";
+import {locked} from "@/lib/billing/preview-gates";
+import { PlanBadge } from "@/components/plan-badge";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -43,7 +47,11 @@ const filters = [
   { value: "In review", icon: CircleCheck },
 ];
 
-export default function Vocabulary({ scope, today: initialDay }: { scope: string; today: string }) {
+export default function Vocabulary(props: {scope:string; today:string}) {
+  const preview = usePreview();
+  return <VocabularySession key={preview?.plan ?? "open"} {...props}/>;
+}
+function VocabularySession({ scope, today: initialDay }: { scope: string; today: string }) {
   const today = useStudyDay(initialDay);
   const [reviews, save] = useStudyData<WordProgress>(scope, "words", {});
   const [tab, setTab] = useState("Explore");
@@ -69,7 +77,8 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
   const future = all
     .filter((i) => reviews[vocabulary[i][0]]?.due > today)
     .sort((a, b) => reviews[vocabulary[a][0]].due.localeCompare(reviews[vocabulary[b][0]].due));
-  const deck = [...due, ...newWords, ...future].slice(0, length);
+  const basic = locked(usePreview(), "spaced");
+  const deck = basic ? all.slice(0, length) : [...due, ...newWords, ...future].slice(0, length);
   const index = queue[pos];
   const [word, kind, meaning, sentence] = vocabulary[index] ?? vocabulary[0];
   const review = reviews[word];
@@ -85,6 +94,8 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
     })
     .sort((a, b) => vocabulary[a][0].localeCompare(vocabulary[b][0]));
   function begin(next: Mode, ids = all) {
+    if (ids === custom && blockFeature("vocabulary")) return;
+    if (ids === due && blockFeature("spaced")) return;
     setMode(next);
     setQueue(ids);
     setPos(0);
@@ -184,7 +195,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                   {[
                     {
                       title: "Flashcards",
-                      text: "Study " + length + " words in context, starting with the ones due for review.",
+                      text: basic ? "Study " + length + " words in context." : "Study " + length + " words in context, starting with the ones due for review.",
                       motif: "cards" as const,
                     },
                     {
@@ -231,12 +242,13 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                     <button
                       className={s.pill}
                       onClick={() => {
+                        if (blockFeature("vocabulary")) return;
                         setTab("Library");
                         setFilter("All words");
                         search("");
                       }}
                     >
-                      {custom.length ? "Edit set" : "Create"}{" "}
+                      <PlanBadge feature="vocabulary" />{custom.length ? "Edit set" : "Create"}{" "}
                       {custom.length ? <ChevronRight size={16} /> : <Plus size={16} />}
                     </button>
                     {!!custom.length && (
@@ -269,7 +281,11 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                       icon={<ListFilter size={16} />}
                       displayLabel={filter}
                       value={filter}
-                      onSelect={setFilter}
+                      onSelect={value => {
+                        if (value === "My set" && blockFeature("vocabulary")) return;
+                        if ((value === "Due today" || value === "In review") && blockFeature("spaced")) return;
+                        setFilter(value);
+                      }}
                       options={filters}
                     />
                   </div>
@@ -288,7 +304,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
                         aria-label={"Save " + term}
                         aria-pressed={favorites.includes(term)}
                         onClick={() =>
-                          setFavorites((words) =>
+                          !blockFeature("vocabulary") && setFavorites((words) =>
                             words.includes(term) ? words.filter((w) => w !== term) : [...words, term],
                           )
                         }
@@ -540,8 +556,7 @@ export default function Vocabulary({ scope, today: initialDay }: { scope: string
             </>
           )}
           <p className={s.muted}>
-            Words you know return after 1, 3, 7, 14 and 30 days. Missed words stay in today’s review. Progress is
-            saved in this browser.
+            {basic ? "Pro adds spaced review to your flashcards. Your progress is saved in this browser." : "Words you know return after 1, 3, 7, 14 and 30 days. Missed words stay in today’s review. Progress is saved in this browser."}
           </p>
         </div>
       )}

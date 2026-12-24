@@ -428,3 +428,37 @@
     font-size: 16px;
   }
 }
+.frame {position:relative}
+.cover {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(165deg,#06152934,#04102778);
+}
+.paper {
+  width:67%;
+  aspect-ratio:408/528;
+  background:
+    linear-gradient(#40518b 0 0) 12% 7% / 61% 6% no-repeat,
+    linear-gradient(#abcaec 0 0) 50% 27% / 85% 19% no-repeat,
+    linear-gradient(#ffdf9c 0 0) 50% 82% / 85% 15% no-repeat,
+    repeating-linear-gradient(#66768d 0 2px, transparent 2px 9px) center 64% / 85% 30% no-repeat,
+    #f8f9ff;
+  filter:blur(6px);
+  pointer-events:none;
+}
+.cover > span{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:9px 13px;
+  border-radius:99px;
+  box-shadow:0 4px 18px #07193230;
+  color:#fff;
+  background:#142137ed;
+  font-size:13px;
+  font-weight:700;
+  color-scheme:dark;
+}

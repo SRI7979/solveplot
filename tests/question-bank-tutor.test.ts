@@ -126,8 +126,8 @@ test("prediction tutoring rejects guest, forged, and missing questions before au
   dependencies.getCurrentUser = async () => ({ id: userId });
   assert.equal((await handle(ask(body({ ...source, answer: "Fake answer" })))).status, 400);
   assert.equal((await handle(ask(body({ ...source, questionId: "dec-007" })))).status, 400);
-  assert.equal((await handle(ask(body({ ...source, questionId: "dec-133" })))).status, 404);
-  assert.deepEqual(reads, ["dec-133"]);
+  assert.equal((await handle(ask(body({ ...source, questionId: "dec-221" })))).status, 404);
+  assert.deepEqual(reads, ["dec-221"]);
   assert.equal(usageReads, 0);
   assert.equal(modelRequests.length, 0);
 });

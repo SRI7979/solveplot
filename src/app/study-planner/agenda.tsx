@@ -1,4 +1,8 @@
 "use client";
+import {usePreview} from "@/components/plan-simulation";
+import {locked} from "@/lib/billing/preview-gates";
+import { PlanBadge } from "@/components/plan-badge";
+import {blockFeature} from "@/components/preview-actions";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -25,8 +29,7 @@ import {
 } from "lucide-react";
 import { dateKey, distance, plusDays, schedule } from "@/lib/study-plan";
 import { usePracticeLog } from "@/components/study/use-practice-log";
-import { studyMath } from "@/content/study-math";
-import { readingItems, variants, type Result } from "@/lib/study-tools";
+import type { Result } from "@/lib/study-tools";
 import {
   weeklyReview,
   taskId,
@@ -209,9 +212,9 @@ function AdaptiveReview({ days, adapt }: { days: ReviewDay[]; adapt: (reset: boo
       : "Next 7 days";
   return (
     <details className={p.adapt}>
-      <summary>
+      <summary onClick={e => { if (blockFeature("planner")) e.preventDefault(); }}>
         <CalendarSync size={19} aria-hidden="true" />
-        Adaptive review
+        Adaptive review <PlanBadge feature="planner" />
         <span aria-live="polite" data-active={!!changes || !!planned}>
           {status}
         </span>
@@ -288,7 +291,7 @@ function AdaptiveReview({ days, adapt }: { days: ReviewDay[]; adapt: (reset: boo
 }
 
 export default function Agenda({
-  math,
+  skills,
   today,
   scope,
   plan,
@@ -297,7 +300,7 @@ export default function Agenda({
 }: {
   today: string;
   scope: string;
-  math: SkillRef[];
+  skills: SkillRef[];
   plan: Plan | null;
   edit: () => void;
   toggle: (id: string) => void;
@@ -308,15 +311,17 @@ export default function Agenda({
   const [monthOverride, setMonth] = useState("");
   const month = monthOverride || selected;
   const [extra, save] = useStudyData<Extra[]>(scope, "extra-sessions", []);
-  const [reviews, updateReviews] = useStudyData<ReviewSchedule>(scope, "review-slots", {});
+  const basic = locked(usePreview(),"planner");
+  const [savedReviews, updateReviews] = useStudyData<ReviewSchedule>(scope, "review-slots", {});
   const [log] = useStudyData<Result[]>(scope, "practice-log", []);
   const [notes] = useStudyData<Notes>(scope, "mistake-notes", {});
   const events = usePracticeLog(scope, log);
-  const suggestions = plan
+  const reviews: ReviewSchedule = basic ? {} : savedReviews;
+  const suggestions = !basic && plan
     ? weeklyReview(
         plan,
         today,
-        [...math, ...readingItems, ...studyMath, ...variants()],
+        skills,
         events,
         notes,
         reviews,
@@ -370,6 +375,7 @@ export default function Agenda({
   }
   reviewDays.sort((a, b) => a.day.localeCompare(b.day));
   function adapt(reset: boolean) {
+    if (blockFeature("planner")) return;
     updateReviews((old) => {
       const next = { ...old };
       for (const { id, suggested } of reviewDays) {
@@ -472,7 +478,7 @@ export default function Agenda({
             Add task
           </button>
         </div>
-        {plan && test && test > today && <AdaptiveReview days={reviewDays} adapt={adapt} />}
+        {plan && test && test > today && <AdaptiveReview key={String(basic)} days={reviewDays} adapt={adapt} />}
         <div className={p.inside}>
           {view === "Month" ? (
             <div className={p.fullMonth}>{calendar}</div>

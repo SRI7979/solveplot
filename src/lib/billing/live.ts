@@ -1,0 +1,186 @@
+import "server-only";
+import Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyPurchase, priceFor, type Purchase } from "./sandbox";
+import { buildCheckoutParams } from "./checkout";
+import { resolveOffer, type Offer } from "./offers";
+
+export const site = "https://solveplot.com";
+export function liveStripe() {
+  const key = process.env.STRIPE_SECRET_KEY?.trim();
+  if (process.env.VERCEL_ENV !== "production" || !key?.startsWith("sk_live_")) return null;
+  return new Stripe(key, { maxNetworkRetries: 1, timeout: 10000 });
+}
+export function salesEnabled() {
+  return !!(
+    liveStripe() &&
+    process.env.STRIPE_WEBHOOK_SECRET?.trim().startsWith("whsec_") &&
+    process.env.SOLVEPLOT_LIVE_SALES === "enabled"
+  );
+}
+const orders = () => createAdminClient().from("live_orders");
+type Row = Purchase & { student: string; created_at: string };
+async function find(field: "student" | "customer", value: string) {
+  const { data, error } = await orders().select("*").eq(field, value).neq("state", "closed").maybeSingle();
+  if (error) throw error;
+  return data as Row | null;
+}
+async function update(row: Row, patch: Partial<Row>) {
+  const { data, error } = await orders()
+    .update({ ...patch, revision: row.revision + 1 })
+    .eq("id", row.id)
+    .eq("revision", row.revision)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Row;
+}
+async function sync(stripe: Stripe, row: Row) {
+  if (!row.session) {
+    // No link is issued until its ID is saved. Retire abandoned initializations.
+    if (Date.parse(row.created_at) + 86400000 < Date.now()) return update(row, { state: "closed" });
+    return row;
+  }
+  const verified = await verifyPurchase(stripe, row, Date.now() / 1000, true);
+  return verified.state === row.state && verified.until === row.until ? row : update(row, verified);
+}
+export async function liveSummary(student: string, refresh = false) {
+  let row = await find("student", student);
+  if (!row) return null;
+  if (refresh) row = await sync(liveStripe()!, row);
+  if (row.state === "closed") return null;
+  const offer: Offer & { parent: boolean } = JSON.parse(row.offer);
+  return {
+    ...offer,
+    state: row.state,
+    until: row.until,
+    resumable: !!row.session,
+    embedded: false,
+  };
+}
+export async function liveWebhook(request: Request, stripe: Stripe) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!secret) return new Response(null, { status: 503 });
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(
+      await request.text(),
+      request.headers.get("stripe-signature") ?? "",
+      secret,
+    );
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  if (!event.livemode || (event.account && event.account !== "acct_1Upenm3Q6AFhjGjf"))
+    return new Response(null, { status: 400 });
+  try {
+    const obj = event.data.object;
+    let customer = "customer" in obj ? obj.customer : null;
+    if (obj.object === "dispute" || obj.object === "refund") {
+      const charge = typeof obj.charge === "string" ? await stripe.charges.retrieve(obj.charge) : obj.charge;
+      customer = charge?.customer ?? null;
+    }
+    if (typeof customer === "string") {
+      let row = await find("customer", customer);
+      if (row && !row.session && obj.object === "checkout.session" && obj.client_reference_id === row.id)
+        row = await update(row, { session: obj.id });
+      // Replay and out-of-order delivery always read current Stripe state.
+      if (row) await sync(stripe, row);
+    }
+    return new Response(null, { status: 200 });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
+}
+export async function liveCheckout(stripe: Stripe, student: string, action: string, offer?: Offer) {
+  const conflict = () =>
+    Response.json({ error: "Refresh Plans to check your current purchase." }, { status: 409 });
+  let row = await find("student", student);
+  if (row) row = await sync(stripe, row);
+  if (row?.state === "closed") row = null;
+  if (row?.session) {
+    const session = await stripe.checkout.sessions.retrieve(row.session);
+    if (action === "cancel" && session.status === "open") {
+      await stripe.checkout.sessions.expire(session.id);
+      await sync(stripe, row);
+      return Response.json({ url: "/plans" });
+    }
+    const saved = JSON.parse(row.offer);
+    if (
+      action === "resume" &&
+      session.status === "open" &&
+      session.url &&
+      (!saved.date || resolveOffer({ plan: "sat", date: saved.date })?.cents === saved.cents)
+    )
+      return Response.json({ url: session.url, parent: saved.parent });
+    if (action === "stopRenewal" && typeof session.subscription === "string") {
+      await stripe.subscriptions.update(session.subscription, {
+        cancel_at_period_end: true,
+      });
+      await sync(stripe, row);
+      return Response.json({ url: "/plans" });
+    }
+    if (action === "manage" && !saved.parent && session.subscription && process.env.STRIPE_PORTAL_CONFIG) {
+      const portal = await stripe.billingPortal.sessions.create({
+        customer: row.customer,
+        configuration: process.env.STRIPE_PORTAL_CONFIG,
+        return_url: site + "/plans",
+      });
+      return Response.json({ url: portal.url });
+    }
+    return conflict();
+  }
+  if (action === "cancel" && row && !row.session) {
+    await update(row, { state: "closed" });
+    return Response.json({ url: "/plans" });
+  }
+  if (!offer || !salesEnabled()) return conflict();
+  const parent = action === "parent";
+  const price = await priceFor(stripe, offer, true);
+  if (!row) {
+    const { data, error } = await orders()
+      .insert({ student, price, offer: JSON.stringify({ ...offer, parent }) })
+      .select()
+      .single();
+    if (error) throw error;
+    row = data as Row;
+  }
+  if (row.price !== price || JSON.parse(row.offer).parent !== parent) return conflict();
+  if (!row.customer) {
+    const customer = await stripe.customers.create(
+      { metadata: { order: row.id } },
+      { idempotencyKey: "student-order-" + row.id },
+    );
+    row = await update(row, { customer: customer.id });
+  }
+  const params = buildCheckoutParams(offer.date ? { plan: "sat", date: offer.date } : { plan: offer.plan }, {
+    customerId: row.customer,
+    siteOrigin: site,
+    catalog: {
+      plusPriceId: price,
+      monthlyPriceId: price,
+      satPriceByDate: new Map([[offer.date ?? "", price]]),
+    },
+  });
+  if (parent) {
+    params.success_url = site + "/";
+    delete params.cancel_url;
+  }
+  const session = await stripe.checkout.sessions.create(
+    {
+      ...params,
+      client_reference_id: row.id,
+      invoice_creation: undefined,
+    },
+    { idempotencyKey: row.id },
+  );
+  if (
+    !session.livemode ||
+    !session.url ||
+    session.customer !== row.customer ||
+    session.amount_subtotal !== offer.cents
+  )
+    throw Error("Checkout mismatch");
+  await update(row, { session: session.id });
+  return Response.json({ url: session.url, parent });
+}

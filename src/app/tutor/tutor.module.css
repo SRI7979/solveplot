@@ -378,3 +378,5 @@
   .conversation summary svg {transition:transform .18s;}
 }
 @keyframes turnIn {from {opacity:0;translate:0 5px;}}
+.editor .advanced {border:1px solid var(--border); border-radius:999px; background:transparent;color:inherit;font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+.editor .advanced[aria-pressed=true] {color:var(--foreground);background:#71bafa30;border-color:#71bafa}
