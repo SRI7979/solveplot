@@ -124,3 +124,9 @@
   border-radius: 14px;
   background: var(--background);
 }
+@media (max-width: 520px) {
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

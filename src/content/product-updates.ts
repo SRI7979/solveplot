@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "free-plan-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Returning to Free after complimentary access",
+    summary: "When complimentary access ends, your account returns to Free unless you still have a paid plan.",
+    changes: [
+      "The new Free option in account administration removes complimentary access without canceling a paid subscription or SAT Pass.",
+      "You don’t need to create a new account to keep using the free tools.",
+    ],
+    link: { href: "/plans", label: "Compare plans" },
+    visual: "brand",
+  },
+  {
     id: "workspace-navigation-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",
