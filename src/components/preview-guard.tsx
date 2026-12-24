@@ -33,6 +33,7 @@ function Popup({
   request: RequestGate;
   close: (upgraded?: boolean) => void;
 }) {
+  const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
   const [now, tick] = useState(() => Date.now());
   const reason =
@@ -75,17 +76,17 @@ function Popup({
   const detail = feature
     ? tools[feature][2]
     : metric === "rate"
-      ? "You can send 10 messages per minute."
+      ? "Please wait a moment before sending your next message."
       : metric === "advanced"
         ? "Switch to standard Tutor to keep chatting."
         : target === "plus"
           ? "Plus includes 35 solves and 100 Tutor messages per day."
           : target === "monthly"
-            ? "Pro includes 100 daily solves and unlimited Tutor messages with a short rate limit."
+            ? "Pro includes 100 daily solves and unlimited Tutor messages."
             : "You can still practice in the question bank.";
   function upgrade() {
     if (!localPreview()) {
-      window.location.assign("/plans");
+      router.push("/plans");
       return;
     }
     if (

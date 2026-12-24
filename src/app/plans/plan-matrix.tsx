@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Art } from "./art";
-import { Check, Minus, Sparkles, BookOpen, Target, CalendarDays } from "lucide-react";
+import { Check, Sparkles, BookOpen, Target, CalendarDays } from "lucide-react";
 import { caps, names, type Tier } from "@/lib/billing/simulation";
 import { locked, tools, type Feature } from "@/lib/billing/preview-gates";
 import s from "./matrix.module.css";
@@ -16,7 +16,7 @@ const groups = [
 const details: Record<(typeof groups)[number][1], readonly (readonly [string, Feature?])[]> = {
   "Daily AI": [
     ["Desmos walkthroughs"],
-    ["Follow-up questions"],
+    ["Ask another question"],
     ["Tutor inside practice"],
     ["Advanced Tutor model", "advanced"],
     ["Explain a mistake from your notebook", "mistakes"],
@@ -74,14 +74,8 @@ function row(label: string, value: (tier: Tier) => string | number | boolean) {
       {tiers.map((t) => {
         const v = value(t);
         return (
-          <td key={t}>
-            {v === true ? (
-              <Check aria-label="Included" />
-            ) : v === false ? (
-              <Minus aria-label="Not included" />
-            ) : (
-              v
-            )}
+          <td key={t} aria-label={v === false ? "Not included" : undefined}>
+            {v === true ? <Check aria-label="Included" /> : v}
           </td>
         );
       })}
@@ -121,7 +115,7 @@ export default function PlanMatrix() {
               {row("Advanced replies", (t) => caps(t).advanced || false)}
               {row("No daily standard message cap", (t) => caps(t).replies === null)}
               {row("Photo and text input", () => true)}
-              {row("Step-by-step solutions", () => true)}
+              {row("Worked solutions", () => true)}
             </>
           ) : (
             features.map((feature) => {

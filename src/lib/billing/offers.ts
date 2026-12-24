@@ -5,7 +5,6 @@ export type Offer = {
   plan: "plus" | "monthly" | "sat";
   name: string;
   cents: number;
-  comparison?: { cents: number; percent: number };
   date?: string;
   expires?: number;
 };
@@ -40,8 +39,8 @@ export function offers(now = new Date()): Offer[] {
       return { plan: "sat" as const, date, name: "SAT pass", cents, expires: endOfExam(date) };
     });
   return [
-    { plan: "plus", name: "Plus", cents: 199, comparison: { cents: 306, percent: 35 } },
-    { plan: "monthly", name: "Pro", cents: 499, comparison: { cents: 998, percent: 50 } },
+    { plan: "plus", name: "Plus", cents: 199 },
+    { plan: "monthly", name: "Pro", cents: 499 },
     ...passes,
   ];
 }

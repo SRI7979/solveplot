@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "plan-checkout-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Review your plan before you pay",
+    summary: "See what Plus, Pro or an SAT Pass includes while you check out.",
+    changes: [
+      "Open View details to check your price and monthly renewal terms or see when your SAT Pass ends.",
+      "If the payment form takes too long to load, you can try again without losing your plan selection.",
+    ],
+    link: { href: "/plans", label: "View plans" },
+    visual: "progress",
+  },
+  {
     id: "study-plans-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

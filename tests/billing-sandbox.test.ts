@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
+import { accents, formResponse } from "../src/lib/billing/checkout-style";
 import { offers, resolveOffer, endOfExam } from "../src/lib/billing/offers";
 import {
   verifyPurchase,
@@ -65,7 +66,7 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
                   {
                     livemode: session.livemode,
                     invoice: "in_fixture",
-                    amount_paid: offer.cents,
+                    amount_paid: charge.amount_captured,
                     currency: "usd",
                     payment: {
                       payment_intent: {
@@ -107,6 +108,8 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
                   options: Stripe.RequestOptions,
                 ) => {
                   assert.equal(params.branding_settings?.display_name, "SolvePlot");
+                  assert.equal(params.branding_settings.button_color, accents[offer.plan]);
+                  assert.equal(params.branding_settings.border_style, "pill");
                   if (embed && !parent) {
                     assert.equal(params.ui_mode, "embedded_page");
                     assert.equal(params.return_url, "http://localhost:4319/plans?checkout=return");
@@ -130,6 +133,7 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
                     currency: "usd",
                     status: "open",
                     amount_total: offer.cents,
+                    amount_subtotal: offer.cents,
                     line_items: {
                       data: [{ price: { id: "price_fixture" }, quantity: 1 }],
                     },
@@ -154,6 +158,11 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
           if (parent) assert.equal(webhookOrder(db, customer), undefined);
           const refresh = () => reconcile(client, db, current(db, customer)!);
           assert.equal((await refresh())?.state, "pending");
+          const response = () => formResponse(session as unknown as Stripe.Checkout.Session);
+          if (embed && !parent) {
+            assert.match(response().headers.get("Cache-Control")!, /no-store/);
+            assert.equal((await response().json()).discount, 0);
+          } else assert.throws(response, /Inactive/);
           session.customer = "cus_other";
           await assert.rejects(refresh(), /mismatch/);
           session.customer = payer;
@@ -230,6 +239,45 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
             session.total_details = { amount_tax: 14 };
             await assert.rejects(liveCheck(), /mismatch/);
             session.amount_total = charge.amount = charge.amount_captured = offer.cents;
+          }
+          if (embed && !parent) {
+            session.status = "open";
+            const reduced = offer.cents - 50;
+            session.total_details = { amount_discount: 50, amount_tax: 0 };
+            session.amount_total = reduced;
+            if (product.date) {
+              assert.equal((await response().json()).discount, 0);
+              await assert.rejects(liveCheck(), /mismatch/);
+            } else {
+              assert.equal((await response().json()).discount, 50);
+              assert.equal((await liveCheck()).state, "pending");
+              session.amount_total = reduced - 1;
+              await assert.rejects(liveCheck(), /mismatch/);
+              session.amount_total = reduced;
+              session.status = "complete";
+              assert.throws(response, /Inactive/);
+              Object.assign(invoice, {
+                subtotal: offer.cents,
+                total: reduced,
+                amount_paid: reduced,
+                total_discount_amounts: [{ amount: 50 }],
+              });
+              assert.equal((await liveCheck()).state, "attention");
+              charge.amount = charge.amount_captured = reduced;
+              assert.equal((await liveCheck()).state, "paid");
+              Object.assign(invoice, { total_discount_amounts: [{ amount: 51 }] });
+              assert.equal((await liveCheck()).state, "attention");
+              Object.assign(invoice, {
+                total: offer.cents,
+                amount_paid: offer.cents,
+                total_discount_amounts: [],
+              });
+              charge.amount = charge.amount_captured = offer.cents;
+              assert.equal((await liveCheck()).state, "paid");
+            }
+            session.status = "complete";
+            session.total_details = {};
+            session.amount_total = offer.cents;
           }
           charge.refunded = true;
           assert.equal((await liveCheck()).until, null);

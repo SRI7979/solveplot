@@ -662,15 +662,6 @@
   filter: brightness(1.06) drop-shadow(0 0 9px color-mix(in srgb, var(--tone) 35%, transparent));
 }
 
-.checkout {
-  container: study / inline-size;
-  min-height: 100dvh;
-  background: #101638;
-}
-.checkout .page {
-  min-height: 100dvh;
-}
-.back,
 .kicker,
 .actions,
 .actions button,
@@ -679,15 +670,6 @@
   display: flex;
   align-items: center;
   gap: 9px;
-}
-.back {
-  color: #c8e8ff;
-  text-decoration: none;
-  width: fit-content;
-  margin-bottom: 30px;
-}
-.back:hover {
-  color: white;
 }
 .receipt {
   min-width: 0;
@@ -784,21 +766,6 @@
     flex: auto;
     justify-content: center;
   }
-}
-.payment {
-  margin-top: 20px;
-  min-height: 90px;
-  border-radius: 16px;
-  overflow: hidden;
-}
-.payment a {
-  color: #a4e7ff;
-}
-.checkout .layout:has(.payment) {
-  align-items: start;
-}
-.checkout .hero {
-  padding-top: 26px;
 }
 .receipt .confirmed {
   width: 90px;

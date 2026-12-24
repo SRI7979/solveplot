@@ -20,38 +20,38 @@ function Marks({ files }: { files: string[] }) {
 import s from "./plans.module.css";
 
 const rows = [
-  ["Four timed, two-module Math tests", "", "Via Bluebook", "By course"],
+  ["Four timed Math tests with two modules each", "", "Via Bluebook", "By course"],
   ["Next module based on your first six answers", "", "Varies", "By course"],
   ["Retry a miss in 1, 3 or 7 days", "", "Varies", "Varies"],
-  ["Five-minute Rush with streak scoring", "", "Varies", "Varies"],
-  ["Three end-of-course tests", "Request a quiz", "Course tests", "By course"],
+  ["Question Rush for five minutes", "", "Varies", "Varies"],
+  ["Three final tests", "Request a quiz", "Course tests", "By course"],
   ["Answer elimination and review flags", "", "Varies", "By course"],
   ["Question navigator with live answer status", "", "Varies", "By course"],
-  ["First-try accuracy and pace tracking", "", "Varies", "Varies"],
+  ["Accuracy on first attempts and time per question", "", "Varies", "Varies"],
   ["Saved practice history by skill", "", "Varies", "By course"],
   ["Vocabulary queue based on past answers", "", "Varies", "By course"],
   ["Daily review from missed questions", "", "Varies", "Varies"],
-  ["SAT Math and English", "Prompt-based", "Both subjects", "By course"],
-  ["SAT Math Solver", "Prompt-based", "Varies", "Varies"],
+  ["SAT Math and English", "By request", "Both subjects", "By course"],
+  ["SAT Math Solver", "By request", "Varies", "Varies"],
   ["Photo and typed math problems", "Model dependent", "Varies", "Varies"],
-  ["Step-by-step algebra solutions", "Prompt-based", "Worked examples", "By course"],
-  ["Desmos calculator walkthroughs", "Prompt-based", "Varies", "Varies"],
+  ["Worked algebra solutions", "By request", "Worked examples", "By course"],
+  ["Desmos calculator walkthroughs", "By request", "Varies", "Varies"],
   ["Challenge bank for tough SAT questions", "Generated", "Skill practice", "By course"],
   ["Practice analysis by skill", "", "Skill practice", "By course"],
-  ["Question Remix", "Prompt-based", "Varies", "Varies"],
-  ["Study plan by SAT date", "Prompt-based", "Self-directed", "Varies"],
+  ["Question Remix", "By request", "Varies", "Varies"],
+  ["Study plan by SAT date", "By request", "On your own", "Varies"],
   ["Practice questions", "Generated", "Skill practice", "By course"],
 
   ["Interactive Desmos lessons", "Varies", "Varies", "Varies"],
-  ["Question-by-question AI help", "Prompt-based", "Varies", "Varies"],
+  ["AI help for each question", "By request", "Varies", "Varies"],
   ["Mistake notebook", "", "Varies", "Varies"],
 
-  ["Custom practice sets", "Prompt-based", "Varies", "Varies"],
+  ["Custom practice sets", "By request", "Varies", "Varies"],
   ["Saved calculator tricks", "Varies", "Varies", "Varies"],
   ["Printable topic guides", "Generated", "Varies", "By course"],
-  ["Flashcards and quizzes", "Prompt-based", "Quizzes", "Varies"],
+  ["Flashcards and quizzes", "By request", "Quizzes", "Varies"],
 
-  ["Vocabulary review", "Prompt-based", "In context", "Varies"],
+  ["Vocabulary review", "By request", "In context", "Varies"],
 ];
 export function Comparison() {
   return (
@@ -106,7 +106,7 @@ export function Comparison() {
                 <th scope="row">{label}</th>
                 {cells.map((cell, i) => (
                   <td key={i} aria-label={cell === "" ? "Manual setup or tracking" : undefined}>
-                    {cell === "Varies" ? <span aria-label="Varies by provider">—</span> : cell}
+                    {cell}
                   </td>
                 ))}
                 <td>
@@ -119,8 +119,8 @@ export function Comparison() {
       </div>
       <p>
         AI chat means a plain conversation without connected tools. A blank means you handle setup or tracking
-        yourself. A dash means availability varies or is unverified. SolvePlot shows Pro and SAT pass
-        features.{" "}
+        yourself. “Varies” means availability depends on the provider or course. SolvePlot shows Pro and SAT
+        pass features.{" "}
         <a href="https://satsuite.collegeboard.org/practice/khan-academy">Khan Academy and Bluebook guide</a>
       </p>
     </section>

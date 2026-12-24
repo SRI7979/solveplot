@@ -11,7 +11,7 @@ export const tools = {
     "More practice tests",
     "Try the first test for free. Plus includes all four timed Math tests.",
   ],
-  finals: ["plus", "End-of-course tests", "Check everything you learned in Desmos, SAT Math and English."],
+  finals: ["plus", "Final tests", "Check everything you learned in Desmos, SAT Math and English."],
   vocabulary: ["plus", "Vocabulary sets", "Save words to your own set and practice them together."],
   sets: ["monthly", "Custom practice", "Build a set by subject, difficulty and skill."],
   lessons: ["plus", "All lessons", "Continue through every Math, English and Desmos lesson and checkpoint."],

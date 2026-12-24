@@ -1,3 +1,4 @@
+import { styleCheckout } from "../src/lib/billing/checkout-style";
 import { offers } from "../src/lib/billing/offers";
 import { priceFor, verifyPurchase } from "../src/lib/billing/sandbox";
 import { buildCheckoutParams } from "../src/lib/billing/checkout";
@@ -34,6 +35,8 @@ export async function checkSessions(stripe: Stripe) {
         params.success_url = "https://solveplot.com/";
         delete params.cancel_url;
       }
+      const embedded = process.env.VERIFY_PARENT !== "1";
+      styleCheckout(params, offer.plan, embedded);
       const id = randomUUID();
       console.log("Checking checkout");
       const session = await stripe.checkout.sessions.create({
@@ -55,7 +58,7 @@ export async function checkSessions(stripe: Stripe) {
         console.log("Checking open");
         const check = await verifyPurchase(stripe, order, Date.now() / 1000, true);
         if (
-          !session.url ||
+          (embedded ? session.ui_mode !== "embedded_page" || !session.client_secret : !session.url) ||
           session.amount_subtotal !== offer.cents ||
           check.state !== "pending" ||
           check.until

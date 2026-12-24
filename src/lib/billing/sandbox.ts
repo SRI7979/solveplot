@@ -1,3 +1,4 @@
+import { checkoutDiscount, styleCheckout } from "./checkout-style";
 import Stripe from "stripe";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -142,12 +143,7 @@ export async function startSession(
       satPriceByDate: new Map([[offer.date ?? "", price]]),
     },
   });
-  params.branding_settings = {
-    display_name: "SolvePlot",
-    background_color: "#101a34",
-    button_color: { plus: "#89d9ff", monthly: "#ffd373", sat: "#73f1ca" }[offer.plan],
-    border_style: "pill",
-  };
+  styleCheckout(params, offer.plan, !!saved.embedded);
   params.custom_text = {
     submit: { message: "SolvePlot sandbox. Use test cards only. Study features stay free." },
   };
@@ -159,12 +155,6 @@ export async function startSession(
         message: "Sandbox only. Use a test card. After payment, the student can refresh Plans in SolvePlot.",
       },
     };
-  }
-  if (!parent && saved.embedded) {
-    params.ui_mode = "embedded_page";
-    params.return_url = params.success_url;
-    delete params.success_url;
-    delete params.cancel_url;
   }
   const session = await stripe.checkout.sessions.create(
     { ...params, client_reference_id: order.id, allowed_payment_method_types: ["card"] },
@@ -252,16 +242,17 @@ export async function verifyPurchase(stripe: Stripe, order: Purchase, now: numbe
   const payer = offer.payer ?? order.customer;
   const line = session.line_items?.data[0];
   const total = session.amount_total ?? 0;
-  const validTax =
-    live &&
-    session.amount_subtotal === offer.cents &&
-    total >= offer.cents &&
-    total === offer.cents + (session.total_details?.amount_tax ?? 0);
+  const discount = checkoutDiscount(session);
+  const tax = live ? (session.total_details?.amount_tax ?? 0) : 0;
+  const expectedTotal = offer.cents - discount + tax;
+  const validTotal = discount
+    ? session.amount_subtotal === offer.cents && total === expectedTotal
+    : total === offer.cents || (live && session.amount_subtotal === offer.cents && total === expectedTotal);
   if (
     session.livemode !== live ||
     session.customer !== payer ||
     session.client_reference_id !== order.id ||
-    (total !== offer.cents && !validTax) ||
+    !validTotal ||
     (live && session.amount_subtotal != null && session.amount_subtotal !== offer.cents) ||
     session.currency !== "usd" ||
     line?.price?.id !== order.price ||
@@ -320,18 +311,26 @@ export async function verifyPurchase(stripe: Stripe, order: Purchase, now: numbe
       )
         throw Error("Subscription mismatch");
       const invoice = sub.latest_invoice;
+      // Recurring discounts can end. Verify the current invoice independently
+      // and still require a matching, captured and unreversed payment below.
+      const invoiceDiscount =
+        typeof invoice === "object" && invoice
+          ? (invoice.total_discount_amounts ?? []).reduce((sum, d) => sum + d.amount, 0)
+          : 0;
       if (["canceled", "incomplete_expired"].includes(sub.status)) state = "closed";
       else if (
         invoice &&
         typeof invoice !== "string" &&
         invoice.livemode === live &&
         invoice.status === "paid" &&
-        (invoice.amount_paid === offer.cents ||
-          (live &&
+        ((!invoiceDiscount && invoice.amount_paid === offer.cents) ||
+          ((live || discount > 0) &&
+            (!invoiceDiscount || invoiceDiscount === discount) &&
             invoice.subtotal === offer.cents &&
             invoice.amount_paid === invoice.total &&
             invoice.total ===
-              offer.cents +
+              offer.cents -
+                invoiceDiscount +
                 (invoice.total_taxes ?? [])
                   .filter((t) => t.tax_behavior === "exclusive")
                   .reduce((sum, t) => sum + t.amount, 0))) &&

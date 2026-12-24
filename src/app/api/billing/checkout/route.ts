@@ -1,3 +1,4 @@
+import { formResponse } from "@/lib/billing/checkout-style";
 import { liveStripe, site, liveCheckout } from "@/lib/billing/live";
 import { getCurrentUser } from "@/lib/auth";
 import { resolveOffer } from "@/lib/billing/offers";
@@ -109,10 +110,7 @@ export async function POST(request: Request) {
             session.ui_mode === "embedded_page" &&
             session.client_secret
           )
-            return Response.json(
-              { clientSecret: session.client_secret },
-              { headers: { "Cache-Control": "no-store" } },
-            );
+            return formResponse(session);
           if (session.url) return Response.json({ url: session.url, parent });
         }
       }

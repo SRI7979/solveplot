@@ -551,6 +551,7 @@
 }
 
 .upgrade {
+  justify-content: center;
   position: relative;
   overflow: hidden;
   flex: none;
@@ -597,17 +598,7 @@
 .upgrade svg {
   flex: none;
 }
-.upgrade strong {
-  margin-left: auto;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: #bcffda;
-  color: #064631;
-  font-size: 12px;
-  white-space: nowrap;
-}
 .collapsed .upgrade {
-  justify-content: center;
   padding: 0;
 }
 .upgrade:hover {

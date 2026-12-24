@@ -329,7 +329,6 @@ export default function AccountNav({
             >
               <CircleArrowUp size={21} strokeWidth={2.5} />
               <span className={styles.navText}>Upgrade</span>
-              {process.env.NODE_ENV==="development" && <strong className={styles.navText}>50% off</strong>}
             </Link>
           </div>
         )}

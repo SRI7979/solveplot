@@ -1,3 +1,4 @@
+import { styleCheckout, formResponse } from "./checkout-style";
 import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -49,13 +50,13 @@ export async function liveSummary(student: string, refresh = false) {
   if (!row) return null;
   if (refresh) row = await sync(liveStripe()!, row);
   if (row.state === "closed") return null;
-  const offer: Offer & { parent: boolean } = JSON.parse(row.offer);
+  const offer: Offer & { parent: boolean; embedded?: boolean } = JSON.parse(row.offer);
   return {
     ...offer,
     state: row.state,
     until: row.until,
     resumable: !!row.session,
-    embedded: false,
+    embedded: !!offer.embedded,
   };
 }
 export async function liveWebhook(request: Request, stripe: Stripe) {
@@ -109,10 +110,11 @@ export async function liveCheckout(stripe: Stripe, student: string, action: stri
     if (
       action === "resume" &&
       session.status === "open" &&
-      session.url &&
       (!saved.date || resolveOffer({ plan: "sat", date: saved.date })?.cents === saved.cents)
-    )
-      return Response.json({ url: session.url, parent: saved.parent });
+    ) {
+      if (!saved.parent && session.ui_mode === "embedded_page") return formResponse(session);
+      if (session.url) return Response.json({ url: session.url, parent: saved.parent });
+    }
     if (action === "stopRenewal" && typeof session.subscription === "string") {
       await stripe.subscriptions.update(session.subscription, {
         cancel_at_period_end: true,
@@ -139,7 +141,16 @@ export async function liveCheckout(stripe: Stripe, student: string, action: stri
   const price = await priceFor(stripe, offer, true);
   if (!row) {
     const { data, error } = await orders()
-      .insert({ student, price, offer: JSON.stringify({ ...offer, parent }) })
+      .insert({
+        student,
+        price,
+        offer: JSON.stringify({
+          ...offer,
+          parent,
+          embedded:
+            !parent && !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim().startsWith("pk_live_"),
+        }),
+      })
       .select()
       .single();
     if (error) throw error;
@@ -166,6 +177,8 @@ export async function liveCheckout(stripe: Stripe, student: string, action: stri
     params.success_url = site + "/";
     delete params.cancel_url;
   }
+  const embedded = !parent && !!JSON.parse(row.offer).embedded;
+  styleCheckout(params, offer.plan, embedded);
   const session = await stripe.checkout.sessions.create(
     {
       ...params,
@@ -176,11 +189,11 @@ export async function liveCheckout(stripe: Stripe, student: string, action: stri
   );
   if (
     !session.livemode ||
-    !session.url ||
+    (embedded ? session.ui_mode !== "embedded_page" || !session.client_secret : !session.url) ||
     session.customer !== row.customer ||
     session.amount_subtotal !== offer.cents
   )
     throw Error("Checkout mismatch");
   await update(row, { session: session.id });
-  return Response.json({ url: session.url, parent });
+  return Response.json({ url: embedded ? "/plans/checkout" : session.url, parent });
 }

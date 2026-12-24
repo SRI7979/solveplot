@@ -300,7 +300,6 @@ export default function Subscription({
           <p>
             <Clock3 />
             {countdown ? "Next slot in " + countdown : "Rolling 24 hours"}
-            {pro ? " · 10 Tutor messages/min" : ""}
           </p>
           <div className={s.row}>
             <button
