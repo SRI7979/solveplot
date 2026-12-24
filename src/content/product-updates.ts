@@ -14,6 +14,17 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "quiet-chat-sync-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "Older chats sync quietly",
+    summary: "You can start using Tutor without dismissing a chat sync popup.",
+    changes: [
+      "If an older chat cannot sync, Tutor keeps the browser copy and tries again on your next visit.",
+    ],
+    visual: "tutor",
+  },
+  {
     id: "solver-countdown-2026-12-23",
     date: "2026-12-23",
     category: "Solver",

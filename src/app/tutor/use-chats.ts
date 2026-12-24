@@ -57,25 +57,30 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
         }
         if (!original) return;
         const rows: Chat[] = JSON.parse(original);
+        if (!Array.isArray(rows)) return;
+        let complete = true;
         for (const row of rows.slice(0, 30).reverse()) {
           if (disposed) return;
-          await transfer(scope, { ...row, action: "import", revision: crypto.randomUUID() });
+          try {
+            await transfer(scope, { ...row, action: "import", revision: crypto.randomUUID() });
+          } catch (status) {
+            // A malformed or oversized entry shouldn't block other conversations.
+            if (status !== 400 && status !== 413) return;
+            complete = false;
+          }
         }
-        if (localStorage.getItem(key) === original) localStorage.removeItem(key);
+        if (complete && localStorage.getItem(key) === original) localStorage.removeItem(key);
         if (!disposed) await refresh(true);
       } catch {
-        if (!disposed)
-          notify({
-            message: "Some older chats couldn’t sync. Their browser copies are still here.",
-            retry: migrate,
-          });
+        // Keep the original for a quiet retry the next time Tutor opens.
+        return;
       }
     }
     void migrate();
     return () => {
       disposed = true;
     };
-  }, [guest, scope, notify, refresh]);
+  }, [guest, scope, refresh]);
 
   useEffect(() => {
     if (!historyOpen || guest) return;
