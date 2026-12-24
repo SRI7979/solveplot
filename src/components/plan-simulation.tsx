@@ -33,8 +33,12 @@ export async function refreshAccess() {
     const response = await fetch("/api/billing/entitlements", { cache: "no-store" });
     if (response.ok) {
       const result = await response.json();
-      if (result.environment === "live" && result.enforced)
-        value = { ...fresh, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
+      if (result.environment === "live" && result.enforced) {
+        const skew = Date.now() - (result.serverTime ?? Date.now());
+        const slots = Object.fromEntries(Object.entries(result.slots ?? {}).flatMap(([key, at]) =>
+          typeof at === "number" ? [[key,at+skew]] : []));
+        value = { ...fresh, slots, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
+      }
     }
   } finally {
     if (seq === requestNumber) {

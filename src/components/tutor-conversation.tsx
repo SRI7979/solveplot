@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, ChevronRight, Copy, CornerUpLeft, History, Plus, RotateCcw, Square } from "lucide-react";
+import { useGuestAuth } from "./guest-auth-provider";
+import { TutorInput, TutorNotice, useTutorAvailability } from "./tutor-availability";
 import type { Tutor } from "./tutor-panel";
 import { SolvePlotTutorIcon } from "./product-icons";
 import MathExpression from "./math-expression";
@@ -34,22 +36,47 @@ function CopyButton({ text, label = "Copy response" }: { text: string; label?: s
   </span>;
 }
 
-/** Shared presentation only. History stays in memory for this question/selection. */
+/** Question history shares the same account records as the main Tutor. */
 export default function TutorConversation({ tutor, footer }: { tutor: Tutor; footer?: ReactNode }) {
   const { view } = tutor;
+  const { lock } = useTutorAvailability();
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = useRef<HTMLDivElement>(null);
   const historyRegion = useRef<HTMLDivElement>(null);
   const historyTrigger = useRef<HTMLButtonElement>(null);
   const [question, setQuestion] = useState(view.status === "draft" || view.status === "error" ? view.ask.question ?? "" : "");
+  const { isGuest } = useGuestAuth();
+  const [synced, setSynced] = useState<Ready[]>();
+  const [notice, setNotice] = useState("");
+  const [fetching, setFetching] = useState(false);
   const [saved, setSaved] = useState<Ready[]>([]);
   const [past, setPast] = useState<Ready | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const busy = view.status === "loading";
   const shown = past ?? view;
-  const entries = view.status === "ready" && !saved.some(item => item.answer === view.answer)
+  const local = view.status === "ready" && !saved.some(item => item.answer === view.answer)
     ? [...saved, view] : saved;
+  const entries = synced ?? local;
+
+  async function toggleHistory() {
+    setHistoryOpen(!historyOpen);
+    if (historyOpen || !tutor.source || isGuest || fetching) return;
+    setFetching(true);
+    try {
+      const response = await fetch("/api/tutor/chats/question", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tutor.source),
+      });
+      if (!response.ok) throw new Error();
+      const data: Ready[] = await response.json();
+      setSynced([...data.reverse(), ...local.filter(item => item.answer.unsynced)]);
+    } catch {
+      setSynced(undefined);
+      setNotice("History couldn't sync. Reopen it to try again.");
+    } finally {
+      setFetching(false);
+    }
+  }
 
   useEffect(() => {
     const element = input.current;
@@ -76,20 +103,21 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
   };
   const suggest = (value: string) => { setQuestion(value); input.current?.focus({ preventScroll: true }); };
   const submit = () => {
-    if (busy || !question.trim()) return;
+    if (busy || lock || !question.trim()) return;
     remember(); setPast(null); setHistoryOpen(false);
     tutor.submit(question); setQuestion("");
   };
 
   return <div className={styles.conversation} data-tutor-conversation data-tutor-panel data-testid="tutor-panel">
+    {notice && <TutorNotice close={() => setNotice("")}>{notice}</TutorNotice>}
     <div ref={historyRegion} className={styles.toolbar} onKeyDown={event => {
       if (event.key === "Escape" && historyOpen) {
         event.preventDefault(); event.stopPropagation(); setHistoryOpen(false); historyTrigger.current?.focus();
       }
     }}>
       <button ref={historyTrigger} type="button" className={styles.toolbarButton} disabled={busy}
-        aria-expanded={historyOpen} aria-controls={`${id}-history`} onClick={() => setHistoryOpen(!historyOpen)}>
-        <History size={19} aria-hidden="true" />History{entries.length > 0 && <span className={styles.count}>{entries.length}</span>}
+        aria-expanded={historyOpen} aria-controls={`${id}-history`} onClick={toggleHistory}>
+        <History size={19} aria-hidden="true" />History
       </button>
       <button type="button" className={styles.toolbarButton} onClick={() => {
         remember(); setPast(null); setHistoryOpen(false); setQuestion("");
@@ -97,23 +125,23 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
       }}><Plus size={19} aria-hidden="true" />New</button>
       {historyOpen && <div id={`${id}-history`} className={styles.history} role="region" aria-label="Question history">
         <p>Recent answers for this question</p>
-        {entries.length ? [...entries].reverse().map((item, index) => <button type="button" key={index}
+        {fetching ? <p className={styles.historyEmpty}>Loading answers…</p> : entries.length ? [...entries].reverse().map((item, index) => <button type="button" key={index}
           onClick={() => { setPast(item); setHistoryOpen(false); messages.current?.scrollTo({ top: 0 }); historyTrigger.current?.focus(); }}>
           <span className={styles.historyIcon}><History size={17} aria-hidden="true" /></span><span className={styles.historyLabel}>{item.ask.question || item.answer.title}</span><ChevronRight size={16} aria-hidden="true" />
-        </button>) : <p className={styles.historyEmpty}>Your answers will appear here during this session.</p>}
+        </button>) : <p className={styles.historyEmpty}>Your answers for this question will appear here.</p>}
       </div>}
     </div>
 
     <div ref={messages} className={styles.messages}>
       {shown.status === "draft" ? <div className={styles.welcome}>
         <span className={styles.welcomeMark}><SolvePlotTutorIcon size={42} /></span>
-        <h2>What would you like to ask?</h2>
+        <h2>{lock ? "SolvePlot Tutor" : "What would you like to ask?"}</h2>
         {isRow && <p>Ask about calculator line {view.ask.selection.kind === "row" ? view.ask.selection.row : ""}.</p>}
-        <div className={styles.starters}>
+        {!lock && <div className={styles.starters}>
           {(isRow ? ROW_STARTERS : STARTERS).map(suggestion => <button type="button" key={suggestion} onClick={() => suggest(suggestion)}>
             <span>{suggestion}</span><ChevronRight size={17} aria-hidden="true" />
           </button>)}
-        </div>
+        </div>}
       </div> : <div className={styles.exchange}>
         <div className={styles.userMessage}>{shown.ask.question || "Explain this step by step"}</div>
         <article className={styles.answer} aria-label="SolvePlot response" aria-busy={busy}>
@@ -121,14 +149,11 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
             <SolvePlotTutorIcon size={22} /><span>Thinking it through<span className={styles.dots} aria-hidden="true"><i /><i /><i /></span></span>
           </div> : <>
             <div className={styles.author}><SolvePlotTutorIcon size={22} /><span>SolvePlot</span></div>
-            {shown.status === "error" ? <div className={styles.error}>
-              <p role="alert">{shown.message}</p>
-              <div className={styles.errorActions}>
-                <button type="button" onClick={() => { suggest(shown.ask.question ?? ""); tutor.edit(true); }}>Edit question</button>
-                <button type="button" onClick={tutor.retry}>Try again</button>
-              </div>
-            </div> : shown.status === "stopped" ? <div className={styles.errorActions}>
-              <p role="status">Response stopped</p><button type="button" onClick={tutor.retry}>Try again</button>
+            {shown.status === "error" ? <TutorNotice
+              close={() => { suggest(shown.ask.question ?? ""); tutor.edit(true); }}
+              retry={lock ? undefined : tutor.retry}
+            >{shown.message}</TutorNotice> : shown.status === "stopped" ? <div className={styles.errorActions}>
+              <p role="status">Response stopped</p><button type="button" disabled={!!lock} onClick={tutor.retry}>Try again</button>
             </div> : <>
               <div className={styles.response}>
                 <h3>{shown.answer.title}</h3>
@@ -145,8 +170,8 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
                 </>}
               </div>
               <ResponseActions text={[shown.answer.title, shown.answer.meaning, shown.answer.whyHere, shown.answer.example?.description, ...(shown.answer.example?.rows ?? [])].filter(Boolean).join("\n\n")}
-                onRetry={past ? undefined : () => { remember(); tutor.submit(shown.ask.question ?? ""); }}
-                onSuggest={suggest} />
+                onRetry={past || lock ? undefined : () => { remember(); tutor.submit(shown.ask.question ?? ""); }}
+                onSuggest={lock ? undefined : suggest} />
               {!past && footer && <div className={styles.practice}>{footer}</div>}
             </>}
           </>}
@@ -154,9 +179,9 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
       </div>}
     </div>
 
-    <form className={styles.composer} data-textbox="multiline" onSubmit={event => { event.preventDefault(); submit(); }}>
+    <div className={styles.frame}><TutorInput lock={busy ? null : lock}><form className={styles.composer} data-textbox="multiline" onSubmit={event => { event.preventDefault(); submit(); }}>
       <label htmlFor={`${id}-input`} className={styles.srOnly}>Ask SolvePlot a question</label>
-      <textarea id={`${id}-input`} ref={input} rows={1} maxLength={500} value={question} placeholder="Ask a question…"
+      <textarea disabled={!!lock} id={`${id}-input`} ref={input} rows={1} maxLength={500} value={question} placeholder="Ask a question…"
         onChange={event => setQuestion(event.target.value)} onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault(); event.currentTarget.form?.requestSubmit();
@@ -168,7 +193,7 @@ export default function TutorConversation({ tutor, footer }: { tutor: Tutor; foo
           {busy ? <Square size={17} fill="currentColor" aria-hidden="true" /> : <ArrowUp size={24} strokeWidth={2.5} aria-hidden="true" />}
         </button>
       </div>
-    </form>
+    </form></TutorInput></div>
   </div>;
 }
 

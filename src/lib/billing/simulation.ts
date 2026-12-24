@@ -7,6 +7,7 @@ export type Tier = z.infer<typeof tier>;
 export const names = { free: "Free", plus: "Plus", monthly: "Pro", sat: "SAT pass" };
 const sample = z.object({
   plan: tier,
+  slots: z.object({ daily:z.number().optional(), advanced:z.number().optional(), rate:z.number().optional() }).optional(),
   unlockId: z.uuid().optional(),
   giftNote: z.string().max(160).optional(),
   gifted: z.boolean().optional(),

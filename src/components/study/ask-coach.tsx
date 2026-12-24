@@ -1,6 +1,7 @@
 "use client";
 import {blockUsage} from "@/components/preview-actions";
-import { countSample } from "@/components/plan-simulation";
+import { TutorLock, TutorNotice, useTutorAvailability } from "@/components/tutor-availability";
+import { countSample, refreshAccess } from "@/components/plan-simulation";
 import { useGuestAuth } from "@/components/guest-auth-provider";
 import { useEffect, useRef, useState } from "react";
 import { SolvePlotTutorIcon } from "@/components/product-icons";
@@ -22,6 +23,7 @@ export default function AskCoach({
   disabled?: boolean;
 }) {
   const { isGuest, requestSignIn } = useGuestAuth();
+  const { lock } = useTutorAvailability();
   const [reply, setReply] = useState<{ title: string; meaning: string; whyHere: string }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +55,9 @@ export default function AskCoach({
         requestSignIn("tutor", location.pathname + location.search);
         return;
       }
+      void refreshAccess().catch(() => {});
       const data = await response.json();
+      if (data?.kind === "tutor_cap" && data.metric) return;
       if (!response.ok) {
         setError(data.error || "Please try again.");
         return;
@@ -68,13 +72,13 @@ export default function AskCoach({
   }
   return (
     <div className={styles.ask}>
-      {!reply && (
+      {lock && !busy ? <TutorLock {...lock} /> : !reply && (
         <button type="button" className={s.button} disabled={busy || disabled} onClick={submit}>
           <SolvePlotTutorIcon size={18} />
           {busy ? "Thinking…" : label}
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <TutorNotice close={() => setError("")}>{error}</TutorNotice>}
       {reply && (
         <article className={chat.conversation} aria-live="polite">
           <div className={chat.author}>
@@ -91,7 +95,7 @@ export default function AskCoach({
           </div>
           <ResponseActions
             text={[reply.title, reply.meaning, reply.whyHere].join("\n\n")}
-            onRetry={busy ? undefined : submit}
+            onRetry={busy || lock ? undefined : submit}
           />
           {busy && <p role="status">Thinking…</p>}
           <Link href="/tutor" className={s.mutedLink}>

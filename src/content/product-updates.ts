@@ -14,6 +14,21 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "tutor-history-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Pick up a Tutor chat on another device",
+    summary: "Sign in to reopen your last 30 Tutor conversations from any device.",
+    changes: [
+      "Open Tutor on a device you used before to bring over chats saved there under your account.",
+      "Find answers from practice in Tutor history or reopen them on the original question.",
+      "A lock over the input shows how many messages you used and counts down to your next one. Your draft stays in place.",
+      "Tap the pink brain to see when Advanced returns. You can keep using standard messages if you have some left.",
+    ],
+    link: { href: "/tutor", label: "Open Tutor" },
+    visual: "tutor",
+  },
+  {
     id: "gift-messages-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

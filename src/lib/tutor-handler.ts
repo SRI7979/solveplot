@@ -25,6 +25,8 @@ import {
   type SavedTrick,
   type SavedTrickInput,
   type TutorContext,
+  type TutorRequest,
+  type TutorAnswer,
   type TutorSource,
 } from "@/lib/tutor";
 
@@ -37,6 +39,7 @@ export type TutorDependencies = {
   getCache: () => SolveCache;
   getProblem: GetProblem;
   /** Authenticated bank questions are resolved from the prewritten server catalog. */
+  recordQuestion?: (student: string, id: string, request: TutorRequest, answer: TutorAnswer) => Promise<void>;
   getBankContext?: (questionId: string) => Promise<TutorContext | null>;
   /** Where the tutor call's usage and cost is recorded, and the spend ceiling is checked. */
   getUsage: () => UsageStore;
@@ -209,6 +212,8 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       if (crossSite(request)) return errorResponse("Send requests from the Desmo website.", 403);
       const auth = await signedIn(dependencies.getCurrentUser);
       if (!auth.user) return auth.failure!;
+      if (request.headers.has("X-Chat-Scope") && request.headers.get("X-Chat-Scope") !== "user:" + auth.user.id)
+        return errorResponse("Sign in again to continue.",401);
       userId = auth.user.id;
       const payload = await request.json().catch(() => null);
       let modelRequest: Record<string, unknown>;
@@ -216,6 +221,7 @@ export function createTutorHandler(dependencies: TutorDependencies) {
       let origin = "study";
       let selected = "question";
       let wantsPractice = false;
+      let questionRequest: TutorRequest | undefined;
       if (payload?.mode === "study") {
         const chat = studyRequest.safeParse(payload);
         if (!chat.success) return errorResponse("Enter a question up to 2,000 characters.", 400);
@@ -228,6 +234,7 @@ export function createTutorHandler(dependencies: TutorDependencies) {
         const body = tutorRequestSchema.safeParse(payload);
         if (!body.success) return errorResponse("Highlight part of this solution to ask about.", 400);
         const { source, selection, practice, question } = body.data;
+        if (!practice) questionRequest = body.data;
         if (source.kind === "bank" && practice) return errorResponse("Choose another prewritten question from the question bank.", 400);
         const resolved = await resolveContext(source, auth.user.id, dependencies);
         if (!resolved.context) return resolved.failure!;
@@ -270,7 +277,8 @@ export function createTutorHandler(dependencies: TutorDependencies) {
           p_student:auth.user.id,p_max:caps.replies,p_advanced:caps.advanced,p_use_advanced:advanced
         });
         if(error)return errorResponse("Unable to verify Tutor access. Please try again.",503);
-        if(data!=="ok")return errorResponse(data==="rate"?"Please wait a minute before sending another message.":data==="advanced"?"Advanced limit reached. Switch to standard Tutor.":"Daily Tutor limit reached.",429);
+        if(data!=="ok") return errorResponse("Your next message will be available shortly.",429,
+          { kind: "tutor_cap", metric: data });
         if(advanced){
           modelRequest.model=process.env.OPENAI_ADVANCED_MODEL?.trim() || "gpt-5";
           modelRequest.reasoning={effort:"medium"};
@@ -303,6 +311,14 @@ export function createTutorHandler(dependencies: TutorDependencies) {
         costUsd: meter.costUsd(),
         durationMs: Date.now() - startedAt,
       });
+      if (questionRequest && dependencies.recordQuestion) {
+        try {
+          await dependencies.recordQuestion(auth.user.id, diagnosticId, questionRequest, answer);
+        } catch {
+          // Keep the answer usable even if chat storage is temporarily unavailable.
+          return Response.json({ ...answer, unsynced: true }, { headers: { "Cache-Control": "no-store" } });
+        }
+      }
       return Response.json(answer, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       if (error instanceof TutorCapError) {

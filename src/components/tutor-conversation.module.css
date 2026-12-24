@@ -84,12 +84,14 @@
 .conversation .error p,.conversation .errorActions p { color: var(--chat-muted); font-size: 15px; line-height: 1.6; margin: 0 0 15px; }
 .errorActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .conversation .errorActions button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--chat-line); border-radius: 999px; background: var(--chat-surface); color: var(--chat-text); font-size: 14px; }
-.composer { flex: none; display:flex; align-items:flex-end; gap:10px; margin: 8px 16px 16px; padding: 8px 8px 8px 17px; border: 1px solid var(--chat-line); border-radius: 25px; background: var(--chat-surface); transition: border-color 150ms, box-shadow 150ms; }
+.composer { flex: none; display:flex; align-items:flex-end; gap:10px; margin:0; padding: 8px 8px 8px 17px; border: 1px solid var(--chat-line); border-radius: 25px; background: var(--chat-surface); transition: border-color 150ms, box-shadow 150ms; }
 .composer:hover { border-color: color-mix(in srgb, var(--chat-blue) 40%, var(--chat-line)); box-shadow: 0 0 12px rgb(139 214 255 / 10%); }
 .composer:focus-within { border-color: color-mix(in srgb, var(--chat-blue) 55%, var(--chat-line)); box-shadow: 0 0 12px rgb(139 214 255 / 10%); }
 .conversation .composer textarea { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; max-height: 160px; padding: 5px 0; resize: none; outline: 0; border: 0; border-radius: 0; background: transparent; color: var(--chat-text); box-shadow: none; font: 400 16px/26px var(--font-sans); }
 .conversation .composer textarea:is(:focus,:focus-visible,:hover) { outline: none; border: 0; background: transparent; box-shadow: none; }
 .composer textarea::placeholder { color: var(--chat-muted); opacity: 1; }
+.frame { flex:none; min-width:0; margin:8px 16px 16px; }
+.conversation .composer textarea:disabled { max-height: 36px; overflow:hidden; }
 .composerBottom { display: flex; justify-content: flex-end; align-items: center; }
 .conversation.conversation .send { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--chat-text); color: var(--chat-bg); }
 .conversation.conversation .send:hover:not(:disabled) { color: var(--chat-bg); background: var(--chat-text); box-shadow: 0 0 14px rgb(139 214 255 / 20%); }
@@ -97,7 +99,7 @@
 @media (max-width: 480px) {
   .messages { padding: 23px 18px 20px; }
   .toolbar { padding-inline: 10px; }
-  .composer { margin: 8px 12px max(12px, env(safe-area-inset-bottom)); }
+  .frame { margin: 8px 12px max(12px, env(safe-area-inset-bottom)); }
   .conversation .welcome h2 { font-size: 27px; }
   .welcome { padding: 18px 0 28px; }
 

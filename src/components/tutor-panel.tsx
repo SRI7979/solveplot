@@ -1,6 +1,6 @@
 "use client";
 import {blockUsage} from "@/components/preview-actions";
-import { countSample } from "@/components/plan-simulation";
+import { countSample, refreshAccess } from "@/components/plan-simulation";
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -40,11 +40,12 @@ type TutorView =
   | { status: "draft"; ask: Ask }
   | { status: "loading"; ask: Ask }
   | { status: "stopped"; ask: Ask }
-  | { status: "ready"; ask: Ask; answer: TutorAnswer; practice: Practice }
+  | { status: "ready"; ask: Ask; answer: TutorAnswer & { unsynced?: boolean }; practice: Practice }
   | { status: "error"; ask: Ask; message: string };
 
 const IDLE: TutorView = { status: "idle" };
 const JSON_HEADERS = { "Content-Type": "application/json" };
+class TutorLocked extends Error {}
 class TutorSignInRequired extends Error {}
 
 function sourceKey(source: TutorSource | null): string {
@@ -69,7 +70,9 @@ async function askTutor(
     }),
     signal,
   });
+  void refreshAccess().catch(() => {});
   const data = await response.json().catch(() => null);
+  if (data?.kind === 'tutor_cap' && data.metric) throw new TutorLocked();
   if (response.status === 401) throw new TutorSignInRequired("Sign in to continue with the AI Tutor.");
   if (!response.ok || !data || typeof data.meaning !== "string") {
     throw new Error(
@@ -161,6 +164,7 @@ export function useTutor(source: TutorSource | null): Tutor {
       },
       (error: unknown) => {
         if (controller.signal.aborted || request.current !== controller) return;
+        if (error instanceof TutorLocked) return setState({ key, view: { status: "draft", ask: current } });
         if (error instanceof TutorSignInRequired) requestSignIn("tutor");
         setState({
           key,
@@ -234,6 +238,7 @@ export function useTutor(source: TutorSource | null): Tutor {
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
+        if (error instanceof TutorLocked) return setState({ key, view: ready });
         if (error instanceof TutorSignInRequired) requestSignIn("practice");
         setState({
           key,
@@ -578,7 +583,9 @@ export function SaveTrickButton({ source }: { source: TutorSource }) {
         headers: JSON_HEADERS,
         body: JSON.stringify(remove ? { id: current.id } : { source }),
       });
-      const data = await response.json().catch(() => null);
+      void refreshAccess().catch(() => {});
+  const data = await response.json().catch(() => null);
+  if (data?.kind === 'tutor_cap' && data.metric) throw new TutorLocked();
       if (response.status === 401) requestSignIn("save");
       // Removing a trick that is already gone is still removed.
       if (!response.ok && !(remove && response.status === 404)) {

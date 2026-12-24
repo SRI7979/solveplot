@@ -64,7 +64,7 @@ export default function LimitPreview({
         ? "You’ve used today’s solves"
         : mode === "advanced"
           ? "Advanced replies used up"
-          : "Daily Tutor limit reached";
+          : "Your next Tutor message";
   const note = unavailable
     ? `Plus includes ${daily.plus.advanced} advanced replies a day. Pro and SAT pass include ${daily.monthly.advanced}.`
     : burst

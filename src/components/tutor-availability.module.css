@@ -1,0 +1,257 @@
+.group,
+.lock {
+  --pink: light-dark(#a82262, #ffadd3);
+  --tone: light-dark(#1764a2, #91d7ff);
+}
+.group {
+  position: relative;
+  margin-bottom: 3px;
+}
+.group button.brain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 15px;
+  border: 1px solid color-mix(in srgb, var(--pink) 48%, var(--border));
+  background: color-mix(in srgb, var(--pink) 10%, var(--paper));
+  color: var(--pink);
+  border-radius: 999px;
+  box-shadow: 0 3px color-mix(in srgb, var(--pink) 37%, var(--border));
+  font: 700 13px/1.3 var(--display);
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background 0.18s;
+}
+.group button.brain:hover {
+  background: color-mix(in srgb, var(--pink) 18%, var(--paper));
+  color: var(--pink);
+}
+.group button.brain:is([aria-pressed="true"], [aria-expanded="true"]) {
+  color: #52102f;
+  background: linear-gradient(120deg, #ffd2ea, #ff99c5);
+  border-color: #ffa3cd;
+  box-shadow:
+    0 3px #c25d8d,
+    0 4px 14px #ff68b128;
+}
+.group button.brain:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.brain span {
+  position: relative;
+  display: flex;
+}
+.brain span svg + svg {
+  position: absolute;
+  bottom: -3px;
+  right: -5px;
+  border-radius: 5px;
+  padding: 1px;
+  color: var(--paper);
+  background: var(--pink);
+  stroke-width: 2.6;
+}
+.pop {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: -6px;
+  z-index: 2;
+  width: min(328px, calc(100vw - 60px));
+  padding: 16px;
+  border-radius: 20px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 14px 44px #04163430;
+  border: 1px solid color-mix(in srgb, var(--pink) 30%, var(--border));
+}
+.pop > span {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.lock {
+  box-sizing: border-box;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 22px clamp(14px, 3vw, 26px);
+  color: var(--foreground);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tone) 9%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, var(--border));
+  border-radius: 24px;
+  font: 500 14px/1.4 var(--font-sans);
+}
+.clear,
+.under {
+  display: contents;
+}
+.frost {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 5px 24px #071b3310;
+  overflow: hidden;
+}
+.frost .under,
+.frost .lock {
+  grid-area: 1 / 1;
+}
+.frost .under {
+  display: grid;
+  pointer-events: none;
+  user-select: none;
+  filter: blur(4px);
+  opacity: 0.65;
+}
+.frost .lock {
+  position: relative;
+  justify-content: center;
+  gap: clamp(9px, 2vw, 16px);
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 70%),
+    color-mix(in srgb, var(--surface) 52%, transparent);
+  padding: 15px clamp(10px, 2vw, 22px);
+}
+.frost .meter {
+  max-width: 295px;
+}
+.frost .seal {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.pop .lock {
+  --tone: var(--pink);
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+}
+.seal {
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+}
+.pop .seal {
+  width: 34px;
+  height: 34px;
+}
+.meter {
+  flex: 1;
+  min-width: 0;
+}
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.caption strong {
+  font-weight: 700;
+  text-wrap: balance;
+}
+.caption span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  font-weight: 700;
+}
+.track {
+  margin-top: 9px;
+  height: 5px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 16%, var(--paper));
+  overflow: hidden;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 65%, var(--surface)), var(--tone));
+}
+.notice {
+  margin: auto;
+  width: min(360px, 92vw);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 25px;
+  color: var(--foreground);
+  background: var(--surface);
+  box-shadow: 0 16px 50px #08162a40;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.notice::backdrop {
+  background: #08142466;
+  backdrop-filter: blur(5px);
+}
+.notice button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: var(--foreground);
+  color: var(--paper);
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+}
+.notice button:first-child {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.notice p[role="alert"] {
+  margin: 12px 0;
+  color: inherit;
+}
+@media (max-height: 400px) {
+  .pop {
+    padding: 10px 14px;
+    bottom: calc(100% + 8px);
+  }
+  .pop > span {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .pop .track {
+    margin-top: 5px;
+  }
+  .pop .caption {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop,
+  .notice[open] {
+    animation: appear 0.18s ease-out;
+  }
+  .track div {
+    transition: width 0.45s linear;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

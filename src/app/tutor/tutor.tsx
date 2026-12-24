@@ -1,10 +1,10 @@
 "use client";
-import {blockUsage, blockFeature} from "@/components/preview-actions";
-import { countSample, usePreview } from "@/components/plan-simulation";
+import { countSample, refreshAccess } from "@/components/plan-simulation";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useStudyData } from "@/components/study/use-study-data";
+import { useChats, type Chat, type Problem, type Turn } from "./use-chats";
+import { BrainButton, TutorInput, TutorNotice, useTutorAvailability } from "@/components/tutor-availability";
 import PassageTable from "@/components/study/reading-table";
 import {
   ArrowLeft,
@@ -15,8 +15,8 @@ import {
   Percent,
   PenLine,
   BookOpen,
-  ChevronRight, SquarePen,
-
+  ChevronRight,
+  SquarePen,
   History,
   Trash2,
   MessageCircle,
@@ -32,10 +32,7 @@ import MathText from "@/components/math-text";
 import chatStyles from "@/components/tutor-conversation.module.css";
 import StudySky from "@/components/cloud/study-sky";
 import t from "./tutor.module.css";
-import { Art } from "../plans/art";
 
-type Turn = { question: string; title: string; answer?: string; explanation: string };
-type Chat = { id: string; english?: string; turns: Turn[] };
 const examples: Turn[] = [
   {
     question: "How do I solve 3x + 8 = 29 in Desmos?",
@@ -94,10 +91,12 @@ export default function StudyTutor({
   signedIn: boolean;
   scope: string;
 }) {
-  const [recent, save] = useStudyData<Chat[]>(scope, "tutor-chats", []);
+  const [problem, notify] = useState<Problem>();
+  const [revision, setRevision] = useState<string>();
   const [active, setActive] = useState("");
   const [english, setEnglish] = useState(initialId);
   const [historyOpen, showHistory] = useState(false);
+  const { recent, read, save, erase, syncing, loading } = useChats(scope, historyOpen, notify);
   const historyPanel = useRef<HTMLDivElement>(null);
   const historyToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -132,30 +131,41 @@ export default function StudyTutor({
         ]
       : [],
   );
-  const preview = usePreview();
+  const { lock, advancedReset, advancedAllowance, enabled, eligible } = useTutorAvailability();
   const [advanced, toggleAdvanced] = useState(false);
   const [draft, edit] = useState(prompt);
   const { requestSignIn } = useGuestAuth();
   const tutorPath = reading ? "/tutor?english=" + reading.id : "/tutor";
-  const [error, report] = useState("");
+
   const [pending, setPending] = useState("");
   const [retrying, setRetrying] = useState(false);
-  const busy = Boolean(pending);
+  const busy = Boolean(pending) || syncing;
+  const useAdvanced = advanced && eligible && !advancedReset;
+  useEffect(()=>{
+    if (!advancedReset && eligible) return;
+    const frame = requestAnimationFrame(()=>toggleAdvanced(false));
+    return ()=>cancelAnimationFrame(frame);
+  },[advancedReset,eligible]);
   function append(answer: Turn, replace = false) {
     const id = active || crypto.randomUUID();
     const next = [...(replace ? turns.slice(0, -1) : turns), answer];
     setActive(id);
     setTurns(next);
-    save((chats) => [{ id, english, turns: next }, ...chats.filter((c) => c.id !== id)].slice(0, 30));
+    const token = crypto.randomUUID();
+    void save({ id, english, turns: next, revision: token }, revision, (saved) => {
+      setRevision(saved.revision);
+      setActive(saved.id);
+    });
   }
   function openChat(chat?: Chat) {
     if (busy) return;
     setActive(chat?.id ?? "");
+    setRevision(chat?.revision);
     setEnglish(chat?.english);
     setTurns(chat?.turns ?? []);
     showHistory(false);
     remove("");
-    report("");
+    notify(undefined);
     edit("");
     if (initialId || prompt) window.history.replaceState(null, "", "/tutor");
     requestAnimationFrame(() => input.current?.focus());
@@ -164,17 +174,16 @@ export default function StudyTutor({
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = active || busy || error ? log.current.scrollHeight : 0;
-  }, [turns, active, busy, error]);
+    if (log.current) log.current.scrollTop = active || busy ? log.current.scrollHeight : 0;
+  }, [turns, active, busy]);
   useEffect(() => {
     if (input.current && !busy && turns.length && active && window.matchMedia("(pointer: fine)").matches) input.current.focus({ preventScroll: true });
   }, [busy, turns.length, active]);
   async function send(question: string, retry = false) {
     question = question.trim();
-    if (!question || busy) return;
-    report("");
-    const metric = preview && advanced ? "advanced" : "replies";
-    if (blockUsage(metric)) return;
+    if (!question || busy || lock) return;
+    notify(undefined);
+    const metric = useAdvanced ? "advanced" : "replies";
     const ready = !retry && lookup(question);
     if (ready) {
       countSample(metric);
@@ -207,7 +216,7 @@ export default function StudyTutor({
         .slice(0, 4000);
       const response = await fetch("/api/tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Tutor-Mode":metric },
+        headers: { "Content-Type": "application/json", "X-Tutor-Mode":metric, "X-Chat-Scope":scope },
         body: JSON.stringify({ mode: "study", question, previous }),
         signal: controller.signal,
       });
@@ -217,7 +226,9 @@ export default function StudyTutor({
       }
       const answer = await response.json();
       if (!response.ok) {
-        report(answer.error || "Could not get an answer. Please try again.");
+        if (answer.kind !== "tutor_cap" || process.env.NODE_ENV !== "production")
+          notify({message:answer.error || "Could not get an answer. Please try again."});
+        else if (answer.metric === "advanced") toggleAdvanced(false);
         return;
       }
       if (!controller.signal.aborted)
@@ -225,8 +236,9 @@ export default function StudyTutor({
       if (process.env.NODE_ENV === "development" && !controller.signal.aborted) countSample(metric);
       if (!retry) edit("");
     } catch {
-      if (!controller.signal.aborted) report("The tutor couldn’t connect. Try again in a moment.");
+      if (!controller.signal.aborted) notify({ message: "The tutor couldn’t connect. Try again in a moment." });
     } finally {
+      void refreshAccess().catch(()=>{});
       setPending("");
       setRetrying(false);
     }
@@ -262,6 +274,7 @@ export default function StudyTutor({
         aria-label="Ask SolvePlot Tutor"
         ref={input}
         rows={1}
+        disabled={!!lock}
         readOnly={busy}
         placeholder={busy ? "Answering…" : empty ? "Ask about math, reading, or writing…" : "Ask a follow-up…"}
         maxLength={2000}
@@ -275,13 +288,15 @@ export default function StudyTutor({
         }}
       />
       <div className={t.tools}>
-        {preview && (
-          <button type="button" disabled={busy} aria-pressed={advanced} className={t.advanced}
-            title={advanced ? "Switch to standard Tutor" : "Use advanced Tutor"}
-            onClick={() => { if (advanced || !blockFeature("advanced")) toggleAdvanced(!advanced); }}>
-            <Art kind="plus" /> Advanced
-            {advanced && <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-          </button>
+        {enabled && (
+          <BrainButton
+            key={lock ? "locked" : advancedReset ? "timer" : "standard"}
+            allowance={advancedAllowance}
+            reset={advancedReset}
+            active={useAdvanced}
+            disabled={busy}
+            onChange={toggleAdvanced}
+          />
         )}
         <div className={t.symbols} role="group" aria-label="Insert math symbols">
           {["²", "√", "π", "÷", "≤", "≥"].map(symbol => (
@@ -292,7 +307,7 @@ export default function StudyTutor({
           type="submit"
           className={t.send}
           data-tutor-send=""
-          disabled={!draft.trim() || busy}
+          disabled={!draft.trim() || busy || !!lock}
           aria-label="Send question"
         >
           <ArrowUp size={21} />
@@ -300,9 +315,12 @@ export default function StudyTutor({
       </div>
     </form>
   );
-  const feedback = error && <p role="alert">{error}</p>;
+
   return (
     <div className={s.page + " " + t.shell}>
+      {problem && <TutorNotice close={() => notify(undefined)} action={problem.action} retry={problem.retry}>
+        {problem.message}
+      </TutorNotice>}
       <div className={t.sky} data-chat={!empty || busy} aria-hidden="true">
         <StudySky scene="tutor" />
         <StudySky scene="tutor" />
@@ -315,7 +333,7 @@ export default function StudyTutor({
           </button>
           <aside className={t.history} aria-label="Chat history" id="tutor-history" hidden={!historyOpen}>
             <h2>Recent chats</h2>
-            {recent.length === 0 && <p>No conversations yet</p>}
+            {recent.length === 0 && <p>{loading ? "Loading chats…" : "No conversations yet"}</p>}
             {recent.map((chat) => (
               <div key={chat.id} className={t.thread} data-active={active === chat.id}>
                 {removing === chat.id ? (
@@ -323,8 +341,8 @@ export default function StudyTutor({
                     <button
                       className={t.remove}
                       disabled={busy}
-                      onClick={() => {
-                        save((all) => all.filter((c) => c.id !== chat.id));
+                      onClick={async () => {
+                        if (!await erase(chat)) return;
                         remove("");
                         if (active === chat.id) openChat();
                       }}
@@ -337,14 +355,17 @@ export default function StudyTutor({
                   </>
                 ) : (
                   <>
-                    <button disabled={busy} title={chat.turns[0].question} onClick={() => openChat(chat)}>
+                    <button disabled={busy} title={chat.title} onClick={async () => {
+                      const full = await read(chat);
+                      if (full) openChat(full);
+                    }}>
                       <MessageCircle size={15} />
-                      <span>{chat.turns[0].question}</span>
+                      <span>{chat.title}</span>
                     </button>
                     <button
                       className={t.trash}
                       disabled={busy}
-                      aria-label={"Delete " + chat.turns[0].question}
+                      aria-label={"Delete " + chat.title}
                       onClick={() => remove(chat.id)}
                     >
                       <Trash2 size={14} />
@@ -353,7 +374,7 @@ export default function StudyTutor({
                 )}
               </div>
             ))}
-            <small>Last 30 chats on this browser</small>
+            {signedIn && <small>Last 30 chats in your account</small>}
           </aside>
         </div>
         <button disabled={busy} onClick={() => openChat()} aria-label="New chat">
@@ -362,7 +383,7 @@ export default function StudyTutor({
       </header>
       <section className={t.chat} aria-label="SolvePlot Tutor">
         <div className={t.log} ref={log}>
-          {empty && !busy ? (
+          {empty && !pending ? (
             <div className={t.welcome}>
               <svg aria-hidden className={t.brand} viewBox="0 0 96 96" fill="none">
                 <rect x="6" y="6" width="84" height="84" rx="26" fill="#64bffa" />
@@ -393,7 +414,7 @@ export default function StudyTutor({
                     <button
                       key={example.title}
                       title={example.question}
-                      disabled={busy}
+                      disabled={busy || !!lock}
                       onClick={() => send(example.question)}
                     >
                       <Icon size={18} aria-hidden />
@@ -403,7 +424,6 @@ export default function StudyTutor({
                   );
                 })}
               </div>
-              {feedback}
             </div>
           ) : (
             <div className={t.conversation} key={active}>
@@ -429,7 +449,7 @@ export default function StudyTutor({
                 </>
               )}
               {(retrying ? turns.slice(0, -1) : turns).map((turn, i) => {
-                const latest = i === turns.length - 1 && !busy;
+                const latest = i === turns.length - 1 && !busy && !lock;
                 const readingTopic = reading || /sentence|transition|words in context/i.test(turn.title);
                 return (
                   <div className={chatStyles.conversation} key={i}>
@@ -451,19 +471,19 @@ export default function StudyTutor({
                   </div>
                 );
               })}
-              {busy && <div className={chatStyles.conversation}>
+              {pending && <div className={chatStyles.conversation}>
                 <div className={chatStyles.userMessage}>{pending}</div>
                 <div className={chatStyles.thinking} role="status"><SolvePlotTutorIcon size={22} />Thinking…</div>
               </div>}
-              {feedback}
+
             </div>
           )}
         </div>
         <div className={t.bottom}>
-          {composer}
-          <p className={s.muted}>
+          <TutorInput lock={lock}>{composer}</TutorInput>
+          {!lock && <p className={s.muted}>
             {signedIn ? (
-              "Personal questions use your daily tutor allowance. Check important answers."
+              "Check important answers."
             ) : (
               <>
                 Try an example or a word from <Link href="/vocab">Vocab</Link>.{" "}
@@ -474,7 +494,7 @@ export default function StudyTutor({
                 to ask your own question.
               </>
             )}
-          </p>
+          </p>}
         </div>
       </section>
     </div>

@@ -23,6 +23,19 @@ try {
     await sql.begin(async (tx) => {
       await tx.unsafe(readFileSync("supabase/migrations/202612230001_live_orders.sql", "utf8"));
     });
+  stage = "tutor account storage";
+  await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(43192302)`;
+    const [table] = await tx`select to_regclass('public.tutor_threads') as threads`;
+    if (!table.threads)
+      await tx.unsafe(readFileSync("supabase/migrations/202612230002_tutor_threads.sql", "utf8"));
+    const [checks] = await tx`select
+      has_table_privilege('authenticated','public.tutor_threads','SELECT') or
+      has_table_privilege('anon','public.tutor_threads','SELECT') as exposed,
+      to_regprocedure('public.save_tutor_thread(uuid,uuid,uuid,uuid,text,jsonb,boolean,jsonb)') as writer,
+      to_regprocedure('public.tutor_slots(uuid,integer,integer)') as slots`;
+    if (checks.exposed || !checks.slots || !checks.writer) throw Error();
+  });
   stage = "billing grants";
   const [permissions] =
     await sql`select has_table_privilege('authenticated','public.live_orders','UPDATE') as unsafe,has_table_privilege('service_role','public.live_orders','INSERT') as writer, to_regprocedure('public.reserve_plan_tutor(uuid,integer,integer,boolean)') as meter`;

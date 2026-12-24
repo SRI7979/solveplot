@@ -73,7 +73,7 @@ function Popup({
         ? "Daily solve limit reached"
         : metric === "advanced"
           ? "Advanced messages used up"
-          : "Daily Tutor limit reached";
+          : "Your next Tutor message";
   const detail = feature
     ? tools[feature][2]
     : metric === "rate"

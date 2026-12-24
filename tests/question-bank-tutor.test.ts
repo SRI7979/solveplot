@@ -100,6 +100,27 @@ test("valid bank tutor requests use the prewritten server context and the existi
   assert.ok(!JSON.stringify(telemetryRecords).includes(question.prompt), "catalog text does not enter telemetry");
 });
 
+test("question chats only record successful answers under the verified account", async () => {
+  let writes = 0;
+  dependencies.recordQuestion = async (student, id, request, answer) => {
+    writes++;
+    assert.equal(student, userId);
+    assert.ok(id);
+    assert.deepEqual(request.source, bankSource);
+    assert.deepEqual(answer, reply);
+  };
+  const handle = createTutorHandler(dependencies);
+  const stale = await handle(ask(body(), { "X-Chat-Scope": "user:another" }));
+  assert.equal(stale.status, 401);
+  assert.equal(writes, 0);
+  assert.equal(modelRequests.length, 0);
+  assert.deepEqual(await (await handle(ask(body()))).json(), reply);
+  assert.equal(writes, 1);
+  dependencies.recordQuestion = async () => { throw new Error("unavailable"); };
+  assert.deepEqual(await (await handle(ask(body()))).json(), { ...reply, unsynced: true });
+  assert.equal(modelRequests.length, 2);
+});
+
 test("prediction tutoring resolves the original prompt and both worked methods for two- and three-digit IDs", async () => {
   const handle = createTutorHandler(dependencies);
   for (const id of ["dec-07", "dec-132"]) {

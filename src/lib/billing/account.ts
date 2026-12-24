@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 import { accountGrant } from "./admin";
 import { effectivePlan } from "./grants";
 import { liveStripe, liveSummary } from "@/lib/billing/live";
@@ -17,6 +18,10 @@ export async function accountEntitlements() {
   const grant = live ? await accountGrant(user.id).catch(() => null) : null;
   const effective = effectivePlan(purchase, grant);
   const access = planAccess(effective);
+  const allowance = access.included.allowance;
+  const slots = live ? await createAdminClient().rpc("tutor_slots",{
+    p_student:user.id, p_max:allowance.replies, p_advanced:allowance.advanced,
+  }) : null;
   const complimentary = effective?.state === "complimentary";
   const unlockId = complimentary
     ? grant?.unlockId
@@ -33,6 +38,8 @@ export async function accountEntitlements() {
     parent: purchase?.parent ?? false,
     through: access.plan === "free" ? null : (effective?.until ?? null),
     features: access.features,
-    limits: access.included.allowance,
+    limits: allowance,
+    slots: slots?.data ?? undefined,
+    serverTime: Date.now(),
   };
 }

@@ -21,6 +21,17 @@ export const POST = createTutorHandler({
   // The student's own saved problem, read through their session (RLS).
   getProblem,
   getBankContext: getBankTutorContext,
+  async recordQuestion(student, id, request, answer) {
+    const question = request.question ?? "Explain this step by step";
+    const explanation = [answer.whyHere, answer.example?.description, ...(answer.example?.rows ?? [])]
+      .filter(Boolean).join("\n\n");
+    const { error, data } = await createAdminClient().rpc("save_tutor_thread", {
+      p_student: student, p_id: id, p_revision: crypto.randomUUID(), p_base: null, p_import: false,
+      p_english: null, p_turns: [{ question, title: answer.title, answer: answer.meaning, explanation }],
+      p_practice: { source: request.source, selection: request.selection, question, answer },
+    });
+    if (error || !data) throw new Error("Could not sync answer");
+  },
   getUsage: () => createSupabaseUsageStore(createAdminClient()),
   maxDurationSeconds: maxDuration,
   telemetry: routeTelemetry,

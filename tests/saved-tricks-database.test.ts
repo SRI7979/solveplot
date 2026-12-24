@@ -180,3 +180,62 @@ test("reserve_daily_tutor counts tutor questions per user, apart from solves, fo
     await assert.rejects(db.query("select * from public.daily_tutor_questions"), /permission denied/);
   });
 });
+
+test("account Tutor threads isolate readers, guard stale devices and retain 30 recent chats", async () => {
+  const person = crypto.randomUUID(), other = crypto.randomUUID(), chat = crypto.randomUUID();
+  await db.query("insert into auth.users(id) values ($1),($2)", [person, other]);
+  const save = async (student: string, id: string, base: string | null, revision: string, imported = false) =>
+    (await db.query<{ ok: boolean }>(
+      "select public.save_tutor_thread($1,$2,$3,$4,null,$5::jsonb,$6) as ok",
+      [student, id, base, revision, JSON.stringify([{ question: "How do I find x?" }]), imported],
+    )).rows[0].ok;
+  const rev = crypto.randomUUID(), next = crypto.randomUUID();
+  await asUser(person, async () => {
+    await assert.rejects(db.query("select * from public.tutor_threads"), /permission denied/);
+    await assert.rejects(save(person, chat, null, rev), /permission denied/);
+    await assert.rejects(db.query("select public.tutor_slots($1,3,0)", [other]), /permission denied/);
+  });
+  await db.exec("set role service_role");
+  try {
+    assert.equal(await save(person, chat, null, rev), true);
+    assert.equal(await save(other, chat, null, rev), true);
+    assert.equal(await save(person, chat, rev, next), true);
+    assert.equal(await save(person, chat, rev, next), true, "network retry");
+    assert.equal(await save(person, chat, rev, crypto.randomUUID()), false);
+    assert.equal(await save(person, chat, null, crypto.randomUUID(), true), true, "old import ignored");
+    for (let i = 0; i < 32; i++) assert.ok(await save(person, crypto.randomUUID(), null, crypto.randomUUID(), true));
+    const rows = await db.query<{revision: string}>("select revision from public.tutor_threads where student=$1 order by updated_at desc", [person]);
+    assert.equal(rows.rows.length, 30);
+    assert.equal(rows.rows[0].revision, next);
+    await db.query("delete from public.tutor_threads where student=$1 and id=$2", [person, chat]);
+    assert.equal(await save(person, chat, next, crypto.randomUUID()), false, "deleted chats stay deleted");
+    assert.deepEqual((await db.query("select revision from public.tutor_threads where student=$1", [other])).rows, [{ revision: rev }]);
+  } finally { await db.exec("reset role"); }
+  await db.query("delete from auth.users where id in ($1,$2)", [person,other]);
+  assert.equal((await db.query("select * from public.tutor_threads where student in ($1,$2)", [person,other])).rows.length, 0);
+});
+
+test("Tutor countdown follows reservation windows, including a downgrade and burst control", async () => {
+  const person = crypto.randomUUID();
+  await db.query("insert into auth.users(id) values ($1)", [person]);
+  const slots = async (max: number | null, advanced: number) => (await db.query<{ value: Record<string,number> }>(
+    "select public.tutor_slots($1,$2,$3) as value", [person,max,advanced])).rows[0].value;
+  await db.exec("set role service_role");
+  try {
+    assert.deepEqual(await slots(3, 0), {});
+    await db.query("select public.reserve_plan_tutor($1,100,10,true) from generate_series(1,10)", [person]);
+    const now = Date.now();
+    const plus = await slots(100, 10);
+    assert.ok(Math.abs(plus.rate - now - 60000) < 5000);
+    assert.ok(Math.abs(plus.advanced - now - 86400000) < 5000);
+    assert.ok(!plus.daily);
+    await db.query("update public.daily_tutor_questions set created_at=now()-interval '2 hours' where user_id=$1", [person]);
+    await db.query("insert into public.daily_tutor_questions(user_id,created_at) values ($1,now()-interval '23 hours')", [person]);
+    assert.deepEqual(await slots(null,100), {});
+    const free = await slots(3,0);
+    assert.ok(Math.abs(free.daily - Date.now() - 22 * 3600000) < 5000);
+    assert.ok(!free.advanced && !free.rate);
+    await db.query("update public.daily_tutor_questions set created_at=now()-interval '25 hours' where user_id=$1", [person]);
+    assert.deepEqual(await slots(3,0), {});
+  } finally { await db.exec("reset role"); }
+});
