@@ -632,3 +632,14 @@
     transform: translateX(110%);
   }
 }
+
+@media (max-width: 860px) {
+  .mobileSidebar { padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+  .mobileSidebar .links { scroll-padding-block: 8px; overscroll-behavior-y: contain; }
+  .mobileMenu { width: 42px; height: 42px; }
+  .mobileNavigation { height: var(--workspace-height,100dvh); }
+}
+@media (max-height: 480px) and (max-width: 860px) {
+  .mobileSidebar .links { flex: none; overflow: visible; }
+  .mobileSidebar > * { flex-shrink: 0; }
+}

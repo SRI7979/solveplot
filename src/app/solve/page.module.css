@@ -788,3 +788,9 @@
   .sampleSection { flex-wrap: nowrap; padding: 13px; }
   .sampleSection button { width: auto; }
 }
+
+@media (max-width: 860px) {
+  .shell { height: var(--workspace-height,100dvh); }
+  .shell :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select):focus { font-size: max(16px,1em); }
+  .shell :is(input,textarea,select,button,a) { scroll-margin-block: 8px; }
+}

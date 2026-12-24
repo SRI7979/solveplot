@@ -1051,3 +1051,11 @@
     width: 126px;
   }
 }
+
+@media (max-width: 480px), (max-height: 560px) {
+  .rushSetup.rushSetup { padding: 16px; max-height: calc(var(--workspace-height,100dvh) - 24px); }
+  .rushSetup .setupRows { gap: 12px; }
+  .setupRows > .target { padding: 12px; gap: 10px; }
+  .setupRows > button:last-child { margin-bottom: 5px; }
+  .rushSetup h2 { min-width: 0; line-height: 1.2; }
+}

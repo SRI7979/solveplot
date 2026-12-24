@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import PrivacyAnalytics from "@/components/privacy-analytics";
 import ThemeProvider from "@/components/theme-provider";
@@ -12,10 +12,17 @@ import "./solve/solver-ui.css";
 import "@/components/raised-buttons.css";
 import "@/components/app-controls.css";
 import "@/components/cloud/flyouts.css";
+import KeyboardViewport from "@/components/keyboard-viewport";
 import RaisedButtonFeedback from "@/components/raised-buttons";
 import WorkspaceAccountProvider from "@/components/workspace-account-provider";
 import PreviewGuard from "@/components/preview-guard";
 import GuestAuthProvider from "@/components/guest-auth-provider";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 // Carry existing browser preferences into the renamed keys before the first paint.
 // The previous prefix is retained only for this migration.
@@ -33,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body>
+        <KeyboardViewport />
         <RaisedButtonFeedback />
         <ThemeProvider>
           <AppearanceProvider>

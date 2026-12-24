@@ -330,3 +330,14 @@
   .navResult { animation: choose 230ms ease-out; }
 }
 @keyframes choose { from { scale:.84; } 65% { scale:1.08; } }
+
+@media (max-width: 860px) {
+  .practice { height: var(--workspace-height, 100dvh); }
+  .practiceBody { scroll-padding-block: 16px; }
+  .navigator { max-height: max(124px,calc(var(--workspace-height,100dvh) - 156px)); overscroll-behavior: contain; }
+  .modal { max-height: calc(var(--workspace-height,100dvh) - 28px); padding: 18px; overscroll-behavior: contain; }
+}
+@media (max-height: 500px) {
+  .practiceBody { padding-block: 10px 16px; }
+  .modal { padding-block: 14px; }
+}

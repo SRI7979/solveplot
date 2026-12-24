@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "mobile-layout-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "More room to study on your phone",
+    summary: "See more of the conversation in Tutor and more of each question when you turn your phone sideways.",
+    changes: [
+      "Question Rush and planner forms use less space on small screens.",
+      "The workspace adjusts to the keyboard when you type on a phone.",
+    ],
+    visual: "navigator",
+  },
+  {
     id: "study-access-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",

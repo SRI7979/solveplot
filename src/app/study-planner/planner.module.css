@@ -748,3 +748,13 @@
   .adapt summary svg:last-child { transition: rotate 180ms; }
   .adapt[open] .reviewBody { animation: plannerIn 190ms ease-out; }
 }
+
+@media (max-width: 520px), (max-height: 540px) {
+  .addDialog { max-height: calc(var(--workspace-height,100dvh) - 24px); padding: 18px; overscroll-behavior: contain; }
+  .addDialog form { grid-template-columns: minmax(0,1fr); gap: 13px; }
+  .addDialog form > div:first-child { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .addDialog h2 { font-size: 20px; }
+  .addDialog form > div:first-child button { padding: 0; height: 40px; width: 40px; }
+  .addDialog input { min-width: 0; width: 100%; font-size: 16px; }
+  .addDialog form > button:last-child { margin-bottom: 5px; }
+}
