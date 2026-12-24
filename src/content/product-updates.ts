@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "unlock-glow-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "A softer glow for plan unlocks",
+    summary: "The unlock popup now glows blue for Plus, gold for Pro and mint for SAT Pass.",
+    changes: [
+      "Removed the extra scrollbar beside the popup.",
+      "Tightened the layout on short screens to keep the button within reach.",
+    ],
+    visual: "brand",
+  },
+  {
     id: "plan-unlocks-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

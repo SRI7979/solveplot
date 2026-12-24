@@ -204,7 +204,7 @@
 .unlock {
   margin: auto;
   width: min(94vw, 470px);
-  max-height: 94dvh;
+  flex: none;
   padding: 0;
   border-radius: 32px;
   text-align: center;
@@ -212,7 +212,7 @@
   position: relative;
   isolation: isolate;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow: visible;
   border: none;
 }
 .unlock::before {
@@ -221,7 +221,11 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  border: 1px solid #ffffff38;
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 0 60px 6px color-mix(in srgb, var(--accent) 20%, transparent),
+    0 22px 65px #03092266;
   background: radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%),
     linear-gradient(transparent 20%, #09142a 75%), url("./aurora.svg") center / cover #09142a;
 
@@ -237,8 +241,19 @@
   padding: 0;
   background: transparent;
   overflow: hidden;
+  scrollbar-width: none;
+  padding-block: 16px;
+  box-sizing: border-box;
 }
-.overlay[open] { display: grid; place-items: center; }
+.overlay[open] { display: flex; flex-direction: column; }
+@media (max-height: 540px) {
+  .overlay { overflow-y: auto; overscroll-behavior: contain; }
+  .overlay .stage { height: 120px; }
+  .overlay .friend { width: 68px; }
+  .overlay .message { padding-bottom: 18px; }
+  .overlay .message p { margin: 8px auto 12px; }
+  .overlay .message h2 { font-size: 28px; }
+}
 .overlay::backdrop { background: #020a2026; }
 .source {
   display: flex;
@@ -293,6 +308,7 @@
   animation: swoop 850ms 550ms both, hoverBuddy 3s 1400ms infinite ease-in-out;
 }
 .stage b {
+  pointer-events: none;
   position: absolute;
   width: 6px;
   height: 12px;
