@@ -525,3 +525,7 @@
     opacity: 1;
   }
 }
+
+@media (min-width: 901px) and (max-height: 640px) {
+  .benefits { position: static; }
+}

@@ -643,3 +643,21 @@
   .mobileSidebar .links { flex: none; overflow: visible; }
   .mobileSidebar > * { flex-shrink: 0; }
 }
+
+@media (min-width: 861px) {
+  /* Local layers cover the edge shadows at the start and end of the list. */
+  .sidebar .links {
+    --scroll-edge: color-mix(in srgb, var(--foreground) 12%, transparent);
+    background:
+      linear-gradient(var(--sidebar) 45%, transparent) top / 100% 22px no-repeat local,
+      linear-gradient(transparent, var(--sidebar) 55%) bottom / 100% 22px no-repeat local,
+      radial-gradient(ellipse at top, var(--scroll-edge), transparent 72%) top / 100% 9px no-repeat scroll,
+      radial-gradient(ellipse at bottom, var(--scroll-edge), transparent 72%) bottom / 100% 9px no-repeat scroll;
+    scroll-padding-block: 14px;
+  }
+}
+@media (min-width: 861px) and (max-height: 700px) {
+  .sidebar .links a[data-section] { min-height: 25px; padding-block: 1px; }
+  .sidebar .links.links { gap: 0; }
+  .sidebar .category { min-height: 19px; }
+}

@@ -23,3 +23,7 @@
   .split > :first-child { padding-right:12px; }.split > aside { padding-left:12px; }
 }
 @media (prefers-reduced-motion:reduce) { .handle::before,.handle > span { transition:none; } }
+
+@media (min-width: 801px) and (max-height: 600px) {
+  .rail { position: relative; top: auto; }
+}

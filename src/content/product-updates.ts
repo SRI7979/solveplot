@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "desktop-layout-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "More room on smaller laptops",
+    summary: "Tutor suggestions and practice controls take up less space when your browser window is short.",
+    changes: [
+      "The sidebar shows a subtle shadow when more links are available above or below.",
+      "On short screens, lesson calculators and checkout benefits scroll with the page.",
+    ],
+    visual: "navigator",
+  },
+  {
     id: "mobile-layout-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",
