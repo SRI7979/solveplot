@@ -6,6 +6,7 @@ import { isPredictionForm, isPredictionSection, PREDICTION_FORM_ORDER, PREDICTIO
 import { PRIVATE_ROBOTS } from "@/lib/site-metadata";
 import HistoryShell from "../history/history-shell";
 import shell from "../predictions/prediction-shell.module.css";
+import {TestSync} from "../predictions/test-sync";
 import PracticeTestCatalog from "../predictions/prediction-catalog";
 import PredictionPractice from "../predictions/prediction-practice";
 import PredictionTest, { PredictionSection } from "../predictions/prediction-test";
@@ -26,7 +27,7 @@ export default async function PracticeTestsPage({ searchParams }: {
     const parts = modules.filter(module => module.section !== null)
       .map(({ form, part, title, ids }) => ({ form, part, title, ids: user ? ids : [] }));
     return <HistoryShell fullWidth active="practice-tests" authenticated={Boolean(user)} email={user?.email} name={user?.name} avatarUrl={user?.avatarUrl}>
-      <PracticeTestCatalog scope={user?.id} modules={parts} sections={sections} />
+      <TestSync user={user?.id} catalog><PracticeTestCatalog scope={user?.id} modules={parts} sections={sections} /></TestSync>
     </HistoryShell>;
   }
   const form = isPredictionForm(test) ? test : undefined;
@@ -51,6 +52,6 @@ export default async function PracticeTestsPage({ searchParams }: {
     notFound();
   }
   return <HistoryShell active="practice-tests" email={user.email} name={user.name} avatarUrl={user.avatarUrl}>
-    <div className={shell.content}>{content}</div>
+    <div className={shell.content}><TestSync user={user.id}>{content}</TestSync></div>
   </HistoryShell>;
 }

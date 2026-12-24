@@ -74,7 +74,7 @@ export default function CourseTest({
               <span className={s.muted}>
                 {partial
                   ? "Finish all " + total + " questions to save a score"
-                  : "Latest test saved on this device"}
+                  : "Latest test result"}
               </span>
             </div>
             <div className={f.review}>

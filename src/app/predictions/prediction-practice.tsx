@@ -1,5 +1,6 @@
 "use client";
 
+import {examStorage} from "@/lib/study-sync";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -21,7 +22,7 @@ type PracticeEntry = { answer: string; correct?: boolean };
 const subscribeMount = () => () => {};
 function readPractice(key: string): PracticeEntry | undefined {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    const value = JSON.parse(examStorage.getItem(key) ?? "null");
     if (typeof value?.answer === "string" && value.answer.length <= 200 &&
         (value.correct === undefined || typeof value.correct === "boolean")) return value;
   } catch { /* Storage is optional. */ }
@@ -49,7 +50,7 @@ export default function PredictionPractice({ scope, question, ids, moduleTitle }
   const checked = entry?.correct === undefined ? null : entry;
   function saveEntry(next: PracticeEntry) {
     setDraft(next);
-    try { sessionStorage.setItem(prefix + question.id, JSON.stringify(next)); }
+    try { examStorage.setItem(prefix + question.id, JSON.stringify(next)); }
     catch { /* The current question still works without storage. */ }
   }
   const [revealed, setRevealed] = useState(false);

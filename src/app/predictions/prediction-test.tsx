@@ -1,5 +1,6 @@
 "use client";
 
+import {examStorage} from "@/lib/study-sync";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, BookOpenCheck, Calculator, Check, ChevronUp, Clock3, Flag, ListChecks } from "lucide-react";
@@ -32,13 +33,13 @@ function BackLink() {
   return <Link className={styles.back} href="/practice-tests" prefetch={false}><ArrowLeft size={16} aria-hidden="true" /> Practice tests</Link>;
 }
 
-/** The attempt lives in this tab's sessionStorage, so nothing renders until the client has it. */
+/** The attempt lives in account storage, so nothing renders until the client has it. */
 function useMounted() {
   return useSyncExternalStore(subscribeMount, () => true, () => false);
 }
 
 function readAttempt(scope: string, form: PredictionForm, questions: PredictionQuestion[]): ModuleAttempt | null {
-  try { return restoreModule(sessionStorage.getItem(moduleKey(scope, form)), questions.map(question => question.id), Date.now()); }
+  try { return restoreModule(examStorage.getItem(moduleKey(scope, form)), questions.map(question => question.id), Date.now()); }
   catch { return null; }
 }
 
@@ -71,7 +72,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
   const save = useCallback((next: ModuleAttempt) => {
     current.current = next;
     setAttempt(next);
-    try { sessionStorage.setItem(key, JSON.stringify(next)); }
+    try { examStorage.setItem(key, JSON.stringify(next)); }
     catch { setStorageFailed(true); }
   }, [key]);
   const liveDeadline = attempt && !attempt.finished ? attempt.deadline : null;
@@ -133,7 +134,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
       <p>Use the calculator, reference, notes, and highlighter as you work. Answers and solutions open once you finish.</p></>}
     overlays={<>
       {modal === "leave" && <ExamModal title="Leave this test?" onClose={() => setModal(null)}>
-        <p>Your timer keeps running while you are away, and your answers stay saved in this tab. Open this test from Practice tests to pick up where you left off.</p>
+        <p>Your timer keeps running while you are away, and your answers sync to your account when online. Open this test from Practice tests to pick up where you left off.</p>
         <div className={exam.modalActions}>
           <button type="button" className={bank.quietButton} onClick={() => setModal(null)}>Keep working</button>
           <Link className={bank.primary} href="/practice-tests" prefetch={false}>Leave test</Link>
@@ -192,7 +193,7 @@ function ModulePlayer({ scope, form, questions, title, intro, finished, submit, 
 }
 
 const DIRECTIONS = [
-  { icon: Clock3, title: "Timing", text: "The timer keeps running if you leave. Return in this tab to resume." },
+  { icon: Clock3, title: "Timing", text: "The timer keeps running if you leave. Return here to resume." },
   { icon: Flag, title: "Flag for review", text: "Return to any question and change your answer before submitting its module." },
   { icon: Calculator, title: "Calculator", text: "Open Desmos from the question toolbar whenever you need it." },
   { icon: BookOpenCheck, title: "Solutions", text: "Review your answers, worked solutions, and estimated score when you finish." },
@@ -293,11 +294,11 @@ function SectionPlayer({ scope, id, modules }: { scope: string; id: PredictionSe
   const [phase, setPhase] = useState<1 | 2>(() => readAttempt(scope, first.form, first.questions)?.finished ? 2 : 1);
 
   function startSecond() {
-    try { sessionStorage.setItem(moduleKey(scope, second.form), JSON.stringify(startModule(Date.now()))); } catch { /* The module then opens at its own start screen. */ }
+    try { examStorage.setItem(moduleKey(scope, second.form), JSON.stringify(startModule(Date.now()))); } catch { /* The module then opens at its own start screen. */ }
     setPhase(2);
   }
   function retake() {
-    try { for (const part of modules) sessionStorage.removeItem(moduleKey(scope, part.form)); } catch { /* A stale attempt is replaced when the next one starts. */ }
+    try { for (const part of modules) examStorage.removeItem(moduleKey(scope, part.form)); } catch { /* A stale attempt is replaced when the next one starts. */ }
     setPhase(1);
     setEpoch(value => value + 1);
   }
@@ -323,7 +324,7 @@ function SectionPlayer({ scope, id, modules }: { scope: string; id: PredictionSe
     intro={start => <ModuleReady nextCount={second.questions.length} first={readyFor()} onStart={start} />}
     finished={attempt => {
       const one = readAttempt(scope, first.form, first.questions);
-      if (!one) return <div className={styles.page}><BackLink /><p className={styles.ready}>Module 1 was not found in this tab. <button type="button" className={styles.start} onClick={retake}>Start this test again</button></p></div>;
+      if (!one) return <div className={styles.page}><BackLink /><p className={styles.ready}>Module 1 was not found. <button type="button" className={styles.start} onClick={retake}>Start this test again</button></p></div>;
       return <PredictionResults title={meta.title} retakeLabel="Retake this test" onRetake={retake}
         parts={[
           { form: first.form, label: "Module 1", kind: PART_KIND[0], questions: first.questions, attempt: one },

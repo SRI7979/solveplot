@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "study-sync-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "Pick up your studies on another device",
+    summary: "Sign in with the same account to continue your lessons, practice tests and vocabulary reviews.",
+    changes: [
+      "Open the study planner to sync your schedule and extra sessions.",
+      "Return to Practice tests on a second device to resume a saved module. The original timer keeps running.",
+      "Open the study tools in your previous browser to bring across older progress saved there.",
+    ],
+    visual: "progress",
+  },
+  {
     id: "account-chat-history-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",

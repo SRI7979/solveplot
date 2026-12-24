@@ -1,5 +1,6 @@
 "use client";
 
+import {examStorage} from "@/lib/study-sync";
 import { PlanBadge } from "@/components/plan-badge";
 import { blockFeature } from "@/components/preview-actions";
 import { paidTestPath } from "@/lib/predictions";
@@ -28,11 +29,11 @@ function useNow(): number {
   );
 }
 
-/** Each module's saved attempt lives in this tab's sessionStorage, so it is read after hydration. */
+/** Each module's saved attempt lives in account storage, so it is read after hydration. */
 function useSnapshots(scope: string | undefined, modules: CatalogModule[]): Map<PredictionForm, ModuleSnapshot> {
   const raw = useSyncExternalStore(
-    notify => { window.addEventListener("pageshow", notify); return () => window.removeEventListener("pageshow", notify); },
-    () => { if (!scope) return ""; try { return modules.map(module => sessionStorage.getItem(moduleKey(scope, module.form)) ?? "").join("\u0000"); } catch { return ""; } },
+    notify => { window.addEventListener("pageshow", notify); window.addEventListener("study-data",notify); return () => {window.removeEventListener("pageshow", notify);window.removeEventListener("study-data",notify)}; },
+    () => { if (!scope) return ""; try { return modules.map(module => examStorage.getItem(moduleKey(scope, module.form)) ?? "").join("\u0000"); } catch { return ""; } },
     () => "",
   );
   const now = useNow();

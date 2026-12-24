@@ -1,5 +1,6 @@
 "use client";
 
+import {examStorage} from "@/lib/study-sync";
 import { QuestionChoices, QuestionFooter, QuestionToolbar, type ChoiceState } from "@/components/study/question-layout";
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -49,7 +50,7 @@ const clientMounted = () => true;
 
 function readAnnotation(key: string): Annotation {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    const value = JSON.parse(examStorage.getItem(key) ?? "null");
     return typeof value?.note === "string" && Array.isArray(value.marks) && value.marks.every((mark: unknown) => typeof mark === "string")
       ? value : EMPTY_ANNOTATION;
   } catch { return EMPTY_ANNOTATION; }
@@ -64,7 +65,7 @@ function useExamAnnotation(key: string) {
   function save(patch: Partial<Annotation>) {
     const next = { ...annotation, ...patch };
     setDrafts(previous => ({ ...previous, [key]: next }));
-    try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep working in memory if device storage is unavailable. */ }
+    try { examStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep working in memory if device storage is unavailable. */ }
   }
   return { annotation, save };
 }

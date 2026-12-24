@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import {followStudy,pushStudy} from "@/lib/study-sync";
+import { useEffect, useSyncExternalStore } from "react";
 import { dateKey } from "@/lib/study-plan";
 
 function subscribeToDay(notify: () => void) {
@@ -37,6 +38,7 @@ function read(key: string) {
 // Use the same server snapshot on the first render. Never copy one student's data into another key.
 export function useStudyData<T>(scope: string, name: string, initial: T) {
   const key = "solveplot:" + scope + ":study-v1:" + name;
+  useEffect(()=>followStudy(scope),[scope]);
   const snapshot = useSyncExternalStore(
     subscribe,
     () => read(key),
@@ -57,6 +59,7 @@ export function useStudyData<T>(scope: string, name: string, initial: T) {
     } catch {
       drafts.set(key, data);
     }
+    if(scope.startsWith("user:")) void pushStudy(scope.slice(5),key);
     window.dispatchEvent(new Event("study-data"));
   }
   return [decode(snapshot), update] as const;

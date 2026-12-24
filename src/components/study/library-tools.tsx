@@ -453,7 +453,7 @@ function Flashcards({ scope }: { scope: string }) {
             (deck.length === 1 ? " card" : " cards") +
             " · " +
             due.length +
-            " due today · Saved in this browser"}
+            " due today"}
       </StudyIntro>
       <div className={isEmpty ? l.emptyActions : s.spread} hidden={!!editing}>
         <div className={s.row}>

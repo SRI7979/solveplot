@@ -1,5 +1,6 @@
 "use client";
 
+import { followStudy } from "@/lib/study-sync";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useGuestAuth } from "@/components/guest-auth-provider";
@@ -47,6 +48,7 @@ export default function QuestionBank({
   const { requireSignIn, isGuest } = useGuestAuth();
   const router = useRouter();
   const { progress } = useQuestionBankProgress(scope);
+  useEffect(() => followStudy(scope), [scope]);
   const catalogIds = useMemo(() => catalog.map((q) => q.id), [catalog]);
   const settings = useBrowserSettings(linkedBankFilters(skills, initialSkillId, reviewOnly));
   const [session, setSession] = useState<Session | null>(null);

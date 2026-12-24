@@ -275,7 +275,7 @@ export default function StudyPlanner({
             <button type="button" className={s.pill} onClick={() => set(null)}>
               Cancel
             </button>
-            <span className={s.muted}>Saved in this browser</span>
+            {scope === "guest" && <span className={s.muted}>Saved in this browser</span>}
           </div>
         </form>
         <WeekPreview sessions={sessions} start={today} />

@@ -9,6 +9,7 @@ export type BankPracticeSession = {
   stopwatchEnabled: boolean;
 };
 
+import { pushStudy } from "./study-sync";
 export type BankSessionStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const MAX_SESSION_BYTES = 128 * 1024;
 const MAX_SESSION_QUESTIONS = 1000;
@@ -86,12 +87,13 @@ export function saveBankSession(
   try {
     const key = bankSessionKey(scope);
     if (!storage) return false;
-    if (value === null) { storage.removeItem(key); return true; }
+    if (value === null) { storage.removeItem(key); if (scope.startsWith("user:")) void pushStudy(scope.slice(5), key); return true; }
     const session = normalizeBankSession(value, catalogIds);
     if (!session) return false;
     const raw = JSON.stringify({ version: 1, session });
     if (raw.length > MAX_SESSION_BYTES) return false;
     storage.setItem(key, raw);
+    if (scope.startsWith("user:")) void pushStudy(scope.slice(5), key);
     return true;
   } catch { return false; }
 }

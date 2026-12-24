@@ -417,7 +417,7 @@ function Analysis({ today, pool, events, scope }: Props) {
         />
       )}
       <p className={c.caption}>
-        Includes Question Bank checks and practice on this browser. For timed test scores, open the results in
+        Includes Question Bank checks and practice sessions. For timed test scores, open the results in
         Practice tests.
       </p>
     </>

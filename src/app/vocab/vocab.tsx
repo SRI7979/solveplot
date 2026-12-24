@@ -556,7 +556,7 @@ function VocabularySession({ scope, today: initialDay }: { scope: string; today:
             </>
           )}
           <p className={s.muted}>
-            {basic ? "Pro adds spaced review to your flashcards. Your progress is saved in this browser." : "Words you know return after 1, 3, 7, 14 and 30 days. Missed words stay in today’s review. Progress is saved in this browser."}
+            {basic ? "Pro adds spaced review to your flashcards." : "Words you know return after 1, 3, 7, 14 and 30 days. Missed words stay in today’s review."}
           </p>
         </div>
       )}

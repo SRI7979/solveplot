@@ -26,6 +26,18 @@ try {
   stage = "tutor account storage";
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(43192302)`;
+    stage = "study account storage";
+    const [bank] = await tx`select to_regclass('public.question_bank_progress') as progress`;
+    if (!bank.progress) {
+      const migration = readFileSync("supabase/migrations/202611070001_question_bank_progress.sql", "utf8");
+      // Already inside the advisory-locked transaction.
+      await tx.unsafe(migration.replace(/^begin;\s*$/im, "").replace(/commit;\s*$/i, ""));
+      await tx.unsafe("notify pgrst, 'reload schema'");
+    }
+    const [study] = await tx`select to_regclass('public.study_documents') as docs`;
+    if (!study.docs)
+      await tx.unsafe(readFileSync("supabase/migrations/202612240002_study_sync.sql", "utf8"));
+    stage = "tutor account storage";
     const [table] = await tx`select to_regclass('public.tutor_threads') as threads`;
     if (!table.threads)
       await tx.unsafe(readFileSync("supabase/migrations/202612230002_tutor_threads.sql", "utf8"));
