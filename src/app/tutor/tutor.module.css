@@ -226,6 +226,7 @@
   text-wrap: balance;
 }
 .editor {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 26px;
@@ -254,6 +255,10 @@
   padding: 0 8px 6px;
 }
 
+/* Anchor the countdown above the whole composer so tapping a draft always works. */
+.shell .editor:has([aria-expanded=true]) textarea {
+  max-height: min(26dvh, clamp(36px, 100dvh - 530px, 220px));
+}
 .shell .editor textarea:disabled { max-height: 36px; overflow:hidden; }
 .editor textarea::placeholder { color:var(--muted); }
 .tools { justify-content:space-between; margin-top: 8px; }
@@ -390,7 +395,7 @@
   .examples { margin-top:10px; }
   .bottom p { margin-top: 4px; font-size:11px; }
 }
-@media (max-height: 400px) and (max-width: 555px) {
+@media (max-height: 450px) and (max-width: 555px) {
   .editor .symbols { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {

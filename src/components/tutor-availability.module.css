@@ -4,7 +4,7 @@
   --tone: light-dark(#1764a2, #91d7ff);
 }
 .group {
-  position: relative;
+  position: static;
   margin-bottom: 3px;
 }
 .group button.brain {
@@ -56,10 +56,10 @@
 }
 .pop {
   position: absolute;
-  bottom: calc(100% + 14px);
-  left: -6px;
+  bottom: calc(100% + 10px);
+  left: 0;
   z-index: 2;
-  width: min(328px, calc(100vw - 60px));
+  width: min(328px, 100%);
   padding: 16px;
   border-radius: 20px;
   color: var(--foreground);
@@ -224,7 +224,7 @@
   margin: 12px 0;
   color: inherit;
 }
-@media (max-height: 400px) {
+@media (max-height: 530px) {
   .pop {
     padding: 10px 14px;
     bottom: calc(100% + 8px);
@@ -239,6 +239,10 @@
   .pop .caption {
     gap: 2px;
   }
+}
+@media (max-height: 400px) {
+  .pop > span { display: none; }
+  .pop { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pop,

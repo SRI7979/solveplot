@@ -23,6 +23,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
       "Open Tutor on a device you used before to bring over chats saved there under your account.",
       "Find answers from practice in Tutor history or reopen them on the original question.",
       "A lock over the input shows how many messages you used and counts down to your next one. Your draft stays in place.",
+      "Mobile follow-up: the Advanced countdown opens above the input so you can tap your draft to keep writing.",
       "Tap the pink brain to see when Advanced returns. You can keep using standard messages if you have some left.",
     ],
     link: { href: "/tutor", label: "Open Tutor" },
