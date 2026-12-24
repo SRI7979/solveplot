@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "solver-countdown-2026-12-23",
+    date: "2026-12-23",
+    category: "Solver",
+    title: "See when your next solve is available",
+    summary: "The Solver now counts down to your next solve right on the input.",
+    changes: [
+      "When you use your last daily solve, the image and text inputs blur and show how many solves you used.",
+      "The input unlocks automatically when your next solve becomes available.",
+    ],
+    link: { href: "/solve", label: "Open Solver" },
+    visual: "solver",
+  },
+  {
     id: "tutor-history-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

@@ -38,7 +38,31 @@ export function useTutorAvailability() {
   };
 }
 
-type WindowInfo = { reset: number; short?: boolean; allowance: number | null };
+export function useSolverAvailability() {
+  const state = usePreview();
+  const [now, tick] = useState(() => Date.now());
+  const [fallback, setFallback] = useState(0);
+  const local = state && !state.slots ? limit(state, "solves", now) : undefined;
+  const reset = state?.slots?.solves ?? (local?.metric === "solves" ? local.reset : fallback);
+  useEffect(() => {
+    if (reset <= now) return;
+    const timer = setTimeout(
+      () => {
+        tick(Date.now());
+        void refreshAccess().catch(() => {});
+      },
+      Math.max(0, reset - Date.now() + 50),
+    );
+    return () => clearTimeout(timer);
+  }, [reset, now]);
+  return {
+    solveLock:
+      reset > now ? { reset, solver: true, allowance: state ? caps(state.plan).solves : null } : null,
+    setFallback,
+  };
+}
+
+type WindowInfo = { solver?: boolean; reset: number; short?: boolean; allowance: number | null };
 
 // Preserve the real draft and take obscured controls out of the keyboard and accessibility trees.
 export function TutorInput({ lock, children }: { lock: WindowInfo | null; children: ReactNode }) {
@@ -55,6 +79,7 @@ export function TutorInput({ lock, children }: { lock: WindowInfo | null; childr
 export function TutorLock({
   reset,
   short,
+  solver,
   allowance,
   advanced = false,
 }: WindowInfo & { advanced?: boolean }) {
@@ -69,9 +94,12 @@ export function TutorLock({
     .map((value) => String(value).padStart(2, "0"))
     .join(":");
   const percent = Math.max(0, 100 - left / (short ? 600 : 864000));
-  const label = advanced ? "Available in" : "Next message in";
-  const usage =
-    short || !allowance
+  const label = solver ? "Next solve in" : advanced ? "Available in" : "Next message in";
+  const usage = solver
+    ? allowance
+      ? allowance + " of " + allowance + (allowance === 1 ? " daily solve used" : " daily solves used")
+      : "Solver"
+    : short || !allowance
       ? "Quick pause"
       : allowance + " of " + allowance + (advanced ? " Advanced messages used" : " daily messages used");
   return (
@@ -89,7 +117,13 @@ export function TutorLock({
         <div
           className={styles.track}
           role="progressbar"
-          aria-label={advanced ? "Time until Advanced returns" : "Time until next message"}
+          aria-label={
+            solver
+              ? "Time until next solve"
+              : advanced
+                ? "Time until Advanced returns"
+                : "Time until next message"
+          }
           aria-valuenow={Math.floor(percent)}
         >
           <div style={{ width: percent + "%" }} />

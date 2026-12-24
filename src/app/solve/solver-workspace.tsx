@@ -1,6 +1,7 @@
 "use client";
 import {blockUsage} from "@/components/preview-actions";
-import { countSample } from "@/components/plan-simulation";
+import { TutorInput, useSolverAvailability } from "@/components/tutor-availability";
+import { countSample, refreshAccess } from "@/components/plan-simulation";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -191,6 +192,8 @@ export default function SolverWorkspace({
   );
   const [problemText, setProblemText] = useState(initial?.problemText ?? "");
   const textInput = useRef<HTMLTextAreaElement>(null);
+  const { solveLock, setFallback } = useSolverAvailability();
+  const locked = !!solveLock;
   const hasInput =
     inputMode === "text" ? problemText.trim().length > 0 : image !== null;
   const [solution, setSolution] = useState<Solution | null>(
@@ -422,7 +425,7 @@ export default function SolverWorkspace({
 
   useEffect(() => {
     const pasteImage = (event: ClipboardEvent) => {
-      if (busy || event.defaultPrevented) return;
+      if (busy || locked || event.defaultPrevented) return;
       if (
         event.target instanceof Element &&
         event.target.closest(
@@ -450,7 +453,7 @@ export default function SolverWorkspace({
     };
     window.addEventListener("paste", pasteImage);
     return () => window.removeEventListener("paste", pasteImage);
-  }, [busy, selectFile]);
+  }, [busy, locked, selectFile]);
 
   async function loadSample() {
     if (!userId) {
@@ -817,7 +820,7 @@ export default function SolverWorkspace({
   }
 
   async function solve() {
-    if (!hasInput || busy || request.current || cooldownSeconds > 0) return;
+    if (locked || !hasInput || busy || request.current || cooldownSeconds > 0) return;
     // Choosing a local image works offline. Keep it in place and let the user
     // explicitly retry, rather than starting an upload or a sign-in flow.
     if (!navigator.onLine) {
@@ -874,8 +877,11 @@ export default function SolverWorkspace({
           setNeedsSignIn(true);
           requestSignIn("solve", "/solve", preserveInputForSignIn);
         }
-        // Waiting a few seconds does not help either limit, so no countdown;
-        // history and already-solved problems stay available.
+        if (data?.kind === "daily_cap" && Date.parse(data.resetsAt) > Date.now()) {
+          measurement.current?.fail("limit");
+          setFallback(Date.parse(data.resetsAt));
+          return;
+        }
         if (
           (data?.kind === "daily_cap" || data?.kind === "at_capacity") &&
           typeof data.error === "string"
@@ -962,6 +968,7 @@ export default function SolverWorkspace({
       else if (timedOut)
         setError("This took too long. Check the question and try again.");
     } finally {
+      void refreshAccess().catch(() => {});
       window.clearTimeout(timeout);
       if (request.current === controller) {
         request.current = null;
@@ -1249,6 +1256,7 @@ export default function SolverWorkspace({
                         Solve a question with Desmos or work through it by hand
                       </StudyIntro>
                     </header>
+                    <TutorInput lock={busy || awaitingCalculator ? null : solveLock}>
                     <div
                       className={styles.inputSurface}
                       data-dragging={dragging || undefined}
@@ -1428,7 +1436,8 @@ export default function SolverWorkspace({
                         </button>
                       </div>
                     )}
-                    {!hasInput && (
+                    </TutorInput>
+                    {!locked && !hasInput && (
                       <section className={styles.sampleSection}>
                         <div>
                           <h3>Try a sample question</h3>
