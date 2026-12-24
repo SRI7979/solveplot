@@ -3,7 +3,7 @@ import { countSample, refreshAccess } from "@/components/plan-simulation";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useChats, type Chat, type Problem, type Turn } from "./use-chats";
+import { transfer, useChats, type Chat, type Problem, type Turn } from "./use-chats";
 import { BrainButton, TutorInput, TutorNotice, useTutorAvailability } from "@/components/tutor-availability";
 import PassageTable from "@/components/study/reading-table";
 import {
@@ -140,6 +140,36 @@ export default function StudyTutor({
   const [pending, setPending] = useState("");
   const [retrying, setRetrying] = useState(false);
   const busy = Boolean(pending) || syncing;
+  const [unsaved, setUnsaved] = useState(false);
+  useEffect(() => {
+    if (!signedIn || !active || !revision || busy || unsaved) return;
+    let disposed = false;
+    let checking = false;
+    async function sync() {
+      if (document.hidden || checking) return;
+      checking = true;
+      try {
+        const latest: Chat | null = await transfer(scope, undefined, active, 0, revision);
+        if (!disposed && latest) {
+          setTurns(latest.turns);
+          setRevision(latest.revision);
+        }
+      } catch {
+        // Leave the open conversation intact and retry on the next check.
+      } finally {
+        checking = false;
+      }
+    }
+    const timer = setInterval(sync, 15000);
+    window.addEventListener("focus", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, [scope, signedIn, active, revision, busy, unsaved]);
   const useAdvanced = advanced && eligible && !advancedReset;
   useEffect(()=>{
     if (!advancedReset && eligible) return;
@@ -150,9 +180,11 @@ export default function StudyTutor({
     const id = active || crypto.randomUUID();
     const next = [...(replace ? turns.slice(0, -1) : turns), answer];
     setActive(id);
+    setUnsaved(true);
     setTurns(next);
     const token = crypto.randomUUID();
     void save({ id, english, turns: next, revision: token }, revision, (saved) => {
+      setUnsaved(false);
       setRevision(saved.revision);
       setActive(saved.id);
     });
@@ -160,6 +192,7 @@ export default function StudyTutor({
   function openChat(chat?: Chat) {
     if (busy) return;
     setActive(chat?.id ?? "");
+    setUnsaved(false);
     setRevision(chat?.revision);
     setEnglish(chat?.english);
     setTurns(chat?.turns ?? []);
@@ -374,7 +407,7 @@ export default function StudyTutor({
                 )}
               </div>
             ))}
-            {signedIn && <small>Last 30 chats in your account</small>}
+            {signedIn && <small>Saved to your account</small>}
           </aside>
         </div>
         <button disabled={busy} onClick={() => openChat()} aria-label="New chat">

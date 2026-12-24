@@ -181,7 +181,7 @@ test("reserve_daily_tutor counts tutor questions per user, apart from solves, fo
   });
 });
 
-test("account Tutor threads isolate readers, guard stale devices and retain 30 recent chats", async () => {
+test("account Tutor threads isolate readers, guard stale devices and retain more than 30 chats", async () => {
   const person = crypto.randomUUID(), other = crypto.randomUUID(), chat = crypto.randomUUID();
   await db.query("insert into auth.users(id) values ($1),($2)", [person, other]);
   const save = async (student: string, id: string, base: string | null, revision: string, imported = false) =>
@@ -205,7 +205,7 @@ test("account Tutor threads isolate readers, guard stale devices and retain 30 r
     assert.equal(await save(person, chat, null, crypto.randomUUID(), true), true, "old import ignored");
     for (let i = 0; i < 32; i++) assert.ok(await save(person, crypto.randomUUID(), null, crypto.randomUUID(), true));
     const rows = await db.query<{revision: string}>("select revision from public.tutor_threads where student=$1 order by updated_at desc", [person]);
-    assert.equal(rows.rows.length, 30);
+    assert.equal(rows.rows.length, 33);
     assert.equal(rows.rows[0].revision, next);
     await db.query("delete from public.tutor_threads where student=$1 and id=$2", [person, chat]);
     assert.equal(await save(person, chat, next, crypto.randomUUID()), false, "deleted chats stay deleted");

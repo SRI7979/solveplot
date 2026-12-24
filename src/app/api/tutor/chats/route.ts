@@ -38,21 +38,27 @@ async function chats(request: Request) {
       const id = url.searchParams.get("id");
       if (id !== null) {
         if (!z.uuid().safeParse(id).success) return reply(null, 400);
-        const { data, error } = await db
+        const known = url.searchParams.get("known");
+        if (known && !z.uuid().safeParse(known).success) return reply(null, 400);
+        const query = db
           .from("tutor_threads")
           .select("id,revision,english,turns")
           .eq("student", user.id)
-          .eq("id", id)
-          .maybeSingle();
+          .eq("id", id);
+        const { data, error } = await (known ? query.neq("revision", known) : query).maybeSingle();
+        if (!error && known && !data) return reply(null);
         if (error) throw error;
         return data ? reply({ ...data, english: data.english ?? undefined }) : reply(null, 404);
       }
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0) return reply(null, 400);
       const { data, error } = await db
         .from("tutor_threads")
         .select("id,title,revision")
         .eq("student", user.id)
         .order("updated_at", { ascending: false })
-        .limit(30);
+        .order("id")
+        .range(offset, offset + 99);
       if (error) throw error;
       return reply(data);
     }

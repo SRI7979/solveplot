@@ -6,13 +6,21 @@ export type Chat = { id: string; revision: string; english?: string; turns: Turn
 type Entry = Pick<Chat, "id" | "revision"> & { title: string };
 export type Problem = { message: string; retry?: () => void; action?: string };
 
-async function transfer(scope: string, body?: object, id?: string) {
-  const response = await fetch("/api/tutor/chats" + (id ? "?id=" + encodeURIComponent(id) : ""), {
-    method: body ? "POST" : "GET",
-    cache: "no-store",
-    headers: { "x-chat-scope": scope, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+export async function transfer(scope: string, body?: object, id?: string, offset = 0, known?: string) {
+  const response = await fetch(
+    "/api/tutor/chats" +
+      (id
+        ? "?id=" + encodeURIComponent(id) + (known ? "&known=" + encodeURIComponent(known) : "")
+        : offset
+          ? "?offset=" + offset
+          : ""),
+    {
+      method: body ? "POST" : "GET",
+      cache: "no-store",
+      headers: { "x-chat-scope": scope, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    },
+  );
   if (!response.ok) throw response.status;
   return response.json();
 }
@@ -29,8 +37,15 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
       if (guest) return;
       const version = ++generation.current;
       try {
-        const entries = await transfer(scope);
-        if (generation.current === version) setRecent(entries);
+        const entries: Entry[] = [];
+        for (let offset = 0; ; offset += 100) {
+          const page: Entry[] = await transfer(scope, undefined, undefined, offset);
+          if (version !== generation.current) return;
+          entries.push(...page);
+          if (page.length < 100) break;
+        }
+        if (generation.current === version)
+          setRecent([...new Map(entries.map((entry) => [entry.id, entry])).values()]);
       } catch {
         if (generation.current === version && silent !== true)
           notify({ message: "Couldn’t load chat history. Reopen History to try again." });
@@ -59,7 +74,7 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
         const rows: Chat[] = JSON.parse(original);
         if (!Array.isArray(rows)) return;
         let complete = true;
-        for (const row of rows.slice(0, 30).reverse()) {
+        for (const row of rows.reverse()) {
           if (disposed) return;
           try {
             await transfer(scope, { ...row, action: "import", revision: crypto.randomUUID() });
@@ -85,7 +100,7 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
   useEffect(() => {
     if (!historyOpen || guest) return;
     const initial = window.setTimeout(refresh, 0);
-    const timer = setInterval(() => refresh(true), 30000);
+    const timer = setInterval(() => refresh(true), 10000);
     window.addEventListener("focus", refresh);
     return () => {
       clearInterval(timer);
@@ -122,7 +137,7 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
         [
           { id: chat.id, revision: chat.revision, title: chat.turns[0].question },
           ...rows.filter((r) => r.id !== chat.id),
-        ].slice(0, 30),
+        ].slice(0, guest ? 30 : undefined),
       );
     } catch (status) {
       if (status === 413) {

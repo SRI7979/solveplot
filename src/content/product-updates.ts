@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "account-chat-history-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "Keep more than 30 Tutor chats",
+    summary: "Saving a new conversation no longer removes the oldest chat in your account.",
+    changes: [
+      "Open conversations check for new replies when you return to the window and while you read.",
+      "Open History on any device signed in to the same account to find your saved conversations.",
+      "Open Tutor on each browser you used before to sync older chats still stored there.",
+    ],
+    visual: "tutor",
+  },
+  {
     id: "quiet-chat-sync-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",
