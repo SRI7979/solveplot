@@ -38,7 +38,7 @@ export async function refreshAccess() {
         const skew = Date.now() - (result.serverTime ?? Date.now());
         const slots = Object.fromEntries(Object.entries(result.slots ?? {}).flatMap(([key, at]) =>
           typeof at === "number" ? [[key,at+skew]] : []));
-        value = { ...fresh, slots, used: result.used, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
+        value = { ...fresh, slots, used: result.used, date: result.date ?? undefined, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, giftNote: result.giftNote, until: (result.through ?? 0) * 1000, parent: result.parent };
       }
     }
   } catch {

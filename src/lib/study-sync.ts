@@ -102,7 +102,7 @@ export function reconcile(
 const jobs = new Map<string, Promise<void>>();
 const pending = new Set<string>();
 const cacheKey = (name: string) => "synced-v1:" + name;
-function allowed(user: string, name: string) {
+export function allowed(user: string, name: string) {
   return (
     name.startsWith("solveplot:user:" + user + ":study-v1:") ||
     name === "solveplot-question-bank-session-v1:user:" + user ||

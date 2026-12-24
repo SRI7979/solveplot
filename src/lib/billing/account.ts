@@ -38,7 +38,7 @@ export async function accountEntitlements() {
     giftNote: complimentary ? grant?.note : undefined,
     gifted: complimentary || !!purchase?.parent,
     state: effective?.state ?? "free",
-    date: purchase?.date,
+    date: complimentary ? grant?.date ?? undefined : purchase?.date,
     parent: purchase?.parent ?? false,
     through: access.plan === "free" ? null : (effective?.until ?? null),
     features: access.features,

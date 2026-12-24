@@ -33,16 +33,19 @@ function RemixTrigger({ item, className, onOpenChange }: Props) {
     if (status === "loading") return;
     setStatus("loading");
     try {
-      const [{ Session: Player }, { remixQuestion }] = await Promise.all([
+      const [{ Session: Player }, response] = await Promise.all([
         import("./practice-tools"),
-        import("@/lib/study-remix"),
+        fetch("/api/study/remix", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({item,start:cursor.current})}),
       ]);
+      if(!response.ok)throw new Error("Remix unavailable");
+      const variants:Item[]=await response.json();
       // Keep the host session mounted. A short, untimed set never changes its answers or score.
       const questions: Item[] = [];
       const key = (q: Item) => JSON.stringify([q.passage, q.table, q.prompt]);
       const seen = new Set([key(item)]);
       for (let tries = 0; tries < 6 && questions.length < 3; tries++) {
-        const variant = remixQuestion(item, cursor.current++);
+        const variant = variants[tries];
+        cursor.current++;
         if (seen.has(key(variant))) continue;
         questions.push(variant);
         seen.add(key(variant));

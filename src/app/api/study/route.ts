@@ -1,6 +1,9 @@
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { randomUUID } from "node:crypto";
+import { studyAccess } from "@/lib/billing/server-access";
+import { studyFeature, sharedEditsAllowed } from "@/lib/billing/study-access";
+import { allowed } from "@/lib/study-sync";
 import { z } from "zod";
 
 const change = z.object({
@@ -36,11 +39,39 @@ export async function POST(request: Request) {
   const parsed = change.safeParse(input);
   if (!parsed.success) return new Response(null, { status: 400 });
   const { name, body, revision } = parsed.data;
+  if (!allowed(user.id, name)) return new Response(null, { status: 403 });
   if (body !== null) {
     try {
       JSON.parse(body);
     } catch {
       return new Response(null, { status: 400 });
+    }
+  }
+  const feature = studyFeature(user.id, name);
+  if (feature && body !== null) {
+    const access = await studyAccess(user.id);
+    if (access) {
+      const restricted = !access[feature]
+        ? feature
+        : feature === "mistakes" &&
+            name.endsWith(":mistake-notes") &&
+            !access.retries
+          ? "retries"
+          : null;
+      if (restricted) {
+        if (restricted !== "lessons" && restricted !== "retries")
+          return new Response(null, { status: 403 });
+        const prior = await db
+          .select("body")
+          .eq("user_id", user.id)
+          .eq("name", name)
+          .maybeSingle();
+        if (
+          prior.error ||
+          !sharedEditsAllowed(restricted, prior.data?.body ?? null, body)
+        )
+          return new Response(null, { status: 403 });
+      }
     }
   }
   const row = { name, body, revision: randomUUID(), user_id: user.id };

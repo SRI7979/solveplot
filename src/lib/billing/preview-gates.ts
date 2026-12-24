@@ -134,6 +134,7 @@ export function routeFeature(
   )
     return "tests";
   if (key === "/study/sets" && query?.get("question")) {
+    if (query instanceof URLSearchParams && query.getAll("question").length !== 1) return "sets";
     const id = query.get("question")!;
     return id.startsWith("challenge-m-") || id.startsWith("crw")
       ? "challenge"

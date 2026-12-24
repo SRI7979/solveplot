@@ -280,7 +280,9 @@ export function createTutorHandler(dependencies: TutorDependencies) {
         if(data!=="ok") return errorResponse("Your next message will be available shortly.",429,
           { kind: "tutor_cap", metric: data });
         if(advanced){
-          modelRequest.model=process.env.OPENAI_ADVANCED_MODEL?.trim() || "gpt-5";
+          const configured = process.env.OPENAI_ADVANCED_MODEL?.trim();
+          modelRequest.model = configured && configured !== "gpt-5" ? configured : "gpt-6.1-sol";
+          modelRequest.max_output_tokens = wantsPractice ? 4800 : 3600;
           modelRequest.reasoning={effort:"medium"};
         }
       }else await meter.authorizeTutor((dependencies.tutorLimit ?? tutorQuestionsPerDay)());

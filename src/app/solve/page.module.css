@@ -577,8 +577,10 @@
 @media (max-width: 860px) {
   .shell,
   .shell:has([data-sidebar-collapsed="true"]) {
+    position: relative;
     padding-left: 0;
-    min-height: 400px;
+    min-height: 0;
+    overscroll-behavior: none;
   }
   .mobilePanels {
     display: flex;

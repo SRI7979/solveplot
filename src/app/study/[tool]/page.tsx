@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import HistoryShell from "@/app/history/history-shell";
 import { getCurrentUser } from "@/lib/auth";
+import {studyAccess} from "@/lib/billing/server-access";
 import { studyPool } from "@/lib/study-pools";
 import { tools, type Tool } from "@/lib/study-tools";
 import StudyWorkspace from "@/components/study/study-workspace";
@@ -32,6 +33,11 @@ export default async function StudyPage({ params, searchParams }: Props) {
           : tool;
   const scope = user ? "user:" + user.id : "guest";
   const question = typeof query.question === "string" ? query.question : undefined;
+  const access = await studyAccess(user?.id);
+  if (access && tool==="sets" && !question && !access.sets) redirect("/plans");
+  const pool = studyPool(tool,Boolean(user),question).filter(item =>
+    !access || access.challenge || !/^(challenge-m-|crw)/.test(item.id)
+  );
   return (
     <HistoryShell
       fullWidth
@@ -45,7 +51,7 @@ export default async function StudyPage({ params, searchParams }: Props) {
         key={[scope, tool, question].join("/")}
         scope={scope}
         tool={tool}
-        pool={studyPool(tool, Boolean(user), question)}
+        pool={pool}
         initialDay={new Date().toISOString().slice(0, 10)}
         startId={question}
       />

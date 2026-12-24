@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "study-access-2026-12-24",
+    date: "2026-12-24",
+    category: "Workspace",
+    title: "Advanced Tutor and mobile navigation",
+    summary: "Advanced Tutor uses a new model, and the mobile menu stays with the workspace when you scroll.",
+    changes: [
+      "See the last day of your SAT Pass when you unlock it, whether you bought it or received it as a gift.",
+      "SolvePlot checks your plan before creating question remixes and saving paid study activities.",
+    ],
+    visual: "tutor",
+  },
+  {
     id: "account-limits-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",

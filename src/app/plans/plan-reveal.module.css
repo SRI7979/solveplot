@@ -256,7 +256,8 @@
   .overlay .friend { width: 68px; }
   .overlay .message { padding-bottom: 18px; }
   .overlay .message p { margin: 8px auto 12px; }
-  .overlay .message h2 { font-size: 28px; }
+  .overlay .expiry { color: var(--accent); font-weight: 700; margin-top: 10px; text-wrap: balance; }
+.message h2 { font-size: 28px; }
 }
 .overlay::backdrop { background: #020a2026; }
 .source {
@@ -323,6 +324,7 @@
 .stage b:nth-child(3n) { background: #ffd16d; }
 .stage b:nth-child(even) { background: #ffaaf1; height: 6px; }
 .message { padding: 0 24px 32px; animation: enterCopy 500ms 600ms both; }
+.expiry { color: var(--accent); font-weight: 700; margin-top: 10px; text-wrap: balance; }
 .message h2 { font-size: clamp(28px, 8vw, 40px); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; margin: 0; }
 .message p { color: #c9daef; font-size: 16px; line-height: 1.5; margin: 14px auto 24px; max-width: 34ch; text-wrap: balance; }
 .note {
