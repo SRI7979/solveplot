@@ -27,6 +27,13 @@ export default function PlanReveal() {
         if (event.target === event.currentTarget) setPlaying(false);
       }}
     >
+      <LogoBurst />
+    </div>
+  );
+}
+
+export function LogoBurst({ plan }: { plan?: "plus" | "monthly" | "sat" }) {
+  return (
       <div className={s.burst}>
         <div className={s.logo}>
           <span className={s.left}>
@@ -42,6 +49,7 @@ export default function PlanReveal() {
         {Array.from({ length: 16 }, (_, i) => (
           <i key={i} style={{ "--angle": i * 22.5 + 8 + "deg" } as CSSProperties} />
         ))}
+        {plan ? <span className={s.reward}><Art kind={plan} /></span> : <>
         <span className={s.gem}>
           <Art kind="plus" />
         </span>
@@ -50,8 +58,7 @@ export default function PlanReveal() {
         </span>
         <span className={s.pass}>
           <Art kind="sat" />
-        </span>
+        </span></>}
       </div>
-    </div>
   );
 }

@@ -34,7 +34,7 @@ export async function refreshAccess() {
     if (response.ok) {
       const result = await response.json();
       if (result.environment === "live" && result.enforced)
-        value = { ...fresh, plan: result.plan, until: (result.through ?? 0) * 1000, parent: result.parent };
+        value = { ...fresh, plan: result.plan, unlockId: result.unlockId, gifted: result.gifted, until: (result.through ?? 0) * 1000, parent: result.parent };
     }
   } finally {
     if (seq === requestNumber) {

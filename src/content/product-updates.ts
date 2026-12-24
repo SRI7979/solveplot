@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "plan-unlocks-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "Celebrate your new plan",
+    summary: "See which plan you unlocked and whether it was a gift or a purchase.",
+    changes: [
+      "Watch the SolvePlot logo crack open to reveal a diamond, crown or SAT Pass.",
+      "Click outside the popup or choose Let’s go when you’re ready. With reduced motion enabled, the popup skips the animation.",
+    ],
+    link: { href: "/plans", label: "Compare plans" },
+    visual: "brand",
+  },
+  {
     id: "free-plan-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

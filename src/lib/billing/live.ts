@@ -55,6 +55,7 @@ export async function liveSummary(student: string, refresh = false) {
   const offer: Offer & { parent: boolean; embedded?: boolean } = JSON.parse(row.offer);
   return {
     ...offer,
+    orderId: row.id,
     state: row.state,
     until: row.until,
     resumable: !!row.session,

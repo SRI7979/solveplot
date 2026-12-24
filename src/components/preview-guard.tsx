@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import GrantUnlock from "@/app/plans/grant-unlock";
 import { X, ArrowUpCircle } from "lucide-react";
 import { StudyBuddy } from "./study/study-buddy";
 import { gateEvent, type RequestGate } from "./preview-actions";
@@ -247,6 +248,9 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
   const request = denied ? { feature } : pending?.path === path ? pending.request : null;
   return (
     <>
+      {state?.unlockId && state.plan !== "free" && !path.startsWith("/plans/checkout") && (
+        <GrantUnlock key={state.unlockId} id={state.unlockId} plan={state.plan} gifted={state.gifted ?? true} />
+      )}
       {denied ? (
         <main style={{ padding: "10vh 6vw" }}>
           <h1>{tools[feature][1]}</h1>

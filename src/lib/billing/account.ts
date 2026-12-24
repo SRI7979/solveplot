@@ -14,12 +14,19 @@ export async function accountEntitlements() {
   const live = liveStripe();
   if (!live && !sandbox()) throw new Error("Sandbox unavailable");
   const purchase = live ? await liveSummary(user.id) : await summary(user.id);
-  const effective = effectivePlan(purchase, live ? await accountGrant(user.id).catch(() => null) : null);
+  const grant = live ? await accountGrant(user.id).catch(() => null) : null;
+  const effective = effectivePlan(purchase, grant);
   const access = planAccess(effective);
+  const complimentary = effective?.state === "complimentary";
+  const unlockId = complimentary
+    ? grant?.unlockId
+    : live && purchase && "orderId" in purchase && access.plan !== "free" ? purchase.orderId : undefined;
   return {
     environment: live ? "live" : "sandbox",
     enforced: !!live && process.env.SOLVEPLOT_LIVE_SALES === "enabled",
     plan: access.plan,
+    unlockId,
+    gifted: complimentary || !!purchase?.parent,
     state: effective?.state ?? "free",
     date: purchase?.date,
     parent: purchase?.parent ?? false,

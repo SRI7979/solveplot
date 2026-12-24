@@ -20,7 +20,10 @@ export async function manageAccess(input: unknown) {
     const recipient = await findRecipient(email);
     if (!recipient) return { error: "No verified SolvePlot account found for that email." } as const;
     if (action === "lookup") return { grant: recipient.grant, email } as const;
-    const grant = action === "remove" ? null : activeGrant({ plan: action, date: date || null });
+    const grant = action === "remove" ? null : activeGrant({
+      plan: action, date: date || null,
+      unlockId: recipient.grant?.plan === action ? recipient.grant.unlockId : crypto.randomUUID(),
+    });
     if (!grant && action !== "remove") return { error: "Choose today or a future date." } as const;
     const admin = createAdminClient().auth.admin;
     const current = await admin.getUserById(recipient.id);

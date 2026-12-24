@@ -7,6 +7,8 @@ export type Tier = z.infer<typeof tier>;
 export const names = { free: "Free", plus: "Plus", monthly: "Pro", sat: "SAT pass" };
 const sample = z.object({
   plan: tier,
+  unlockId: z.uuid().optional(),
+  gifted: z.boolean().optional(),
   until: z.number(),
   next: z.enum(["free", "plus"]).optional(),
   parent: z.boolean(),

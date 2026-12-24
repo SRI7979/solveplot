@@ -195,3 +195,136 @@
     display: none;
   }
 }
+
+.burst > .reward {
+  --glow: var(--accent);
+  width: 115%;
+  animation: catchPrize 760ms 330ms both;
+}
+.unlock {
+  margin: auto;
+  width: min(94vw, 470px);
+  max-height: 94dvh;
+  padding: 0;
+  border-radius: 32px;
+  text-align: center;
+  color: white;
+  position: relative;
+  isolation: isolate;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  border: none;
+}
+.unlock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid #ffffff38;
+  background: radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%),
+    linear-gradient(transparent 20%, #09142a 75%), url("./aurora.svg") center / cover #09142a;
+
+}
+.overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.overlay[open] { display: grid; place-items: center; }
+.overlay::backdrop { background: #020a2026; }
+.source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .overlay[open]::backdrop { animation: dimPage 3.4s both; }
+  .overlay[open] .unlock::before { animation: panelIn 650ms 1600ms both; }
+  .unlock .logo { animation: arrive 950ms both; }
+  .unlock .logo span { animation-delay: 950ms; }
+  .unlock .crack { animation-delay: 820ms; }
+  .unlock .burst { animation: settle 2.6s both; }
+  .unlock .burst::before { animation-delay: 860ms; }
+  .unlock .burst i { animation-delay: 960ms; }
+  .unlock .reward { animation-delay: 970ms; }
+  .unlock .friend { animation-delay: 1550ms, 2400ms; }
+  .unlock .message { animation-delay: 1850ms; }
+  .unlock .stage b { margin-top: 100px; }
+}
+@keyframes dimPage {
+  from { background: transparent; }
+  12%, 70% { background: #030923e8; backdrop-filter: blur(10px); }
+  to { background: #020a2026; backdrop-filter: blur(0); }
+}
+@keyframes panelIn {
+  from { opacity: 0; transform: scale(.83); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes arrive {
+  0% { opacity: 0; transform: translateY(55%) scale(.3); }
+  40% { opacity: 1; transform: scale(1.15); }
+  50%, 70%, 90% { transform: rotate(-7deg) translateX(-4%); }
+  60%, 80% { transform: rotate(7deg) translateX(4%); }
+  to { transform: scale(.92); }
+}
+@keyframes settle {
+  0%, 50% { transform: translateY(105px) scale(1.55); }
+  76% { transform: translateY(-5px) scale(.96); }
+  to { transform: none; }
+}
+.stage { display: grid; place-items: center; height: clamp(150px, 32vh, 252px); position: relative; }
+.friend {
+  position: absolute;
+  width: 22%;
+  left: 61%;
+  top: 50%;
+  animation: swoop 850ms 550ms both, hoverBuddy 3s 1400ms infinite ease-in-out;
+}
+.stage b {
+  position: absolute;
+  width: 6px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 2px;
+  animation: confetti 1.45s ease-out both;
+}
+.stage b:nth-child(3n) { background: #ffd16d; }
+.stage b:nth-child(even) { background: #ffaaf1; height: 6px; }
+.message { padding: 0 24px 32px; animation: enterCopy 500ms 600ms both; }
+.message h2 { font-size: clamp(28px, 8vw, 40px); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; margin: 0; }
+.message p { color: #c9daef; font-size: 16px; line-height: 1.5; margin: 14px auto 24px; max-width: 34ch; text-wrap: balance; }
+.message button { background: var(--accent); color: #081831; padding: 14px 46px; border: none; border-radius: 50px; font: inherit; font-weight: 800; box-shadow: 0 5px color-mix(in srgb,var(--accent),#09142a 38%); cursor: pointer; }
+.message button:active { transform: translateY(4px); box-shadow: none; }
+@keyframes catchPrize {
+  from { opacity: 0; transform: scale(.1) rotate(-32deg); }
+  55% { transform: translateY(-16%) scale(1.25) rotate(6deg); }
+  to { transform: translateY(-6%); }
+}
+@keyframes swoop {
+  from { opacity: 0; transform: translate(160%,100%) rotate(30deg); }
+  65% { transform: translate(-10%,-12%) rotate(-15deg); }
+  to { transform: none; }
+}
+@keyframes hoverBuddy { 50% { translate: 0 -7%; } }
+@keyframes confetti {
+  from { transform: rotate(var(--angle)) translateY(-35px); opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: translateY(130px) rotate(var(--angle)) translateY(-230px) rotate(500deg); opacity: 0; }
+}
+@keyframes enterCopy { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .unlock .logo, .unlock .burst::before, .unlock i, .stage b { display: none; }
+  .unlock .reward, .friend, .message { animation: none; }
+}
