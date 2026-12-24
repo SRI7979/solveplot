@@ -249,7 +249,7 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
   return (
     <>
       {state?.unlockId && state.plan !== "free" && !path.startsWith("/plans/checkout") && (
-        <GrantUnlock key={state.unlockId} id={state.unlockId} plan={state.plan} gifted={state.gifted ?? true} />
+        <GrantUnlock key={state.unlockId} id={state.unlockId} plan={state.plan} note={state.giftNote} gifted={state.gifted ?? true} />
       )}
       {denied ? (
         <main style={{ padding: "10vh 6vw" }}>

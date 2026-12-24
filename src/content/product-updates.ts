@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "gift-messages-2026-12-23",
+    date: "2026-12-23",
+    category: "Workspace",
+    title: "A personal note with your gift",
+    summary: "Complimentary Plus, Pro and SAT Pass gifts can now include a message.",
+    changes: [
+      "Read your note right in the unlock popup. It stays open until you dismiss it.",
+      "Gifts without a note still show a quick introduction to your new tools.",
+    ],
+    visual: "brand",
+  },
+  {
     id: "unlock-glow-2026-12-23",
     date: "2026-12-23",
     category: "Workspace",

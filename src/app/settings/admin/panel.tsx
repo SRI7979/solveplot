@@ -32,6 +32,7 @@ export default function GrantPanel({
     grant: Grant | null;
   }>();
   const [plan, setPlan] = useState<Grant["plan"] | "free">("monthly");
+  const [note, setNote] = useState("");
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -49,7 +50,7 @@ export default function GrantPanel({
               recipient +
               " " +
               describe({ plan: action, date: date || null }) +
-              "?",
+              "?" + (note.trim() ? "\n\n" + note.trim() : ""),
       )
     )
       return;
@@ -59,6 +60,7 @@ export default function GrantPanel({
       const result = await manageAccess({
         email: recipient,
         action,
+        note: action === "lookup" || action === "remove" ? "" : note.trim(),
         date: action === "lookup" ? "" : date,
       });
       if (result.error !== undefined) {
@@ -69,6 +71,7 @@ export default function GrantPanel({
       setAccount(result);
       setQuery(result.email);
       setPlan(result.grant?.plan ?? "free");
+      setNote(result.grant?.note ?? "");
       setDate(result.grant?.date ?? "");
       if (action !== "lookup")
         setMessage(
@@ -167,6 +170,11 @@ export default function GrantPanel({
               </p>
             ) : (
               <>
+                <label htmlFor="gift-note">Gift message (optional)</label>
+                <textarea id="gift-note" rows={3} maxLength={160} value={note} disabled={busy}
+                  placeholder="You’ve got this! Good luck on test day."
+                  onChange={e => { setNote(e.target.value); setMessage(""); }} />
+                <p>Shown when the gift opens. {note.length}/160</p>
                 <label htmlFor="expiry">
                   <CalendarDays size={17} /> Last day of access (optional)
                 </label>

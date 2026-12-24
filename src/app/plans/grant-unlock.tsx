@@ -13,7 +13,7 @@ const rewards = {
   sat: ["SAT Pass", "#64f6c6", "Your pass includes every Pro tool, from custom practice to the Challenge Bank."],
 };
 
-export default function GrantUnlock({ id, plan, gifted }: { gifted: boolean; id: string; plan: keyof typeof rewards }) {
+export default function GrantUnlock({ id, plan, gifted, note }: { note?: string; gifted: boolean; id: string; plan: keyof typeof rewards }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [name, accent, copy] = rewards[plan];
   useEffect(() => {
@@ -52,7 +52,7 @@ export default function GrantUnlock({ id, plan, gifted }: { gifted: boolean; id:
       <div className={s.message}>
         <div className={s.source}>{gifted ? <><Gift size={17}/>Gifted to you</> : <><BadgeCheck size={17}/>Purchase confirmed</>}</div>
         <h2 id="unlock-title">{name} unlocked!</h2>
-        <p>{copy}</p>
+        {gifted && note ? <blockquote className={s.note}>{note}</blockquote> : <p>{copy}</p>}
         <button onClick={() => ref.current?.close()}>Let’s go</button>
       </div>
       </div>

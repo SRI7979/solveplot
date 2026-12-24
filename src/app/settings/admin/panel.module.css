@@ -53,6 +53,8 @@
 .row {
   flex-wrap: wrap;
 }
+.page textarea { width: 100%; resize: vertical; box-sizing: border-box; }
+.page textarea,
 .page input,
 .page button {
   font: inherit;

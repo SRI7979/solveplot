@@ -11,6 +11,7 @@ export async function manageAccess(input: unknown) {
     .strictObject({
       email: z.string().trim().toLowerCase().email().max(254),
       action: z.enum(["lookup", "plus", "monthly", "sat", "remove"]),
+      note: z.string().trim().max(160).optional(),
       date: z.string().max(10),
     })
     .safeParse(input);
@@ -20,9 +21,11 @@ export async function manageAccess(input: unknown) {
     const recipient = await findRecipient(email);
     if (!recipient) return { error: "No verified SolvePlot account found for that email." } as const;
     if (action === "lookup") return { grant: recipient.grant, email } as const;
+    const note = request.data.note || undefined;
     const grant = action === "remove" ? null : activeGrant({
       plan: action, date: date || null,
-      unlockId: recipient.grant?.plan === action ? recipient.grant.unlockId : crypto.randomUUID(),
+      ...(note && { note }),
+      unlockId: recipient.grant?.plan === action && (!note || recipient.grant.note === note) ? recipient.grant.unlockId : crypto.randomUUID(),
     });
     if (!grant && action !== "remove") return { error: "Choose today or a future date." } as const;
     const admin = createAdminClient().auth.admin;

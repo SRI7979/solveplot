@@ -26,6 +26,7 @@ export async function accountEntitlements() {
     enforced: !!live && process.env.SOLVEPLOT_LIVE_SALES === "enabled",
     plan: access.plan,
     unlockId,
+    giftNote: complimentary ? grant?.note : undefined,
     gifted: complimentary || !!purchase?.parent,
     state: effective?.state ?? "free",
     date: purchase?.date,

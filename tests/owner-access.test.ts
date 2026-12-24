@@ -80,13 +80,16 @@ test("Plan management verifies the owner before every lookup, grant and removal"
     (await manageAccess({ ...request, action: "lookup" })).email,
     request.email,
   );
+  assert.ok((await manageAccess({ ...request, action: "plus", note: "x".repeat(161) })).error);
+  assert.equal(fixture.writes.length, 0);
   for (const action of ["plus", "monthly", "sat", "remove"]) {
     const date = action === "sat" ? "2099-01-01" : "";
-    const result = await manageAccess({ ...request, action, date });
+    const note = action === "plus" ? undefined : "Good luck!";
+    const result = await manageAccess({ ...request, action, date, note: note && "  " + note });
     const unlockId = result.grant?.unlockId;
     if (action !== "remove") assert.match(unlockId, /^[0-9a-f-]{36}$/);
     const grant =
-      action === "remove" ? null : { plan: action, date: date || null, unlockId };
+      action === "remove" ? null : { plan: action, date: date || null, unlockId, ...(note && { note }) };
     assert.deepEqual(result, {
       email: request.email,
       grant,

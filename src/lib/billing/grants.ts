@@ -6,6 +6,7 @@ import { planAccess } from "./access";
 export const grantSchema = z.strictObject({
   plan: z.enum(["plus", "monthly", "sat"]),
   date: z.iso.date().nullable(),
+  note: z.string().max(160).optional(),
   unlockId: z.uuid().optional(),
 });
 export type Grant = z.infer<typeof grantSchema>;

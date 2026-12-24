@@ -8,6 +8,7 @@ export const names = { free: "Free", plus: "Plus", monthly: "Pro", sat: "SAT pas
 const sample = z.object({
   plan: tier,
   unlockId: z.uuid().optional(),
+  giftNote: z.string().max(160).optional(),
   gifted: z.boolean().optional(),
   until: z.number(),
   next: z.enum(["free", "plus"]).optional(),
