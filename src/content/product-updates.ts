@@ -20,6 +20,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
     title: "A personal note with your gift",
     summary: "Complimentary Plus, Pro and SAT Pass gifts can now include a message.",
     changes: [
+      "Mobile follow-up: long messages wrap inside the popup so you can still tap outside to close it.",
       "Read your note right in the unlock popup. It stays open until you dismiss it.",
       "Gifts without a note still show a quick introduction to your new tools.",
     ],

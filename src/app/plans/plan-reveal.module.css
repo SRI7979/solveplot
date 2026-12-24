@@ -204,6 +204,9 @@
 .unlock {
   margin: auto;
   width: min(94vw, 470px);
+  min-width: 0;
+  max-width: 94vw;
+  box-sizing: border-box;
   flex: none;
   padding: 0;
   border-radius: 32px;
@@ -300,7 +303,7 @@
   76% { transform: translateY(-5px) scale(.96); }
   to { transform: none; }
 }
-.stage { display: grid; place-items: center; height: clamp(150px, 32vh, 252px); position: relative; }
+.stage { pointer-events: none; display: grid; place-items: center; height: clamp(150px, 32vh, 252px); position: relative; }
 .friend {
   position: absolute;
   width: 22%;
@@ -323,6 +326,7 @@
 .message h2 { font-size: clamp(28px, 8vw, 40px); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; margin: 0; }
 .message p { color: #c9daef; font-size: 16px; line-height: 1.5; margin: 14px auto 24px; max-width: 34ch; text-wrap: balance; }
 .note {
+  word-break: break-word;
   white-space: pre-line;
   overflow-wrap: anywhere;
   margin: 18px auto 24px;
