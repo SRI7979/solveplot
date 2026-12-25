@@ -11,3 +11,4 @@ try {
 } finally {
   if (windows) writeFileSync(modulePath,original);
 }
+await import("./render-pages.mjs");

@@ -176,7 +176,10 @@ export function configuredStrategyRetrieval(): StrategyRetrievalMode {
  * version. The gold solutions come before the library: they are the standard
  * a Desmos way is held to, and the library is where the model searches for one.
  */
+// Only immutable prompt material is shared within a Worker isolate.
+let workerContext: SolveContext | undefined;
 export async function loadSolveContext(): Promise<SolveContext> {
+  if (workerContext && process.env.SOLVEPLOT_WORKER === "1") return workerContext;
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-6.1-terra";
   const [library, gold] = process.env.SOLVEPLOT_WORKER === "1"
     ? [resource.library,parseGold(resource.files)] as const
@@ -204,7 +207,9 @@ export async function loadSolveContext(): Promise<SolveContext> {
     explanationReasoningEffort: configuredExplanationReasoningEffort(),
     validationVersion: `2026-11-17-student-work-v30:${STUDENT_INPUT_BURDEN_VERSION}:${SIMPLICITY_REVIEW_VERSION}:${simplicityReview}:${simplicityReasoningEffort}:${SIMPLICITY_REVIEW_INSTRUCTIONS}`,
   });
-  return { model, candidateInstructions, version, simplicityReview, simplicityReasoningEffort, libraryIndex: parseLibraryIndex(library), ...(index ? { discovery: { mode, index, prefix } } : {}) };
+  const context: SolveContext = { model, candidateInstructions, version, simplicityReview, simplicityReasoningEffort, libraryIndex: parseLibraryIndex(library), ...(index ? { discovery: { mode, index, prefix } } : {}) };
+  if (process.env.SOLVEPLOT_WORKER === "1") workerContext = context;
+  return context;
 }
 
 export type SolveInput =

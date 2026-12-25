@@ -62,7 +62,7 @@ export async function middleware(request: NextRequest) {
     }
   }
   const settings = getSupabaseConfig();
-  if (!settings) return response;
+  if (!settings || !request.cookies.getAll().some(c => c.name.startsWith("sb-"))) return response;
 
   const client = createServerClient(settings.url, settings.key, {
     cookieOptions: {

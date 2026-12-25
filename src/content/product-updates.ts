@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "faster-pages-2026-12-25",
+    date: "2026-12-25",
+    category: "Workspace",
+    title: "A lighter start to each visit",
+    summary: "SolvePlot prepares public pages ahead of time so you can start studying sooner.",
+    changes: [
+      "Guides and update pages can open without waiting for the app to rebuild them.",
+      "The Solver can reuse its reference material between questions. Your questions and account information stay separate.",
+    ],
+    visual: "loading",
+  },
+  {
     id: "workspace-sync-2026-12-25",
     date: "2026-12-25",
     category: "Workspace",

@@ -1,13 +1,16 @@
 import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
 
 import { redirect } from "next/navigation";
 import { DEFAULT_AUTH_DESTINATION, safeAuthRedirect } from "./auth-redirect";
 import { getSupabaseConfig } from "./supabase/config";
 import { createClient } from "./supabase/server";
 
-export async function getCurrentUser(): Promise<{ id: string; email?: string; avatarUrl?: string; name?: string } | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<{ id: string; email?: string; avatarUrl?: string; name?: string } | null> {
   if (!getSupabaseConfig()) return null;
   try {
+    if (process.env.SOLVEPLOT_WORKER === "1" && !(await cookies()).getAll().some(c => c.name.startsWith("sb-"))) return null;
     const client = await createClient();
     // Authoritative server verification, including revoked/deleted accounts.
     const { data, error } = await client.auth.getUser();
@@ -30,7 +33,7 @@ export async function getCurrentUser(): Promise<{ id: string; email?: string; av
   } catch {
     return null;
   }
-}
+});
 
 export async function requireUser(next = DEFAULT_AUTH_DESTINATION) {
   const user = await getCurrentUser();
