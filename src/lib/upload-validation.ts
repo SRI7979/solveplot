@@ -80,7 +80,7 @@ export async function validateImage(bytes: Buffer, mime: string): Promise<void> 
     const images = workerImages();
     if (images) {
       const info = await images.info(stream(bytes));
-      if (info.format !== expectedFormat || !("width" in info))
+      if ((info.format !== mime && info.format !== expectedFormat) || !("width" in info))
         throw new InvalidImageError("Upload a matching PNG, JPEG or WebP screenshot.");
       if (!info.width || !info.height || Math.max(info.width,info.height)>MAX_IMAGE_SIDE || info.width*info.height>MAX_IMAGE_PIXELS)
         throw new InvalidImageError("Crop the image to one question.", 413);
