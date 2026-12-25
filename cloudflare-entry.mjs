@@ -1,5 +1,6 @@
 import { pageAsset } from "./scripts/page-asset.mjs";
 
+import service from "./.open-next/service.json";
 import patterns from "./.open-next/paths.json";
 const known = new RegExp(patterns.join("|"));
 const worker = {
@@ -20,6 +21,12 @@ const worker = {
     const missing = ["GET","HEAD"].includes(request.method) &&
       !/^\/(?:api|auth|_next|cheat-sheets|cdn-cgi|\.well-known)(?:\/|$)/i.test(url.pathname) &&
       !url.pathname.includes("%") && !known.test(url.pathname);
+    if (request.method === "GET" && url.origin === "https://solveplot.com" &&
+        ["/api/billing/entitlements", "/api/learn/progress"].includes(url.pathname)) {
+      const { accountRead } = await import("./src/lib/worker-account.ts");
+      const result = await accountRead(request, env, service);
+      if (result) return result;
+    }
     const path = missing ? "/_pages/missing.bin" : pageAsset(request, url);
     if (path) {
       const file = await env.ASSETS.fetch(new URL(path, url).href);

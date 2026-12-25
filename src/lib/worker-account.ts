@@ -1,0 +1,53 @@
+import {createServerClient, parseCookieHeader} from "@supabase/ssr";
+import {createClient} from "@supabase/supabase-js";
+import {activeGrant} from "./billing/grants";
+import {usageSummary} from "./billing/usage-summary";
+import {createLearningProgressHandlers} from "./learning-progress-handler";
+import {createSupabaseLearningProgressStore} from "./learning-progress-store";
+
+// Read-only requests only. Delegate all cookie rotation and writes to Next.
+export async function accountRead(request: Request,
+  env: {SUPABASE_SECRET_KEY?: string; SOLVEPLOT_LIVE_SALES?: string},
+  service: {url?: string; key?: string}) {
+  const {url,key} = service;
+  if (!url || !key || !env.SUPABASE_SECRET_KEY || env.SOLVEPLOT_LIVE_SALES !== "enabled") return null;
+  const headers = {"Cache-Control":"private, no-store",Vary:"Cookie"};
+  const billing = new URL(request.url).pathname === "/api/billing/entitlements";
+  const cookies = parseCookieHeader(request.headers.get("cookie") ?? "");
+  if (!cookies.some(c=>c.name.startsWith("sb-")))
+    return billing ? new Response(null,{status:401,headers}) : null;
+  try {
+    let rotate = false;
+    const client = createServerClient(url,key,{
+      cookies:{getAll:()=>cookies,setAll:()=>{rotate=true;}},
+      global:{fetch: (input,init)=>{
+        if ((init?.method ?? "GET").toUpperCase() !== "GET") {
+          rotate=true;
+          return Promise.resolve(Response.json({error:"refresh_required"},{status:400}));
+        }
+        return fetch(input,init);
+      }},
+    });
+    const {data:{user},error} = await client.auth.getUser();
+    if (rotate || error || !user) return null;
+    if (!billing) {
+      const response = await createLearningProgressHandlers({
+        getCurrentUser:async()=>user,
+        getStore:async()=>createSupabaseLearningProgressStore(client),
+      }).GET(request);
+      return rotate ? null : response;
+    }
+    const db = createClient(url,env.SUPABASE_SECRET_KEY,{
+      auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+    });
+    const row = await db.from("live_orders").select("id,offer,state,until")
+      .eq("student",user.id).neq("state","closed").maybeSingle();
+    if(row.error) throw row.error;
+    const order = row.data;
+    const purchase = order ? {...JSON.parse(order.offer),orderId:order.id,state:order.state,until:order.until} : null;
+    const grant = user.email_confirmed_at ? activeGrant(user.app_metadata.solveplot_grant) : null;
+    return Response.json(await usageSummary(user,purchase,grant,db),{headers});
+  } catch {
+    return null;
+  }
+}

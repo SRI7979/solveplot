@@ -20,6 +20,7 @@ export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
     title: "A lighter start to each visit",
     summary: "SolvePlot prepares public pages ahead of time so you can start studying sooner.",
     changes: [
+      "Plan and lesson progress checks can run without loading the whole app.",
       "Guides and update pages can open without waiting for the app to rebuild them.",
       "The Solver can reuse its reference material between questions. Your questions and account information stay separate.",
     ],

@@ -13,6 +13,8 @@ function save(route, html) {
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
 }
+const { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key } = process.env;
+writeFileSync(".open-next/service.json",JSON.stringify(key?.startsWith("sb_publishable_") ? {url,key} : {}));
 const root = ".next/server/app/";
 for(const f of readdirSync(root,{recursive:true})) {
   if(f.endsWith(".html")) save("/"+f.replaceAll("\\","/").slice(0,-5),readFileSync(root+f,"utf8"));

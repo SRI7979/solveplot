@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {accountRead} from "../src/lib/worker-account";
+
+const service = {url:"https://fixture.supabase.co",key:"sb_publishable_fixture"};
+const env = {SUPABASE_SECRET_KEY:"sb_secret_fixture",SOLVEPLOT_LIVE_SALES:"enabled"};
+const session = {access_token:"test",refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,user:{id:"untrusted"}};
+function request(route="billing/entitlements",expires_at=session.expires_at) {
+  const value = Buffer.from(JSON.stringify({...session,expires_at})).toString("base64url");
+  return new Request("https://solveplot.com/api/"+route,{headers:{cookie:"sb-fixture-auth-token=base64-"+value}});
+}
+test("guest or expired cookie never grants paid access",async()=>{
+  assert.equal((await accountRead(new Request("https://solveplot.com/api/billing/entitlements"),env,service))?.status,401);
+  assert.equal(await accountRead(request(undefined,1),env,service),null);
+});
+test("worker account reads only use the verified identity and current database usage",async t=>{
+  let plan="free";
+  let gift=false;
+  const calls:string[]=[];
+  t.mock.method(globalThis,"fetch",async (input:string,init:RequestInit)=>{
+    const url=new URL(input);
+    calls.push(url.pathname);
+    if(url.pathname==="/auth/v1/user")return Response.json({id:"trusted",email_confirmed_at:"2026",app_metadata:gift?{solveplot_grant:{plan:"monthly",date:null}}:{}});
+    if(url.pathname.endsWith("/account_usage")){
+      assert.equal(JSON.parse(String(init.body)).p_student,"trusted");
+      return Response.json({slots:{},used:{solves:7}});
+    }
+    if(url.pathname.endsWith("/learning_progress")){
+      assert.equal(url.searchParams.get("user_id"),"eq.trusted");
+      return Response.json([]);
+    }
+    assert.equal(url.searchParams.get("student"),"eq.trusted");
+    return Response.json(plan==="free"?[]:[{id:"order",offer:JSON.stringify({plan}),state:"paid",until:Date.now()/1000+3000}]);
+  });
+  for(plan of ["free","plus","monthly","sat"]){
+    const response=await accountRead(request(),env,service);
+    assert.equal(response?.status,200,JSON.stringify(calls));
+    const body=await response.json();
+    assert.equal(body.plan,plan);
+    assert.equal(body.used.solves,7);
+  }
+  plan="free";gift=true;
+  assert.equal((await (await accountRead(request(),env,service))?.json()).plan,"monthly");
+  assert.equal((await (await accountRead(request("learn/progress"),env,service))?.json()).userId,"trusted");
+});
