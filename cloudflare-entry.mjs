@@ -1,6 +1,6 @@
 import app from "./.open-next/worker.js";
 
-export default {
+const worker = {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.hostname === "www.solveplot.com") {
@@ -16,3 +16,5 @@ export default {
     return app.fetch(request, env, ctx);
   }
 };
+
+export default worker;
