@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { workerImages, stream } from "./worker-images";
 import { typedProblemRequestSchema } from "./text-problem";
 
 /** A thumbnail for the existing image-backed History schema. The exact typed
@@ -27,5 +27,11 @@ export async function textProblemPreview(problem: string): Promise<Buffer> {
     );
   const height = 110 + displayed.length * 24;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${height}"><rect width="100%" height="100%" fill="#fff"/><text x="32" y="35" font-family="sans-serif" font-size="13" fill="#62717c">TYPED QUESTION</text><g font-family="monospace" font-size="16" fill="#25282d" xml:space="preserve">${displayed.map((line, i) => `<text x="32" y="${74 + i * 24}">${escape(line)}</text>`).join("")}</g>${lines.length > displayed.length ? `<text x="32" y="${height - 14}" font-family="sans-serif" font-size="12" fill="#62717c">Full text is available in the saved problem.</text>` : ""}</svg>`;
+  const images = workerImages();
+  if (images) {
+    const png = await images.input(stream(Buffer.from(svg))).output({format:"image/png"});
+    return Buffer.from(await png.response().arrayBuffer());
+  }
+  const sharp = (await import("sharp")).default;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }

@@ -1,4 +1,5 @@
 "use client";
+import { visibleSync } from "@/lib/visible-sync";
 import { countSample, refreshAccess } from "@/components/plan-simulation";
 
 import { useEffect, useRef, useState } from "react";
@@ -160,14 +161,10 @@ export default function StudyTutor({
         checking = false;
       }
     }
-    const timer = setInterval(sync, 15000);
-    window.addEventListener("focus", sync);
-    window.addEventListener("online", sync);
+    const stop = visibleSync(sync, 45_000);
     return () => {
       disposed = true;
-      clearInterval(timer);
-      window.removeEventListener("focus", sync);
-      window.removeEventListener("online", sync);
+      stop();
     };
   }, [scope, signedIn, active, revision, busy, unsaved]);
   const useAdvanced = advanced && eligible && !advancedReset;

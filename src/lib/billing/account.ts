@@ -12,7 +12,7 @@ import { sandbox, summary } from "./sandbox";
 export async function accountEntitlements() {
   const user = await getCurrentUser();
   if (!user) return null;
-  const live = liveStripe();
+  const live = liveStripe() || process.env.SOLVEPLOT_WORKER === "1";
   if (!live && !sandbox()) throw new Error("Sandbox unavailable");
   const purchase = live ? await liveSummary(user.id) : await summary(user.id);
   const grant = live ? await accountGrant(user.id).catch(() => null) : null;

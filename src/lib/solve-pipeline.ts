@@ -65,7 +65,8 @@ import { NO_USAGE, timeoutEstimate } from "./model-pricing";
 import { classifyOpenAIError, describeOpenAIError } from "./openai-errors";
 import type { Meter, ModelCall } from "./spend";
 import { TECHNIQUES } from "./technique-vocabulary";
-import { loadGoldSolutions } from "./gold-solutions";
+import resource from "./worker-library.json";
+import { parseGold, loadGoldSolutions } from "./gold-solutions";
 import { buildRetrievalIndex, retrieveStrategies, RETRIEVAL_VERSION, SHORTCUT_CHALLENGE_INSTRUCTIONS, type StrategyRetrievalIndex } from "./strategy-retrieval";
 import { expectedIntegerFactorExtremumAnswer, repairIntegerFactorExtremum, repairQuadraticRationalIntercept } from "./semantic-repairs";
 import { desmosNativePlan, repairCachedDesmosNativePlans, repairDesmosNativePlans } from "./desmos-native-plans";
@@ -177,7 +178,9 @@ export function configuredStrategyRetrieval(): StrategyRetrievalMode {
  */
 export async function loadSolveContext(): Promise<SolveContext> {
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-6.1-terra";
-  const [library, gold] = await Promise.all([
+  const [library, gold] = process.env.SOLVEPLOT_WORKER === "1"
+    ? [resource.library,parseGold(resource.files)] as const
+    : await Promise.all([
     readFile(path.join(process.cwd(), "src/content/desmos-tricks.md"), "utf8"),
     loadGoldSolutions(),
   ]);

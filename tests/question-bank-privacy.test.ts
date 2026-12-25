@@ -3,7 +3,7 @@ import test from "node:test";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import nextConfig from "../next.config";
-import { config, proxy } from "../src/proxy";
+import { config, middleware as proxy } from "../src/middleware";
 
 test("question-bank pages and progress API receive the workspace session boundary", () => {
   for (const url of ["/practice-tests", "/practice-tests?section=2", "/predictions", "/predictions?test=mixed", "/predictions?question=dec-20", "/question-bank", "/question-bank?review=1", "/question-bank/analytics", "/api/question-bank/progress"]) {

@@ -77,6 +77,10 @@ export async function loadGoldSolutions(
     })),
   );
 
+  return parseGold(contents);
+}
+export function parseGold(contents: {file:string;content:string}[]) {
+  const files = contents.map(({file})=>file);
   const seenIds = new Map<string, string>();
   const solutions: GoldSolution[] = [];
   const promptSolutions: Array<GoldSolution & { source_file: string }> = [];

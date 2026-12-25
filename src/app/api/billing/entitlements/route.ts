@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
   if (
-    liveStripe()
+    liveStripe() || process.env.SOLVEPLOT_WORKER === "1"
       ? new URL(request.url).origin !== site
       : process.env.NODE_ENV !== "development" ||
         new URL(request.url).origin !== origin ||

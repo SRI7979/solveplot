@@ -4,7 +4,7 @@ import {accountGrant} from "./admin";
 import {effectivePlan} from "./grants";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifyPurchase, priceFor, type Purchase } from "./sandbox";
+import { verifyPurchase, priceFor, type Purchase } from "./verification";
 import { buildCheckoutParams } from "./checkout";
 import { resolveOffer, type Offer } from "./offers";
 
@@ -12,7 +12,7 @@ export const site = "https://solveplot.com";
 export function liveStripe() {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (process.env.VERCEL_ENV !== "production" || !key?.startsWith("sk_live_")) return null;
-  return new Stripe(key, { maxNetworkRetries: 1, timeout: 10000 });
+  return new Stripe(key, { httpClient: Stripe.createFetchHttpClient(), maxNetworkRetries: 1, timeout: 10000 });
 }
 export function salesEnabled() {
   return !!(
@@ -71,7 +71,7 @@ export async function liveWebhook(request: Request, stripe: Stripe) {
   if (!secret) return new Response(null, { status: 503 });
   let event;
   try {
-    event = stripe.webhooks.constructEvent(
+    event = await stripe.webhooks.constructEventAsync(
       await request.text(),
       request.headers.get("stripe-signature") ?? "",
       secret,

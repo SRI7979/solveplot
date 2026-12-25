@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "workspace-sync-2026-12-25",
+    date: "2026-12-25",
+    category: "Workspace",
+    title: "Less background activity while you study",
+    summary: "SolvePlot pauses routine refreshes in idle tabs and checks for updates when you return.",
+    changes: [
+      "Moving the pointer over a sidebar link no longer loads the page in advance.",
+      "Tutor and study progress still save changes as you work.",
+    ],
+    visual: "progress",
+  },
+  {
     id: "desktop-layout-2026-12-24",
     date: "2026-12-24",
     category: "Workspace",

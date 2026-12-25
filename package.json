@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "node scripts/build-check.mjs && next build",
+    "build": "node scripts/worker-library.mjs && node scripts/build-check.mjs && next build --webpack",
     "audit:secrets": "tsx scripts/audit-client-secrets.mts",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
@@ -22,7 +22,12 @@
     "bench:rescore": "tsx evals/rescore-recorded.mts",
     "bench:prompt": "tsx scripts/prompt-budget.mts",
     "audit:search": "tsx scripts/audit-search-readiness.mts",
-    "seo:check": "tsx scripts/audit-search-readiness.mts --verify"
+    "seo:check": "tsx scripts/audit-search-readiness.mts --verify",
+    "build:cloudflare": "node scripts/pack-worker.mjs",
+    "dev:cloudflare": "wrangler dev --local --ip 127.0.0.1",
+    "predev": "node scripts/worker-library.mjs",
+    "pretest": "node scripts/worker-library.mjs",
+    "pretypecheck": "node scripts/worker-library.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -53,6 +58,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
     "@fontsource/patrick-hand": "^5.3.1",
+    "@opennextjs/cloudflare": "^1.20.0",
     "@types/katex": "0.16.8",
     "@types/node": "26.6.1",
     "@types/react": "19.3.0",
@@ -60,7 +66,9 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.5",
     "gpt-tokenizer": "^3.4.0",
+    "rclone.js": "^0.6.6",
     "tsx": "4.23.13",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "^4.177.0"
   }
 }

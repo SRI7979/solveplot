@@ -4,7 +4,7 @@ Every production release with changes people can see or use needs a public updat
 
 1. Before deploying, add a new entry at the top with a unique ID, the release date in `YYYY-MM-DD` format, a short title, and specific changes that are ready to ship. Describe what people can do or what was fixed. Group changes shipped together; do not promise work that is still planned.
 2. Run `npm run release:check` alongside the checks appropriate to the changes. It checks the release-note structure and expects an entry for the current date in America/New_York, matching the release calendar. For a deliberately different release date, use `npm run release:check -- --date=YYYY-MM-DD`. Review the actual wording too: a structural check cannot tell whether a feature works or whether a note covers every change.
-3. Deploy only when authorized. Verify the live public updates page and the changed features. If a deployment fails, correct its status before calling the changes shipped. If a release is rolled back, add a factual correction rather than removing history.
+3. Verify the updates page and changed features on a localhost production build only. Deploy only when authorized. Check deployment status through the hosting provider without running tests against the public site. If a deployment fails, correct its status before calling the changes shipped. If a release is rolled back, add a factual correction rather than removing history.
 
 The notes and check are a manual release step. They do not generate future entries, deploy the app, or confirm that a release succeeded. Do not include private problem text, account information, secrets, or internal benchmark captures in public entries.
 

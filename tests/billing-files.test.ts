@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { config } from "../src/proxy";
+import { config } from "../src/middleware";
 import nextConfig from "../next.config";
 import { restrictFile, sheetPath } from "../src/lib/billing/preview-files";
 import { routeFeature } from "../src/lib/billing/preview-gates";

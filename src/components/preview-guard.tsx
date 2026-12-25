@@ -1,4 +1,5 @@
 "use client";
+import { visibleSync } from "@/lib/visible-sync";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import GrantUnlock from "@/app/plans/grant-unlock";
@@ -168,27 +169,8 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
   const [loaded, loadedSet] = useState(process.env.NODE_ENV !== "production");
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
-    function refreshLive() {
-      void refreshAccess()
-        .catch(() => {})
-        .finally(() => loadedSet(true));
-    }
-    refreshLive();
-    window.addEventListener("focus", refreshLive);
-    function refreshVisible() {
-      if (!document.hidden) refreshLive();
-    }
-    window.addEventListener("online", refreshVisible);
-    window.addEventListener("pageshow", refreshVisible);
-    document.addEventListener("visibilitychange", refreshVisible);
-    const timer = setInterval(refreshVisible, path === "/solve" || path === "/tutor" ? 15000 : 60000);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refreshLive);
-      window.removeEventListener("online", refreshVisible);
-      window.removeEventListener("pageshow", refreshVisible);
-      document.removeEventListener("visibilitychange", refreshVisible);
-    };
+    void refreshAccess().finally(() => loadedSet(true));
+    return visibleSync(refreshAccess, path === "/solve" || path === "/tutor" ? 60_000 : 120_000);
   }, [path]);
   // Apply scheduled downgrades and pass expiry even if Settings isn't open.
   useEffect(() => {

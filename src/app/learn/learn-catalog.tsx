@@ -74,7 +74,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
 
   return <div>
     <WorkspaceBanner scene="learn" title="Learn" description="Explore Desmos, SAT Math and English through interactive lessons and short quizzes">
-      {selected === "english" ? <EnglishStart scope={progressScope} /> : <Link href={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={event => openLesson(event, suggested.href)}>
+      {selected === "english" ? <EnglishStart scope={progressScope} /> : <Link href={suggested.href} prefetch={false} onNavigate={event => openLesson(event, suggested.href)}>
         {resume ? "Continue lesson" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"} <ArrowRight size={16} />
       </Link>}
       {selected === "english" ? <Link href="/question-bank?subject=english">Question bank <ArrowUpRight size={16} /></Link> : <Link href="/solve">Solver <ArrowUpRight size={16} /></Link>}
@@ -98,7 +98,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
       {selected === "english" ? <EnglishCourse scope={progressScope} query={search} clearSearch={() => setQuery("")} /> : <section id="learn-catalog-panel" role="tabpanel" aria-labelledby={`learn-tab-${pathId}`} tabIndex={0} className={styles.catalog}>
         {!search && <>
             <header className={styles.overviewHeader}><div className={styles.pathHeading}><span className={styles.courseMark}>{pathId === "sat" ? <MathIcon size={24} /> : <GraphIcon size={24} />}</span><div><h2>{path.title}</h2><p>{lessons.length} lessons · {units.length} checkpoints · 1 final</p></div></div><LearnHelp key={pathId} path={pathId} /></header>
-          <Link href={suggested.href} className={styles.continueCard} key={suggested.href} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, suggested.href)}>
+          <Link href={suggested.href} className={styles.continueCard} key={suggested.href} prefetch={false} onNavigate={(event) => openLesson(event, suggested.href)}>
             <div className={styles.continueArt}><LessonArt slug={suggested.slug} /></div>
             <div className={styles.continueCopy}><span className={styles.continueLabel}>{resume ? "Resume lesson" : suggested.checkpoint ? "Next checkpoint" : allComplete ? "All lessons complete" : completed ? "Up next" : "First lesson"}</span><h3>{suggested.title}</h3><p>{suggested.description}</p></div>
             <span className={styles.continueAction}>{resume ? <Play size={15} fill="currentColor" /> : allComplete && !suggested.checkpoint ? <RotateCcw size={16} /> : null}{resume ? "Continue" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"}<ArrowRight size={18} /></span>
@@ -119,13 +119,13 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
                 const draft = progress.drafts[lesson.slug];
                 const started = Boolean(draft && draft.completed !== true && (draft.completed === false || !completion) && (draft.step > 0 || Object.keys(draft.attempts).length > 0));
                 const isNext = !completion && lesson.slug === nextLesson.slug;
-                return <li key={lesson.slug} style={{ "--card-order": index } as CSSProperties}><Link href={getLessonHref(lesson)} className={styles.lesson} data-completed={Boolean(completion)} data-next={isNext} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, getLessonHref(lesson))} aria-label={`${lesson.title}${completion ? ", completed" : ""}${started ? ", resume lesson" : ""}`}>
+                return <li key={lesson.slug} style={{ "--card-order": index } as CSSProperties}><Link href={getLessonHref(lesson)} className={styles.lesson} data-completed={Boolean(completion)} data-next={isNext} prefetch={false} onNavigate={(event) => openLesson(event, getLessonHref(lesson))} aria-label={`${lesson.title}${completion ? ", completed" : ""}${started ? ", resume lesson" : ""}`}>
                   <div className={styles.lessonArt}><LessonArt slug={lesson.slug} /><span className={styles.lessonNumber}>{lessons.indexOf(lesson) + 1}</span>{completion && <span className={styles.completedStamp}><Check size={15} strokeWidth={3} /></span>}</div>
                   <div className={styles.lessonText}><div className={styles.lessonMeta}>{completion ? <span className={styles.completedLabel}><Check size={12} />{started ? "Completed · reviewing" : "Completed"}</span> : started ? <span className={styles.startedLabel}>In progress</span> : <span>{lesson.category}</span>}{isNext && !started && <span className={styles.nextLabel}>Up next</span>}</div><h4>{lesson.title}</h4><p>{lesson.description}</p><span className={styles.lessonAction}>{started ? "Continue lesson" : completion ? "Review lesson" : "Start lesson"}<ArrowRight size={17} /></span></div>
                 </Link></li>;
               })}
             </ul>
-            {!search && <Link href={checkpointHref(unit.id)} className={styles.checkpoint} data-completed={Boolean(checkpoint)} aria-label={`${unit.group} section checkpoint, 4 questions${checkpoint ? `, best score ${checkpoint.correct} of ${checkpoint.total}` : ""}`} prefetch={isGuest ? false : undefined} onNavigate={(event) => openLesson(event, checkpointHref(unit.id))}><span className={styles.checkpointIcon}>{checkpoint ? <Check size={20} /> : <Flag size={20} />}</span><span><strong>{unit.group} checkpoint</strong><small>{checkpoint ? `Completed · Best score ${checkpoint.correct} / ${checkpoint.total}` : "4 questions"}</small></span><span className={styles.checkpointAction}>{checkpoint ? "Try again" : "Take checkpoint"}<ChevronRight size={18} /></span></Link>}
+            {!search && <Link href={checkpointHref(unit.id)} className={styles.checkpoint} data-completed={Boolean(checkpoint)} aria-label={`${unit.group} section checkpoint, 4 questions${checkpoint ? `, best score ${checkpoint.correct} of ${checkpoint.total}` : ""}`} prefetch={false} onNavigate={(event) => openLesson(event, checkpointHref(unit.id))}><span className={styles.checkpointIcon}>{checkpoint ? <Check size={20} /> : <Flag size={20} />}</span><span><strong>{unit.group} checkpoint</strong><small>{checkpoint ? `Completed · Best score ${checkpoint.correct} / ${checkpoint.total}` : "4 questions"}</small></span><span className={styles.checkpointAction}>{checkpoint ? "Try again" : "Take checkpoint"}<ChevronRight size={18} /></span></Link>}
           </section>;
         })}
         {!search && <FinalCard track={pathId} scope={progressScope} />}

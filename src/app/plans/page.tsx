@@ -21,14 +21,15 @@ export default async function Page({
   searchParams: Promise<{ limit?: string }>;
 }) {
   const live = salesEnabled();
-  if (!live && process.env.NODE_ENV !== "development") notFound();
+  const production = live || process.env.SOLVEPLOT_WORKER === "1";
+  if (!production && process.env.NODE_ENV !== "development") notFound();
   const user = await getCurrentUser();
   const purchase = user
-    ? await (live ? liveSummary(user.id, true) : summary(user.id)).catch(
+    ? await (production ? liveSummary(user.id, live) : summary(user.id)).catch(
         () => ({ state: "error" as const, name: "Billing" }),
       )
     : null;
-  const grant = live && user ? await accountGrant(user.id).catch(()=>null) : null;
+  const grant = production && user ? await accountGrant(user.id).catch(()=>null) : null;
   return (
     <HistoryShell authenticated={!!user} {...user} active="plans" fullWidth>
       <PlanPicker

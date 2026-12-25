@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { workerImages, stream } from "./worker-images";
 
 import { MAX_IMAGE_BYTES } from "./solver-schema";
 
@@ -77,6 +77,20 @@ export async function validateImage(bytes: Buffer, mime: string): Promise<void> 
   }
 
   try {
+    const images = workerImages();
+    if (images) {
+      const info = await images.info(stream(bytes));
+      if (info.format !== expectedFormat || !("width" in info))
+        throw new InvalidImageError("Upload a matching PNG, JPEG or WebP screenshot.");
+      if (!info.width || !info.height || Math.max(info.width,info.height)>MAX_IMAGE_SIDE || info.width*info.height>MAX_IMAGE_PIXELS)
+        throw new InvalidImageError("Crop the image to one question.", 413);
+      if ((expectedFormat==="png" && hasPngAnimation(bytes)) ||
+          (expectedFormat==="webp" && bytes.toString("ascii",12,16)==="VP8X" && (bytes[20]&2)))
+        throw new InvalidImageError("Upload one still screenshot.");
+      await resizeWorker(bytes, mime, MODEL_IMAGE_MAX_EDGE);
+      return;
+    }
+    const sharp = (await import("sharp")).default;
     const decoder = sharp(bytes, {
       failOn: "warning",
       limitInputPixels: MAX_IMAGE_PIXELS,
@@ -140,6 +154,8 @@ export type ModelImage = { bytes: Buffer; mime: string; width: number; height: n
  * cache hashes, so re-uploads keep matching.
  */
 export async function prepareModelImage(bytes: Buffer, mime: string, maxEdge = MODEL_IMAGE_MAX_EDGE): Promise<ModelImage> {
+  if (workerImages()) return resizeWorker(bytes, mime, maxEdge);
+  const sharp = (await import("sharp")).default;
   const image = sharp(bytes, { limitInputPixels: MAX_IMAGE_PIXELS });
   const { width = 0, height = 0 } = await image.metadata();
   if (Math.max(width, height) <= maxEdge) return { bytes, mime, width, height, resized: false };
@@ -150,4 +166,20 @@ export async function prepareModelImage(bytes: Buffer, mime: string, maxEdge = M
         : resized.png({ compressionLevel: 9 });
   const { data, info } = await output.toBuffer({ resolveWithObject: true });
   return { bytes: data, mime, width: info.width, height: info.height, resized: true };
+}
+
+const converted = new WeakMap<Buffer,ModelImage>();
+async function resizeWorker(bytes: Buffer, mime: string, maxEdge: number): Promise<ModelImage> {
+  const cached = converted.get(bytes);
+  if (cached && maxEdge === MODEL_IMAGE_MAX_EDGE && cached.mime === mime) return cached;
+  const images = workerImages()!;
+  const result = await images.input(stream(bytes))
+    .transform({width:maxEdge,height:maxEdge,fit:"scale-down"})
+    .output({format:mime as "image/png"|"image/jpeg"|"image/webp"});
+  const data = Buffer.from(await result.response().arrayBuffer());
+  const info = await images.info(stream(data));
+  if (!("width" in info) || !info.width || !info.height) throw new InvalidImageError("Image decoding failed.");
+  const image = { bytes:data, mime, width:info.width, height:info.height, resized:true };
+  if (maxEdge===MODEL_IMAGE_MAX_EDGE) converted.set(bytes,image);
+  return image;
 }

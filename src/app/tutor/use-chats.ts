@@ -1,4 +1,5 @@
 "use client";
+import { visibleSync } from "@/lib/visible-sync";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type Turn = { question: string; title: string; answer?: string; explanation: string };
@@ -100,11 +101,9 @@ export function useChats(scope: string, historyOpen: boolean, notify: (problem: 
   useEffect(() => {
     if (!historyOpen || guest) return;
     const initial = window.setTimeout(refresh, 0);
-    const timer = setInterval(() => refresh(true), 10000);
-    window.addEventListener("focus", refresh);
+    const stop = visibleSync(() => refresh(true), 60_000);
     return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
+      stop();
       clearTimeout(initial);
     };
   }, [historyOpen, guest, refresh]);

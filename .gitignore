@@ -30,3 +30,9 @@ evals/results/reliability-*.json
 # Full-prompt discovery journals include local question transcriptions.
 evals/results/discovery-workflow-*.json
 .vercel
+
+.open-next/
+.wrangler/
+.cf-dry/
+.dev.vars*
+src/lib/worker-library.json

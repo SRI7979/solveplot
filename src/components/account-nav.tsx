@@ -5,7 +5,7 @@ import { routeFeature } from "@/lib/billing/preview-gates";
 import { PlanBadge } from "./plan-badge";
 import { PreviewLink } from "./plan-simulation";
 import Link, { useLinkStatus } from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   CircleArrowUp,
@@ -173,7 +173,6 @@ export default function AccountNav({
     label: string;
   } | null>(null);
   const pathname = usePathname();
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const mainNav = useRef<HTMLElement>(null);
   const mobileNav = useRef<HTMLElement>(null);
@@ -248,7 +247,7 @@ export default function AccountNav({
         </div>
         <Link
           href="/solve?new=1"
-          prefetch={null}
+          prefetch={false}
           className={`${styles.newProblem} wsNewProblem`}
           aria-label="New problem"
           title="New problem (N)"
@@ -289,13 +288,10 @@ export default function AccountNav({
                     <Link
                       key={href}
                       href={href}
-                      prefetch={null}
+                      prefetch={false}
                       onNavigate={() => {
                         if (pathname !== href) setDestination({ href, label });
                       }}
-                      onMouseEnter={() => router.prefetch(href)}
-                      onFocus={() => router.prefetch(href)}
-                      onTouchStart={() => router.prefetch(href)}
                       data-section={view}
                       aria-label={label}
                       title={collapsed && !mobile ? label : undefined}
@@ -353,7 +349,7 @@ export default function AccountNav({
         ) : (
           <Link
             href="/profile"
-            prefetch={null}
+            prefetch={false}
             className={`${styles.profile} appProfile`}
             aria-label="Your profile"
             aria-current={active === "profile" ? "page" : undefined}

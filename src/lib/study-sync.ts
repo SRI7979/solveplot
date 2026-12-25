@@ -1,3 +1,4 @@
+import { visibleSync } from "./visible-sync";
 type Doc = { name: string; body: string | null; revision: string };
 type Value = Record<string, unknown>;
 function record(x: unknown): x is Value {
@@ -203,18 +204,8 @@ export function syncStudy(user: string) {
 export function followStudy(scope: string) {
   if (!scope.startsWith("user:")) return;
   const user = scope.slice(5);
-  const refresh = () => {
-    if (!document.hidden) void syncStudy(user);
-  };
-  refresh();
-  window.addEventListener("online", refresh);
-  window.addEventListener("focus", refresh);
-  const interval = setInterval(refresh, 30000);
-  return () => {
-    clearInterval(interval);
-    window.removeEventListener("online", refresh);
-    window.removeEventListener("focus", refresh);
-  };
+  if (!document.hidden) void syncStudy(user);
+  return visibleSync(() => syncStudy(user), 90_000);
 }
 
 // Send the changed document immediately, including on a navigation away.
