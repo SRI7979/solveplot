@@ -25,6 +25,10 @@ test("worker account reads only use the verified identity and current database u
       assert.equal(JSON.parse(String(init.body)).p_student,"trusted");
       return Response.json({slots:{},used:{solves:7}});
     }
+    if(url.pathname.endsWith("/tutor_threads")){
+      assert.equal(url.searchParams.get("student"),"eq.trusted");
+      return Response.json([{title:"My question"}]);
+    }
     if(url.pathname.endsWith("/learning_progress")){
       assert.equal(url.searchParams.get("user_id"),"eq.trusted");
       return Response.json([]);
@@ -39,6 +43,14 @@ test("worker account reads only use the verified identity and current database u
     assert.equal(body.plan,plan);
     assert.equal(body.used.solves,7);
   }
+  const chat = request("tutor/chats");
+  chat.headers.set("x-chat-scope","user:untrusted");
+  assert.equal((await accountRead(chat,env,service))?.status,401);
+  chat.headers.set("x-chat-scope","user:trusted");
+  assert.deepEqual(await (await accountRead(chat,env,service))?.json(),[{title:"My question"}]);
+  chat.headers.set("sec-fetch-site","cross-site");
+  assert.equal((await accountRead(chat,env,service))?.status,403);
+  assert.equal((await (await accountRead(request("analytics/identity"),env,service))?.json()).userId,"trusted");
   plan="free";gift=true;
   assert.equal((await (await accountRead(request(),env,service))?.json()).plan,"monthly");
   assert.equal((await (await accountRead(request("learn/progress"),env,service))?.json()).userId,"trusted");

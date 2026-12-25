@@ -1,3 +1,4 @@
+import { readChats } from "@/lib/chat-read";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,34 +35,7 @@ async function chats(request: Request) {
   if (!user || request.headers.get("x-chat-scope") !== "user:" + user.id) return reply(null, 401);
   try {
     const db = createAdminClient();
-    if (request.method === "GET") {
-      const id = url.searchParams.get("id");
-      if (id !== null) {
-        if (!z.uuid().safeParse(id).success) return reply(null, 400);
-        const known = url.searchParams.get("known");
-        if (known && !z.uuid().safeParse(known).success) return reply(null, 400);
-        const query = db
-          .from("tutor_threads")
-          .select("id,revision,english,turns")
-          .eq("student", user.id)
-          .eq("id", id);
-        const { data, error } = await (known ? query.neq("revision", known) : query).maybeSingle();
-        if (!error && known && !data) return reply(null);
-        if (error) throw error;
-        return data ? reply({ ...data, english: data.english ?? undefined }) : reply(null, 404);
-      }
-      const offset = Number(url.searchParams.get("offset") ?? 0);
-      if (!Number.isSafeInteger(offset) || offset < 0) return reply(null, 400);
-      const { data, error } = await db
-        .from("tutor_threads")
-        .select("id,title,revision")
-        .eq("student", user.id)
-        .order("updated_at", { ascending: false })
-        .order("id")
-        .range(offset, offset + 99);
-      if (error) throw error;
-      return reply(data);
-    }
+    if (request.method === "GET") return readChats(request, user, db);
     if (!request.headers.get("content-type")?.startsWith("application/json")) return reply(null, 415);
     const text = await request.text();
     if (text.length > 950000) return reply(null, 413);

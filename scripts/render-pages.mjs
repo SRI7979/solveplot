@@ -4,11 +4,13 @@ import {dirname} from "node:path";
 import {setTimeout as wait} from "node:timers/promises";
 import {guests,pageAsset} from "./page-asset.mjs";
 
+const hot = {};
 function save(route, html) {
   const url = new URL(route, "http://127.0.0.1:49273");
   const path = pageAsset(new Request(url,{headers:{accept:"text/html"}}),url);
   if (!path) return;
   if (!html.includes("</html>") || /NEXT_REDIRECT|NEXT_HTTP_ERROR_FALLBACK|id="__next_error__"/.test(html)) throw Error(route);
+  if (guests.includes(route)) hot[path] = html;
   const target = ".open-next/assets"+path;
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -27,7 +29,7 @@ for(const name of ["robots.txt","sitemap.xml","manifest.webmanifest","apple-icon
   writeFileSync(".open-next/assets/"+name,readFileSync(root+name+".body"));
 }
 const server = spawn(process.execPath,[".next/standalone/server.js"],{
-  env:{SystemRoot:process.env.SystemRoot,HOSTNAME:"127.0.0.1",PORT:"49273",NODE_ENV:"production",VERCEL_ENV:"production",SOLVEPLOT_LIVE_SALES:"enabled",SOLVEPLOT_WORKER:"1"},
+  env:{SystemRoot:process.env.SystemRoot,HOSTNAME:"127.0.0.1",PORT:"49273",NODE_ENV:"production",VERCEL_ENV:"production",SOLVEPLOT_LIVE_SALES:"enabled",SOLVEPLOT_WORKER:"1",STRIPE_SECRET_KEY:"sk_live_build_fixture",STRIPE_WEBHOOK_SECRET:"whsec_build_fixture"},
   stdio:["ignore","pipe","inherit"]
 });
 try {
@@ -41,3 +43,4 @@ try {
     save(route,await response.text());
   }
 } finally {server.kill();}
+writeFileSync(".open-next/hot.json",JSON.stringify(hot));

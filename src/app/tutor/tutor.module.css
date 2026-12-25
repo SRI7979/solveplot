@@ -228,15 +228,19 @@
 .editor {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 26px;
-  padding: 18px 14px 12px;
-  box-shadow: 0 5px 18px #0000000a, 0 1px 3px #00000008;
-  transition: border-color .2s, box-shadow .2s;
+  --rim: color-mix(in srgb, var(--foreground) 9%, var(--border));
+  border: 2px solid var(--rim);
+  border-bottom-width: 5px;
+  border-radius: 24px;
+  padding: 17px 12px 11px;
+  transition: border-color .18s, box-shadow .18s;
+}
+.editor:hover {
+  border-color: color-mix(in srgb, var(--foreground) 15%, var(--border));
 }
 .editor:focus-within {
-  border-color: color-mix(in srgb,var(--accent-text) 55%,var(--border));
-  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent-text) 8%,transparent);
+  border-color: color-mix(in srgb,var(--accent-text) 62%,var(--rim));
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent-text) 9%,transparent);
 }
 .shell .editor textarea, .shell .editor textarea:is(:hover,:focus,:focus-visible) {
   display:block;
@@ -261,7 +265,7 @@
 }
 .shell .editor textarea:disabled { max-height: 36px; overflow:hidden; }
 .editor textarea::placeholder { color:var(--muted); }
-.tools { justify-content:space-between; margin-top: 8px; }
+.tools { justify-content:space-between; margin-top: 10px; }
 .symbols { gap: 3px; }
 .symbols button { font: 500 18px var(--display); width: 34px; height:34px; padding:0; border-radius: 10px; }
 .shell .editor .send {

@@ -1,5 +1,6 @@
 import { pageAsset } from "./scripts/page-asset.mjs";
 
+import hot from "./.open-next/hot.json";
 import service from "./.open-next/service.json";
 import patterns from "./.open-next/paths.json";
 const known = new RegExp(patterns.join("|"));
@@ -22,13 +23,24 @@ const worker = {
       !/^\/(?:api|auth|_next|cheat-sheets|cdn-cgi|\.well-known)(?:\/|$)/i.test(url.pathname) &&
       !url.pathname.includes("%") && !known.test(url.pathname);
     if (request.method === "GET" && url.origin === "https://solveplot.com" &&
-        ["/api/billing/entitlements", "/api/learn/progress"].includes(url.pathname)) {
+        ["/api/billing/entitlements", "/api/learn/progress", "/api/analytics/identity", "/api/tutor/chats"].includes(url.pathname)) {
+      if (!/(?:^|;\s*)sb-/i.test(request.headers.get("cookie") || "")) {
+        const headers = {"Cache-Control":"private, no-store", Vary:"Cookie"};
+        if (url.pathname === "/api/analytics/identity") return Response.json({userId:null},{headers});
+        if (url.pathname === "/api/billing/entitlements") return new Response(null,{status:401,headers});
+      }
       const { accountRead } = await import("./src/lib/worker-account.ts");
       const result = await accountRead(request, env, service);
       if (result) return result;
     }
     const path = missing ? "/_pages/missing.bin" : pageAsset(request, url);
-    if (path) {
+    if (path && hot[path] && (url.pathname !== "/plans" ||
+        (env.STRIPE_SECRET_KEY?.startsWith("sk_live_") && env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") && env.SOLVEPLOT_LIVE_SALES === "enabled"))) {
+      return new Response(request.method === "HEAD" ? null : hot[path],{
+        headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie, RSC, Next-Router-State-Tree"}
+      });
+    }
+    if (path && url.pathname !== "/plans") {
       const file = await env.ASSETS.fetch(new URL(path, url).href);
       if (file.status === 200) {
         return new Response(request.method === "HEAD" ? null : file.body, {

@@ -1,5 +1,6 @@
 import {createServerClient, parseCookieHeader} from "@supabase/ssr";
 import {createClient} from "@supabase/supabase-js";
+import {readChats} from "./chat-read";
 import {activeGrant} from "./billing/grants";
 import {usageSummary} from "./billing/usage-summary";
 import {createLearningProgressHandlers} from "./learning-progress-handler";
@@ -12,7 +13,8 @@ export async function accountRead(request: Request,
   const {url,key} = service;
   if (!url || !key || !env.SUPABASE_SECRET_KEY || env.SOLVEPLOT_LIVE_SALES !== "enabled") return null;
   const headers = {"Cache-Control":"private, no-store",Vary:"Cookie"};
-  const billing = new URL(request.url).pathname === "/api/billing/entitlements";
+  const route = new URL(request.url).pathname;
+  const billing = route === "/api/billing/entitlements";
   const cookies = parseCookieHeader(request.headers.get("cookie") ?? "");
   if (!cookies.some(c=>c.name.startsWith("sb-")))
     return billing ? new Response(null,{status:401,headers}) : null;
@@ -30,7 +32,8 @@ export async function accountRead(request: Request,
     });
     const {data:{user},error} = await client.auth.getUser();
     if (rotate || error || !user) return null;
-    if (!billing) {
+    if (route === "/api/analytics/identity") return Response.json({userId:user.id},{headers});
+    if (route === "/api/learn/progress") {
       const response = await createLearningProgressHandlers({
         getCurrentUser:async()=>user,
         getStore:async()=>createSupabaseLearningProgressStore(client),
@@ -40,6 +43,15 @@ export async function accountRead(request: Request,
     const db = createClient(url,env.SUPABASE_SECRET_KEY,{
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
     });
+    if (route === "/api/tutor/chats") {
+      const origin = request.headers.get("origin");
+      if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site")
+        return Response.json(null,{status:403,headers});
+      if (request.headers.get("x-chat-scope") !== "user:" + user.id)
+        return Response.json(null,{status:401,headers});
+      return readChats(request,user,db);
+    }
+    if (!billing) return null;
     const row = await db.from("live_orders").select("id,offer,state,until")
       .eq("student",user.id).neq("state","closed").maybeSingle();
     if(row.error) throw row.error;

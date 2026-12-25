@@ -1,7 +1,8 @@
-export const guests = ["/", "/tutor", "/solve", "/learn", "/question-bank", "/practice-tests"];
+export const guests = ["/", "/plans", "/login", "/tutor", "/solve", "/learn", "/question-bank", "/practice-tests"];
 export function pageAsset(request, {pathname, search}) {
   const h = request.headers;
-  if (!["GET","HEAD"].includes(request.method) || (search && pathname !== "/") || h.has("authorization") ||
+  const prefill = pathname === "/tutor" && /^\?prompt=[^&]*$/.test(search);
+  if (!["GET","HEAD"].includes(request.method) || (search && !prefill && pathname !== "/") || h.has("authorization") ||
       h.has("rsc") || h.has("next-action") || h.has("next-router-state-tree") ||
       !/(text\/html|\*\/\*)/.test(h.get("accept") || "*/*")) return null;
   if (guests.includes(pathname)) {

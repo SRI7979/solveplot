@@ -14,6 +14,18 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "tutor-input-2026-12-25",
+    date: "2026-12-25",
+    category: "Workspace",
+    title: "A clearer place to ask your question",
+    summary: "The Tutor input has a stronger bottom edge and a clearer highlight while you type.",
+    changes: [
+      "Opening a shared question fills in your draft without submitting it.",
+      "Signed-out visits to Plans and Sign in can use prepared pages.",
+    ],
+    visual: "tutor",
+  },
+  {
     id: "faster-pages-2026-12-25",
     date: "2026-12-25",
     category: "Workspace",

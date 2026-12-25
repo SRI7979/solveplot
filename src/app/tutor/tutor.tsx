@@ -135,6 +135,12 @@ export default function StudyTutor({
   const { lock, advancedReset, advancedAllowance, enabled, eligible } = useTutorAvailability();
   const [advanced, toggleAdvanced] = useState(false);
   const [draft, edit] = useState(prompt);
+  // Guest HTML is shared. Read a prefilled question only in its own tab.
+  useEffect(() => {
+    if (signedIn || prompt || initialId) return;
+    const prompts = new URLSearchParams(window.location.search).getAll("prompt");
+    if (prompts.length === 1) queueMicrotask(() => edit(value => value || prompts[0].slice(0, 2000)));
+  }, [initialId, prompt, signedIn]);
   const { requestSignIn } = useGuestAuth();
   const tutorPath = reading ? "/tutor?english=" + reading.id : "/tutor";
 
@@ -197,7 +203,7 @@ export default function StudyTutor({
     remove("");
     notify(undefined);
     edit("");
-    if (initialId || prompt) window.history.replaceState(null, "", "/tutor");
+    if (initialId || prompt || new URLSearchParams(window.location.search).has("prompt")) window.history.replaceState(null, "", "/tutor");
     requestAnimationFrame(() => input.current?.focus());
   }
   const log = useRef<HTMLDivElement>(null);
