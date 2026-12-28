@@ -1,11 +1,11 @@
-import { styleCheckout, formResponse } from "./checkout-style";
+import { formResponse } from "./checkout-style";
 import "server-only";
 import {accountGrant} from "./admin";
 import {effectivePlan} from "./grants";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPurchase, priceFor, type Purchase } from "./verification";
-import { buildCheckoutParams } from "./checkout";
+import { createOrderSession } from "./checkout";
 import { resolveOffer, type Offer } from "./offers";
 
 export const site = "https://solveplot.com";
@@ -28,15 +28,24 @@ async function find(field: "student" | "customer", value: string) {
   if (error) throw error;
   return data as Row | null;
 }
-async function update(row: Row, patch: Partial<Row>) {
+async function update(row: Row, patch: Partial<Pick<Row, "session" | "customer" | "state" | "until">>) {
   const { data, error } = await orders()
     .update({ ...patch, revision: row.revision + 1 })
     .eq("id", row.id)
     .eq("revision", row.revision)
     .select()
-    .single();
+    .maybeSingle();
   if (error) throw error;
-  return data as Row;
+  if (data) return data as Row;
+
+  // Checkout, invoice and subscription notifications can verify the same
+  // revision in parallel. Only acknowledge a lost write if it already landed.
+  const { data: current, error: readError } = await orders().select("*").eq("id", row.id).single();
+  if (readError) throw readError;
+  if (!current || current.revision <= row.revision ||
+      !Object.entries(patch).every(([key, value]) => current[key] === value))
+    throw Error("Concurrent order change");
+  return current as Row;
 }
 async function sync(stripe: Stripe, row: Row) {
   if (!row.session) {
@@ -81,6 +90,7 @@ export async function liveWebhook(request: Request, stripe: Stripe) {
   }
   if (!event.livemode || (event.account && event.account !== "acct_1Upenm3Q6AFhjGjf"))
     return new Response(null, { status: 400 });
+  let stage = "customer";
   try {
     const obj = event.data.object;
     let customer = "customer" in obj ? obj.customer : null;
@@ -89,14 +99,18 @@ export async function liveWebhook(request: Request, stripe: Stripe) {
       customer = charge?.customer ?? null;
     }
     if (typeof customer === "string") {
+      stage = "order";
       let row = await find("customer", customer);
       if (row && !row.session && obj.object === "checkout.session" && obj.client_reference_id === row.id)
         row = await update(row, { session: obj.id });
       // Replay and out-of-order delivery always read current Stripe state.
+      stage = "reconciliation";
       if (row) await sync(stripe, row);
     }
     return new Response(null, { status: 200 });
   } catch {
+    // Do not log request bodies, customer details or credentials.
+    console.error("Stripe webhook needs a retry", { type: event.type, stage });
     return new Response(null, { status: 503 });
   }
 }
@@ -171,29 +185,15 @@ export async function liveCheckout(stripe: Stripe, student: string, action: stri
     );
     row = await update(row, { customer: customer.id });
   }
-  const params = buildCheckoutParams(offer.date ? { plan: "sat", date: offer.date } : { plan: offer.plan }, {
+  const embedded = !parent && !!JSON.parse(row.offer).embedded;
+  const session = await createOrderSession(stripe, offer, {
     customerId: row.customer,
     siteOrigin: site,
-    catalog: {
-      plusPriceId: price,
-      monthlyPriceId: price,
-      satPriceByDate: new Map([[offer.date ?? "", price]]),
-    },
+    price,
+    orderId: row.id,
+    parent,
+    embedded,
   });
-  if (parent) {
-    params.success_url = site + "/";
-    delete params.cancel_url;
-  }
-  const embedded = !parent && !!JSON.parse(row.offer).embedded;
-  styleCheckout(params, offer.plan, embedded);
-  const session = await stripe.checkout.sessions.create(
-    {
-      ...params,
-      client_reference_id: row.id,
-      invoice_creation: undefined,
-    },
-    { idempotencyKey: row.id },
-  );
   if (
     !session.livemode ||
     (embedded ? session.ui_mode !== "embedded_page" || !session.client_secret : !session.url) ||

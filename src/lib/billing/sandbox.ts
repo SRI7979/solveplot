@@ -1,12 +1,11 @@
 import {priceFor, verifyPurchase, type Purchase} from "./verification";
 export {priceFor, verifyPurchase, settledInvoice,type Purchase} from "./verification";
-import { styleCheckout } from "./checkout-style";
 import Stripe from "stripe";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { buildCheckoutParams } from "./checkout";
+import { createOrderSession } from "./checkout";
 import type { Offer } from "./offers";
 
 export const origin = "http://localhost:4319";
@@ -92,32 +91,14 @@ export async function startSession(
     saved.payer = payer.id;
     db.prepare("UPDATE purchases SET offer=? WHERE id=?").run(JSON.stringify(saved), order.id);
   }
-  const params = buildCheckoutParams(offer.date ? { plan: "sat", date: offer.date } : { plan: offer.plan }, {
+  const session = await createOrderSession(stripe, offer, {
     customerId: saved.payer ?? customer,
     siteOrigin: origin,
-    catalog: {
-      plusPriceId: price,
-      monthlyPriceId: price,
-      satPriceByDate: new Map([[offer.date ?? "", price]]),
-    },
+    price,
+    orderId: order.id,
+    parent,
+    embedded: !!saved.embedded,
   });
-  styleCheckout(params, offer.plan, !!saved.embedded);
-  params.custom_text = {
-    submit: { message: "SolvePlot sandbox. Use test cards only. Study features stay free." },
-  };
-  if (parent) {
-    params.success_url = "https://solveplot.com/";
-    delete params.cancel_url;
-    params.custom_text = {
-      submit: {
-        message: "Sandbox only. Use a test card. After payment, the student can refresh Plans in SolvePlot.",
-      },
-    };
-  }
-  const session = await stripe.checkout.sessions.create(
-    { ...params, client_reference_id: order.id, allowed_payment_method_types: ["card"] },
-    { idempotencyKey: order.id },
-  );
   if (
     session.livemode ||
     (saved.embedded

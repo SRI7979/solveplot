@@ -1,5 +1,7 @@
 import type Stripe from "stripe";
 import { z } from "zod";
+import { styleCheckout } from "./checkout-style";
+import type { Offer } from "./offers";
 
 export const selection = z.union([
   z.strictObject({ plan: z.enum(["monthly", "plus"]) }),
@@ -72,6 +74,41 @@ export function buildCheckoutParams(
     mode: "payment",
     metadata,
     payment_intent_data: { metadata },
-    invoice_creation: { enabled: true, invoice_data: { metadata } },
   };
+}
+
+// Managed Payments owns the payment methods, submit copy and invoices. Build
+// both student and parent requests here so no caller adds incompatible fields.
+export function createOrderSession(
+  stripe: Stripe,
+  offer: Offer,
+  order: {
+    customerId: string;
+    siteOrigin: string;
+    price: string;
+    orderId: string;
+    parent: boolean;
+    embedded: boolean;
+  },
+) {
+  const { price, orderId, parent } = order;
+  const params = buildCheckoutParams(
+    offer.date ? { plan: "sat", date: offer.date } : { plan: offer.plan },
+    {
+      customerId: order.customerId,
+      siteOrigin: order.siteOrigin,
+      catalog: {
+        plusPriceId: price,
+        monthlyPriceId: price,
+        satPriceByDate: new Map([[offer.date ?? "", price]]),
+      },
+    },
+  );
+  if (parent) {
+    params.success_url = "https://solveplot.com/";
+    delete params.cancel_url;
+  }
+  styleCheckout(params, offer.plan, !parent && order.embedded);
+  params.client_reference_id = orderId;
+  return stripe.checkout.sessions.create(params, { idempotencyKey: orderId });
 }

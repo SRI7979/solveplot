@@ -87,19 +87,24 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
             },
             prices: {
               list: async () => ({ data: [] }),
-              create: async () => ({
-                id: "price_fixture",
-                livemode: false,
-                active: true,
-                unit_amount: offer.cents,
-                currency: "usd",
-                type: "one_time",
-                recurring: {
-                  interval: "month",
-                  interval_count: 1,
-                  usage_type: "licensed",
-                },
-              }),
+              create: async ({ product_data, expand }: Stripe.PriceCreateParams) => {
+                assert.equal(product_data?.tax_code, "txcd_10103000");
+                assert.deepEqual(expand, ["product"]);
+                return {
+                  id: "price_fixture",
+                  product: { ...product_data, active: true, livemode: false },
+                  livemode: false,
+                  active: true,
+                  unit_amount: offer.cents,
+                  currency: "usd",
+                  type: offer.date ? "one_time" : "recurring",
+                  recurring: offer.date ? null : {
+                    interval: "month",
+                    interval_count: 1,
+                    usage_type: "licensed",
+                  },
+                };
+              },
             },
             checkout: {
               sessions: {
@@ -118,9 +123,13 @@ for (const offer of offers(new Date("2026-12-22T18:00:00Z")).slice(0, 3)) {
                   } else assert.equal(params.ui_mode, undefined);
                   assert.equal(params.mode, offer.date ? "payment" : "subscription");
                   assert.equal(params.customer, parent ? "cus_parent" : "cus_test");
-                  assert.equal(params.invoice_creation?.enabled, offer.date ? true : undefined);
-                  if (offer.date)
-                    assert.deepEqual(params.invoice_creation?.invoice_data?.metadata, params.metadata);
+                  for (const key of ["custom_text", "allowed_payment_method_types", "payment_method_types",
+                    "invoice_creation", "managed_payments"]) assert.ok(!(key in params), key);
+                  if (parent) {
+                    assert.equal(params.success_url, "https://solveplot.com/");
+                    assert.equal(params.cancel_url, undefined);
+                  }
+                  if (offer.date) assert.deepEqual(params.payment_intent_data?.metadata, params.metadata);
                   assert.equal(options.idempotencyKey, params.client_reference_id);
                   if (attempt) assert.equal(attempt, params.client_reference_id);
                   attempt = options.idempotencyKey!;

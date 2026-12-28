@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type Stripe from "stripe";
 import { buildCheckoutParams } from "../src/lib/billing/checkout";
+import { priceFor } from "../src/lib/billing/verification";
 
 const context = {
   customerId: "cus_fixture",
@@ -11,6 +13,51 @@ const context = {
   },
 };
 const now = new Date("2030-05-04T03:59:59Z");
+
+test("validate the expanded product before using an existing Managed Payments price", async () => {
+  const offer = { plan: "plus", name: "Plus", cents: 199 } as const;
+  const code = "txcd_10103000";
+  const product = { id: "prod_fixture", name: "SolvePlot Plus", active: true, livemode: true, tax_code: code as string | null };
+  let updates = 0;
+  const client = {
+    prices: {
+      list: async (params: Stripe.PriceListParams) => {
+        assert.deepEqual(params.expand, ["data.product"]);
+        assert.deepEqual(params.lookup_keys, ["solveplot_plus_199"]);
+        return { data: [{
+          id: "price_fixture", livemode: product.livemode, active: true, unit_amount: 199,
+          currency: "usd", recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+          product,
+        }] };
+      },
+    },
+    products: {
+      update: async (id: string, patch: Stripe.ProductUpdateParams) => {
+        updates++;
+        assert.equal(id, product.id);
+        assert.deepEqual(patch, { tax_code: code });
+        return { ...product, ...patch };
+      },
+    },
+  } as unknown as Stripe;
+  assert.equal(await priceFor(client, offer, true), "price_fixture");
+  product.tax_code = null;
+  await assert.rejects(priceFor(client, offer, true), /tax code/);
+  product.tax_code = "txcd_other";
+  await assert.rejects(priceFor(client, offer, true), /tax code/);
+  product.livemode = false;
+  await assert.rejects(priceFor(client, offer), /tax code/);
+  product.tax_code = null;
+  product.active = false;
+  await assert.rejects(priceFor(client, offer), /product/);
+  product.active = true;
+  product.name = "Different product";
+  await assert.rejects(priceFor(client, offer), /product/);
+  assert.equal(updates, 0);
+  product.name = "SolvePlot Plus";
+  assert.equal(await priceFor(client, offer), "price_fixture");
+  assert.equal(updates, 1);
+});
 
 test("monthly checkout uses one recurring price for the verified customer", () => {
   const params = buildCheckoutParams({ plan: "monthly" }, context, now);

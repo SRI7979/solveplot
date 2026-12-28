@@ -159,10 +159,18 @@ export async function settledInvoice(
   );
 }
 
+// Personal-use SaaS, the category configured for SolvePlot in Managed Payments.
+const productTaxCode = "txcd_10103000";
+
 export async function priceFor(stripe: Stripe, offer: Offer, live = false) {
   const lookup_key = ["solveplot", offer.plan, offer.date, offer.cents].filter(Boolean).join("_");
   const recurring = offer.plan !== "sat";
-  const prices = await stripe.prices.list({ lookup_keys: [lookup_key], limit: 1 });
+  const name = "SolvePlot " + offer.name + (offer.date ? " through " + offer.date + " (Eastern time)" : "");
+  const prices = await stripe.prices.list({
+    lookup_keys: [lookup_key],
+    limit: 1,
+    expand: ["data.product"],
+  });
   const price =
     prices.data[0] ??
     (await stripe.prices.create(
@@ -171,10 +179,8 @@ export async function priceFor(stripe: Stripe, offer: Offer, live = false) {
         currency: "usd",
         unit_amount: offer.cents,
         ...(recurring ? { recurring: { interval: "month" as const } } : {}),
-        product_data: {
-          ...(live ? { tax_code: "txcd_10103000" } : {}),
-          name: "SolvePlot " + offer.name + (offer.date ? " through " + offer.date + " (Eastern time)" : ""),
-        },
+        product_data: { name, tax_code: productTaxCode },
+        expand: ["product"],
       },
       { idempotencyKey: lookup_key },
     ));
@@ -190,6 +196,18 @@ export async function priceFor(stripe: Stripe, offer: Offer, live = false) {
       : price.type !== "one_time")
   )
     throw Error("Unexpected price");
+  let product = price.product;
+  if (
+    typeof product !== "object" || !product || product.deleted || !product.active ||
+    product.livemode !== live || product.name !== name
+  )
+    throw Error("Unexpected checkout product");
+  // Older sandbox products had no tax code. Never reclassify a live product
+  // or overwrite a deliberately chosen category during a student's purchase.
+  if (!live && !product.tax_code)
+    product = await stripe.products.update(product.id, { tax_code: productTaxCode });
+  const code = typeof product.tax_code === "string" ? product.tax_code : product.tax_code?.id;
+  if (code !== productTaxCode) throw Error("Unexpected checkout product tax code");
   return price.id;
 }
 

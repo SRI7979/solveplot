@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "checkout-2026-12-28",
+    date: "2026-12-28",
+    category: "Workspace",
+    title: "More reliable plan upgrades",
+    summary: "We’ve improved how SolvePlot confirms your plan, whether you pay yourself or send a checkout link to a parent.",
+    changes: [
+      "SolvePlot checks the plan and price with Stripe before opening checkout.",
+      "When two payment confirmations arrive together, SolvePlot can now recognize that your plan is already active.",
+    ],
+    link: { href: "/plans", label: "View plans" },
+    visual: "progress",
+  },
+  {
     id: "sat-home-2026-12-27",
     date: "2026-12-27",
     category: "Workspace",
