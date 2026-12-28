@@ -23,11 +23,11 @@ const worker = {
       !/^\/(?:api|auth|_next|cheat-sheets|cdn-cgi|\.well-known)(?:\/|$)/i.test(url.pathname) &&
       !url.pathname.includes("%") && !known.test(url.pathname);
     if (request.method === "GET" && url.origin === "https://solveplot.com" &&
-        ["/api/billing/entitlements", "/api/learn/progress", "/api/analytics/identity", "/api/tutor/chats"].includes(url.pathname)) {
+        ["/api/billing/entitlements", "/api/learn/progress", "/api/analytics/identity", "/api/tutor/chats", "/api/study"].includes(url.pathname)) {
       if (!/(?:^|;\s*)sb-/i.test(request.headers.get("cookie") || "")) {
         const headers = {"Cache-Control":"private, no-store", Vary:"Cookie"};
         if (url.pathname === "/api/analytics/identity") return Response.json({userId:null},{headers});
-        if (url.pathname === "/api/billing/entitlements") return new Response(null,{status:401,headers});
+        if (url.pathname === "/api/billing/entitlements" || url.pathname === "/api/study") return new Response(null,{status:401,headers});
       }
       const { accountRead } = await import("./src/lib/worker-account.ts");
       const result = await accountRead(request, env, service);
@@ -37,7 +37,13 @@ const worker = {
     if (path && hot[path] && (url.pathname !== "/plans" ||
         (env.STRIPE_SECRET_KEY?.startsWith("sk_live_") && env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") && env.SOLVEPLOT_LIVE_SALES === "enabled"))) {
       return new Response(request.method === "HEAD" ? null : hot[path],{
-        headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie, RSC, Next-Router-State-Tree"}
+        headers:{
+          "Content-Type":"text/html; charset=utf-8",
+          "Cache-Control":"private, no-store",
+          "Vary":"Cookie, RSC, Next-Router-State-Tree",
+          // Only the guest HTML shortcut is eligible for this initial-read hint.
+          "Server-Timing":"sp-guest",
+        }
       });
     }
     if (path && url.pathname !== "/plans") {

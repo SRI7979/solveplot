@@ -53,7 +53,7 @@ export default async function HistoryPage({
             <p>
               {page === 1 ? "Solve a question and it will appear here" : "Go back to your latest questions"}
             </p>
-            <Link href={page === 1 ? "/solve" : "/history"}>
+            <Link prefetch={false} href={page === 1 ? "/solve" : "/history"}>
               {page === 1 ? "Open solver" : "Back to history"} <ArrowRight size={16} />
             </Link>
           </div>
@@ -63,13 +63,13 @@ export default async function HistoryPage({
             {(page > 1 || result.hasMore) && (
               <nav className={styles.pagination} aria-label="History pages">
                 {page > 1 && (
-                  <Link href={`/history?page=${page - 1}`}>
+                  <Link prefetch={false} href={`/history?page=${page - 1}`}>
                     <ArrowLeft size={15} /> Previous
                   </Link>
                 )}
                 <span>Page {page}</span>
                 {result.hasMore && (
-                  <Link href={`/history?page=${page + 1}`}>
+                  <Link prefetch={false} href={`/history?page=${page + 1}`}>
                     Next <ArrowRight size={15} />
                   </Link>
                 )}

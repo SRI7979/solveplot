@@ -161,7 +161,7 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
 
   return <WorkspaceAppearance><LearnTheme className={styles.shell}>
     <header className={styles.sessionHeader}>
-      <Link href={backHref} className={styles.exit} aria-label="Save progress and exit lesson" onClick={persist}><X size={22} /></Link>
+      <Link prefetch={false} href={backHref} className={styles.exit} aria-label="Save progress and exit lesson" onClick={persist}><X size={22} /></Link>
       <div className={styles.progressArea}><div className={styles.progress} role="progressbar" aria-label={`${title} progress`} aria-valuemin={0} aria-valuemax={journey.slides.length} aria-valuenow={step}><span style={{ width: `${step / journey.slides.length * 100}%` }} /></div><span className={styles.slideCount}>{complete ? <Check size={18} /> : `${step + 1} / ${journey.slides.length}`}</span></div>
     </header>
     <main className={styles.exercise} data-state={state} data-complete={complete} data-session={sessionId} data-testid="learning-session" onPointerDownCapture={() => { interacted.current = true; }} onKeyDownCapture={() => { interacted.current = true; }}>
@@ -179,8 +179,8 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             <dl className={styles.completionStats}><div><dt>Exercises finished</dt><dd>{stats.total}<span> / {stats.total}</span></dd></div><div><dt>First try, no hints</dt><dd>{stats.firstTryCorrect}<span> / {stats.total}</span></dd></div><div><dt>{stats.hintsUsed === 1 ? "Hint used" : "Hints used"}</dt><dd>{stats.hintsUsed}</dd></div></dl>
             {stats.assisted > 0 && <p className={styles.assistedNote}>{stats.assisted} {stats.assisted === 1 ? "exercise reviewed" : "exercises reviewed"} with help</p>}
             <ul className={styles.takeaways}>{journey.summary.map(text => <li key={text}><Check size={18} /><span><MathText>{text}</MathText></span></li>)}</ul>
-            {next && <Link href={next.href} className={styles.nextLesson} onClick={persist}><span>{next.checkpoint ? "Put it together" : "Up next"}<strong>{next.title}</strong></span><ArrowRight size={22} /></Link>}
-            {guidesForLesson(sessionId).map(guide => <Link key={guide.guide} href={`/guides/${guide.guide}`} className={styles.textButton} onClick={persist}>Read the guide: {guide.title}</Link>)}
+            {next && <Link prefetch={false} href={next.href} className={styles.nextLesson} onClick={persist}><span>{next.checkpoint ? "Put it together" : "Up next"}<strong>{next.title}</strong></span><ArrowRight size={22} /></Link>}
+            {guidesForLesson(sessionId).map(guide => <Link prefetch={false} key={guide.guide} href={`/guides/${guide.guide}`} className={styles.textButton} onClick={persist}>Read the guide: {guide.title}</Link>)}
             <button type="button" className={styles.textButton} onClick={restart}><RotateCcw size={16} />{checkpoint ? "Try this checkpoint again" : "Practice this lesson again"}</button>
           </div> : <>
             <div className={styles.teaching}>{slide.body.map(paragraph => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
@@ -212,7 +212,7 @@ export function LearningSession({ sessionId, title, path, journey, progressScope
             else { update({ assisted: true, submitted: false, invalid: false, firstTryCorrect: false, feedback: check.explanation, hint: false }); setHelp("solution"); }
           }}><span>{resolved ? attempt.assisted ? "Explanation" : "Why?" : "Show me how"}<CircleHelp size={16} /></span></button>}
           {check && !resolved && attempt.tries < 2 && <button type="button" className={styles.hintButton} aria-haspopup="dialog" onClick={() => { update({ hint: false, usedHint: true }); setHelp("hint"); }}><HintIcon size={18} /><span>Get a hint</span></button>}
-          {complete ? <Link href={backHref} className={styles.primary} onClick={persist}><span>Back to lessons<ArrowRight size={18} /></span></Link> : <button type="button" className={styles.primary} disabled={!hydrated || Boolean(check && !resolved && !attempt.submitted && !attempt.input.trim())} onClick={advance}><span>{primaryLabel}{primaryLabel === "Continue" && <ArrowRight size={18} />}</span></button>}
+          {complete ? <Link prefetch={false} href={backHref} className={styles.primary} onClick={persist}><span>Back to lessons<ArrowRight size={18} /></span></Link> : <button type="button" className={styles.primary} disabled={!hydrated || Boolean(check && !resolved && !attempt.submitted && !attempt.input.trim())} onClick={advance}><span>{primaryLabel}{primaryLabel === "Continue" && <ArrowRight size={18} />}</span></button>}
         </div>
       </footer>
     </main>

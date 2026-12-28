@@ -1495,7 +1495,7 @@ html:has(.cloud-page .hero) body {
     opacity: 1;
   }
 }
-/* The lesson catalog is actual footage, with local controls for both paths. */
+/* Interactive English sample and Math and Desmos lesson footage. */
 .cloud-page .learn {
   padding-bottom: calc(var(--section) * 0.62);
   grid-template-columns: 38% 54%;
@@ -2226,4 +2226,86 @@ html:has(.cloud-page .hero) body {
   .cloud-page .test-pair a:hover .test-plot {
     scale: 1;
   }
+}
+
+@media (min-width: 1101px) { .cloud-page .study-plan { grid-template-columns: 38% 54%; } }
+.cloud-page .study-plan .feature-copy > span { color: #6342b5; }
+.cloud-page .plan-scene .sky { filter: hue-rotate(32deg); }
+.cloud-page .study-preview {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  background: white;
+  border-radius: 3.5cqw;
+  box-shadow: var(--shadow);
+  width: 81%;
+  padding: 4.5cqw;
+  font: 500 3.2cqw/1.45 var(--display);
+  letter-spacing: -.025em;
+}
+.cloud-page .study-preview strong { font-size: 3.7cqw; font-weight: 650; }
+.cloud-page .sample-sentence { margin: 3cqw 0; }
+.cloud-page .sample-sentence u { color: #13735a; text-underline-offset: .2em; }
+.cloud-page .sample-options { display:flex; gap:1cqw; }
+.cloud-page .sample-options button {
+  flex: 1;
+  background: #f1f3f6;
+  color: #202837;
+  padding: 2cqw 0;
+  border-radius: 99px;
+  font-size: 3cqw;
+  transition: background .18s, scale .15s;
+}
+.cloud-page .sample-options button:hover { background: #def6ee; }
+.cloud-page .sample-options button[aria-pressed=true] { color: white; background:#136a56; }
+.cloud-page .sample-options button:active { scale:.96; }
+.cloud-page .sample-clue { margin-top: 3cqw; color: #50586b; min-height: 4.35em; }
+.cloud-page .session-task {
+  display:flex;
+  align-items:center;
+  gap: 2.5cqw;
+  border-top: 1px solid #e7eaf1;
+  padding: 2.6cqw 0;
+  font-weight: 600;
+}
+.cloud-page .session-task:first-of-type { margin-top: 3cqw; }
+.cloud-page .study-preview small { display:block; color:#596175; font-weight:500; font-size:2.8cqw; }
+.cloud-page .session-task svg:first-child {
+  background:#eee9ff; color:#6745bd; padding:1.9cqw; border-radius:2.4cqw;
+  width:9cqw; height:9cqw;
+}
+.cloud-page .session-task:nth-of-type(2) svg:first-child { background:#e0f2ff; color:#1668a8; }
+.cloud-page .session-task:nth-of-type(3) svg:first-child { background:#def7ed; color:#12785a; }
+.cloud-page .session-check {
+  margin-left: auto;
+  flex: none;
+  width: 5.4cqw;
+  height: 5.4cqw;
+  padding: 1cqw;
+  border-radius: 50%;
+  background: #dcfaeb;
+  color: #097858;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-page .session-check {
+    animation: cloud-task-done 6s ease-in-out infinite both;
+    animation-play-state: var(--play, paused);
+  }
+  .cloud-page .session-task:nth-of-type(2) .session-check { animation-delay: 1s; }
+  .cloud-page .session-task:nth-of-type(3) .session-check { animation-delay: 2s; }
+}
+@keyframes cloud-task-done {
+  0%, 6%, 62%, 100% { opacity: 0; transform: scale(.6); }
+  11% { opacity: 1; transform: scale(1.12); }
+  15%, 55% { opacity: 1; transform: scale(1); }
+}
+@media (max-width: 1100px) {
+  .cloud-page .learn .switch button { padding-inline: .9em; }
+}
+@media (max-width: 520px) {
+  .cloud-page .study-preview { width:91%; font-size: max(12px,3.6cqw); }
+  .cloud-page .study-preview strong { font-size: 4.6cqw; }
+  .cloud-page .sample-options button { font-size: max(11px,3.4cqw); padding-block:3cqw; }
+  .cloud-page .study-preview small { font-size: max(11px,3.3cqw); }
+  .cloud-page .learn .lesson-scene:has(.study-preview), .cloud-page .plan-scene { aspect-ratio: 1; }
 }

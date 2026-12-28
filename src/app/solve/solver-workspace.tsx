@@ -1462,7 +1462,7 @@ export default function SolverWorkspace({
                     role="status"
                     data-testid="limit-notice"
                   >
-                    {notice} <Link href="/history">Open your history</Link>
+                    {notice} <Link prefetch={false} href="/history">Open your history</Link>
                   </p>
                 )}
                 {(error || needsSignIn) && (
@@ -1540,7 +1540,7 @@ export default function SolverWorkspace({
                         {problemId && (
                           <p className={styles.savedNotice} role="status">
                             Saved to{" "}
-                            <Link
+                            <Link prefetch={false}
                               href={`/history/${encodeURIComponent(problemId)}`}
                             >
                               your history

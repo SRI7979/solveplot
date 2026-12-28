@@ -131,7 +131,7 @@ function QuestionRow({ entry }: { entry: Example | ProblemSummary }) {
 
   if (!("steps" in entry)) {
     return (
-      <Link href={`/history/${entry.id}`} aria-label={`${label}. ${date}`} className={styles.row}>
+      <Link prefetch={false} href={`/history/${entry.id}`} aria-label={`${label}. ${date}`} className={styles.row}>
         {summary}
         <ArrowUpRight className={styles.arrow} size={18} aria-hidden="true" />
       </Link>

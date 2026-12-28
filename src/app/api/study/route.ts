@@ -4,7 +4,14 @@ import { randomUUID } from "node:crypto";
 import { studyAccess } from "@/lib/billing/server-access";
 import { studyFeature, sharedEditsAllowed } from "@/lib/billing/study-access";
 import { allowed } from "@/lib/study-sync";
+import { readStudy } from "@/lib/study-read";
 import { z } from "zod";
+
+export async function GET(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return new Response(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  return readStudy(request, user, createAdminClient());
+}
 
 const change = z.object({
   name: z.string().min(1).max(220),
@@ -21,21 +28,9 @@ export async function POST(request: Request) {
   const input = await request.json().catch(() => null);
   if (!user || input?.user !== user.id)
     return new Response(null, { status: 401 });
+  // Older tabs still send their read request via POST.
+  if (input.read === true) return readStudy(request, user, createAdminClient());
   const db = createAdminClient().from("study_documents");
-  if (input.read === true) {
-    const docs = [];
-    for (let i = 0; ; i += 100) {
-      const { data, error } = await db
-        .select("name,body,revision")
-        .eq("user_id", user.id)
-        .order("name")
-        .range(i, i + 99);
-      if (error) return new Response(null, { status: 503 });
-      docs.push(...data);
-      if (data.length < 100) break;
-    }
-    return Response.json(docs);
-  }
   const parsed = change.safeParse(input);
   if (!parsed.success) return new Response(null, { status: 400 });
   const { name, body, revision } = parsed.data;

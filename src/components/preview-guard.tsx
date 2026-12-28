@@ -1,5 +1,6 @@
 "use client";
 import { visibleSync } from "@/lib/visible-sync";
+import { guestNavigation } from "@/lib/guest-navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import GrantUnlock from "@/app/plans/grant-unlock";
@@ -167,10 +168,21 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
     router = useRouter();
   const [pending, set] = useState<{ path: string; request: RequestGate; destination?: string }>();
   const [loaded, loadedSet] = useState(process.env.NODE_ENV !== "production");
+  const initialDocument = useRef(true);
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
-    void refreshAccess().finally(() => loadedSet(true));
-    return visibleSync(refreshAccess, path === "/solve" || path === "/tutor" ? 60_000 : 120_000);
+    const guest = initialDocument.current && guestNavigation();
+    initialDocument.current = false;
+    const initial = guest ? Promise.resolve() : refreshAccess();
+    void initial.finally(() => loadedSet(true));
+    const onAuth = () => { void refreshAccess(); };
+    window.addEventListener("solveplot:auth-changed", onAuth);
+    const interval = !guest && (path === "/solve" || path === "/tutor") ? 60_000 : 120_000;
+    const stop = visibleSync(refreshAccess, interval);
+    return () => {
+      stop();
+      window.removeEventListener("solveplot:auth-changed", onAuth);
+    };
   }, [path]);
   // Apply scheduled downgrades and pass expiry even if Settings isn't open.
   useEffect(() => {

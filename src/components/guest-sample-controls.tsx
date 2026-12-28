@@ -36,10 +36,10 @@ export function GuestSampleSaveButton() {
 
 export function GuestSamplePracticeActions() {
   return <div className={practice.actions} data-tutor-ignore>
-    <Link href={trickPracticeHref("bracket-regression")} className="secondaryButton">
+    <Link prefetch={false} href={trickPracticeHref("bracket-regression")} className="secondaryButton">
       <Repeat2 size={17} /> Practice this trick <ArrowRight size={16} />
     </Link>
-    <Link href="/learn/bracket-regression" className={practice.lessonLink}>
+    <Link prefetch={false} href="/learn/bracket-regression" className={practice.lessonLink}>
       <LearnIcon size={16} /><span>Learn Bracket regression<small>Example and interactive lesson</small></span>
     </Link>
   </div>;

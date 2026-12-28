@@ -115,7 +115,7 @@ export default function BankMenu({ label, displayLabel = label, icon, value, opt
         const Icon = optionIcons[option.value];
         const content = <>{Icon && <span className={styles.optionIcon}><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></span>}<span className={styles.optionLabel}>{option.label ?? option.value}</span>{value === option.value && <Check size={17} aria-hidden="true" />}</>;
         const common = { className: styles.option, tabIndex: -1, onClick: () => choose(option) };
-        return option.href ? <Link key={option.value} href={option.href} role="menuitem" ref={node => { items.current[index] = node; }} {...common}>{content}</Link>
+        return option.href ? <Link prefetch={false} key={option.value} href={option.href} role="menuitem" ref={node => { items.current[index] = node; }} {...common}>{content}</Link>
           : <button key={option.value} type="button" role={value === undefined ? "menuitem" : "menuitemradio"} aria-checked={value === undefined ? undefined : value === option.value}
             ref={node => { items.current[index] = node; }} {...common}>{content}</button>;
       })}

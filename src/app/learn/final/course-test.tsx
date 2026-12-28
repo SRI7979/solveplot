@@ -62,7 +62,7 @@ export default function CourseTest({
             </>
           )}
         </button>
-        <Link href={"/learn?path=" + track}>
+        <Link prefetch={false} href={"/learn?path=" + track}>
           Back to lessons <BookOpen size={16} />
         </Link>
       </WorkspaceBanner>
@@ -102,7 +102,7 @@ export default function CourseTest({
                         <strong>Correct answer</strong> {text(item.answer)}
                       </p>
                       <p>{text(item.why)}</p>
-                      <Link className={s.pill} href={item.href}>
+                      <Link prefetch={false} className={s.pill} href={item.href}>
                         <BookOpen size={16} />
                         Review lesson
                         <ArrowRight size={15} />

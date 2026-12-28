@@ -281,7 +281,7 @@ function AdaptiveReview({ days, adapt }: { days: ReviewDay[]; adapt: (reset: boo
               Restore schedule
             </button>
           )}
-          <Link className={s.mutedLink} href="/study/analysis">
+          <Link prefetch={false} className={s.mutedLink} href="/study/analysis">
             Practice analysis <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
@@ -438,7 +438,7 @@ export default function Agenda({
           {plan ? <PenLine size={16} /> : <Plus size={17} />}
           {plan ? "Edit plan" : "Create study plan"}
         </button>
-        <Link href="/tutor" aria-label="Ask SolvePlot Tutor">
+        <Link prefetch={false} href="/tutor" aria-label="Ask SolvePlot Tutor">
           <MessagesSquare size={16} /> Ask Tutor
         </Link>
       </WorkspaceBanner>
@@ -542,7 +542,7 @@ export default function Agenda({
                             </span>
                           </div>
                           {task.href ? (
-                            <Link href={task.href} className={s.mutedLink}>
+                            <Link prefetch={false} href={task.href} className={s.mutedLink}>
                               {task.done ? "Review" : "Start"}
                               <ArrowUpRight size={15} />
                             </Link>

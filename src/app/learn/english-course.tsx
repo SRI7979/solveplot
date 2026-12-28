@@ -39,7 +39,7 @@ export function EnglishStart({ scope }: { scope: string }) {
   const [progress] = useStudyData<EnglishProgress>(scope, progressKey, {});
   const { next, action } = suggest(progress);
   return (
-    <Link href={englishHref(next)}>
+    <Link prefetch={false} href={englishHref(next)}>
       {action}
       <ArrowRight size={16} />
     </Link>
@@ -93,7 +93,7 @@ export default function EnglishCourse({
               </div>
             </div>
           </header>
-          <Link href={englishHref(next)} className={s.continueCard}>
+          <Link prefetch={false} href={englishHref(next)} className={s.continueCard}>
             <div className={s.continueArt}>
               <EnglishArt
                 slug={
@@ -165,7 +165,7 @@ export default function EnglishCourse({
                     key={lesson.slug}
                     style={{ "--card-order": i } as CSSProperties}
                   >
-                    <Link
+                    <Link prefetch={false}
                       href={englishHref(lesson)}
                       className={s.lesson}
                       data-completed={done}
@@ -217,7 +217,7 @@ export default function EnglishCourse({
               })}
             </ul>
             {!query && (
-              <Link
+              <Link prefetch={false}
                 href={englishHref(group.checkpoint)}
                 className={s.checkpoint}
                 data-completed={checked?.best !== undefined}

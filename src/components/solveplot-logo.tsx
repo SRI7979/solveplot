@@ -18,7 +18,7 @@ export function SolvePlotMark() {
 
 export default function SolvePlotLogo({ centered = false, variant = "default" }: { centered?: boolean; variant?: "default" | "workspace" }) {
   return (
-    <Link
+    <Link prefetch={false}
       href="/?landing=1"
       className={`${styles.logo}${centered ? ` ${styles.centered}` : ""}${variant === "workspace" ? ` ${styles.workspaceLogo}` : ""}`}
       aria-label={`${BRAND.name} home`}

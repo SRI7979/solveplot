@@ -23,7 +23,7 @@ export default function HistoryFrame({
           : "Sign in to save your questions, graphs and solutions"}
       >
         {authenticated ? (
-          <Link href="/solve?new=1">
+          <Link prefetch={false} href="/solve?new=1">
             <Plus size={17} /> New problem
           </Link>
         ) : (
@@ -31,7 +31,7 @@ export default function HistoryFrame({
             Sign in <ArrowRight size={16} />
           </GuestSignInButton>
         )}
-        <Link href={authenticated ? "/tricks" : "/solve?new=1"}>
+        <Link prefetch={false} href={authenticated ? "/tricks" : "/solve?new=1"}>
           {authenticated ? "Saved tricks" : <><Plus size={16} /> New problem</>}
         </Link>
       </WorkspaceBanner>

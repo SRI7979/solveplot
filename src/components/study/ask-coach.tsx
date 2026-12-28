@@ -98,7 +98,7 @@ export default function AskCoach({
             onRetry={busy || lock ? undefined : submit}
           />
           {busy && <p role="status">Thinking…</p>}
-          <Link href="/tutor" className={s.mutedLink}>
+          <Link prefetch={false} href="/tutor" className={s.mutedLink}>
             Open Tutor →
           </Link>
         </article>

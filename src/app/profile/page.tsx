@@ -18,7 +18,7 @@ export default async function ProfilePage() {
     <HistoryShell fullWidth {...user} active="profile">
       <div>
         <WorkspaceBanner scene="profile" title="Your profile" description="Manage your account details and password">
-          <Link href="/settings"><Settings size={16} /> Settings</Link>
+          <Link prefetch={false} href="/settings"><Settings size={16} /> Settings</Link>
         </WorkspaceBanner>
         <div className={styles.page}>
           <section className={styles.card}>

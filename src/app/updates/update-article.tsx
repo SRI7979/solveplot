@@ -19,7 +19,7 @@ export function UpdateArticle({ update, standalone = false }: { update: ProductU
     </div>
     {standalone
       ? <h1 id={`update-${update.id}`} className={styles.articleTitle}>{update.title}</h1>
-      : <h3 id={`update-${update.id}`}><Link href={`/updates/${update.id}`}>{update.title}</Link></h3>}
+      : <h3 id={`update-${update.id}`}><Link prefetch={false} href={`/updates/${update.id}`}>{update.title}</Link></h3>}
     <p className={styles.summary}>{update.summary}</p>
     {standalone ? <section className={styles.releaseBody} aria-label="What changed">
       <h2>What changed</h2>
@@ -32,8 +32,8 @@ export function UpdateArticle({ update, standalone = false }: { update: ProductU
       {changes}
     </details>}
     <div className={styles.entryActions}>
-      {update.link && <Link href={update.link.href} className={styles.entryLink}>{update.link.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
-      {!standalone && <Link className={styles.permalink} href={`/updates/${update.id}`} aria-label={`Read update: ${update.title}`}>Read update<ArrowRight size={16} aria-hidden="true" /></Link>}
+      {update.link && <Link prefetch={false} href={update.link.href} className={styles.entryLink}>{update.link.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
+      {!standalone && <Link prefetch={false} className={styles.permalink} href={`/updates/${update.id}`} aria-label={`Read update: ${update.title}`}>Read update<ArrowRight size={16} aria-hidden="true" /></Link>}
     </div>
   </article>;
 }

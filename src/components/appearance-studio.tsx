@@ -143,7 +143,7 @@ export function AppearanceStudio({ settings = false, admin = false }: { settings
     setResetMessage("");
   };
 
-  if (!settings) return <Link href="/settings" className="secondaryButton">Appearance settings</Link>;
+  if (!settings) return <Link prefetch={false} href="/settings" className="secondaryButton">Appearance settings</Link>;
   return (
     <div className="appearancePage">
       <SettingsBanner>
@@ -156,8 +156,8 @@ export function AppearanceStudio({ settings = false, admin = false }: { settings
         </Link>}
       </SettingsBanner>
       <div className="appearancePageInner">
-        {admin && <Link href="/settings/admin" className="secondaryButton" style={{marginBottom:20,marginRight:12}}>Admin <ArrowUpRight size={16}/></Link>}
-        {process.env.NODE_ENV==="development"&&<Link href="/settings/subscription" className="secondaryButton" style={{marginBottom:20}}>Plan & usage <ArrowUpRight size={16}/></Link>}
+        {admin && <Link prefetch={false} href="/settings/admin" className="secondaryButton" style={{marginBottom:20,marginRight:12}}>Admin <ArrowUpRight size={16}/></Link>}
+        {process.env.NODE_ENV==="development"&&<Link prefetch={false} href="/settings/subscription" className="secondaryButton" style={{marginBottom:20}}>Plan & usage <ArrowUpRight size={16}/></Link>}
         <div className="appearanceLayout">
           <section className="appearanceOptions" aria-label="Workspace appearance">
             <div className="appearanceGroup">

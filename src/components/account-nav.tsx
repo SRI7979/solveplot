@@ -317,6 +317,7 @@ export default function AccountNav({
           <div className={styles.offer}>
             <Link
               href="/plans"
+              prefetch={false}
               aria-current={active === "plans" ? "page" : undefined}
               onClick={close}
               className={styles.upgrade}

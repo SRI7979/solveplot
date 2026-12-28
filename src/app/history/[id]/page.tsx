@@ -40,7 +40,7 @@ export default async function SavedProblemPage({
           >
             Retry
           </a>
-          <Link href="/history" className="textControl">
+          <Link prefetch={false} href="/history" className="textControl">
             Back to history
           </Link>
         </div>

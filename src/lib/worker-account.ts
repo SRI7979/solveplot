@@ -1,6 +1,7 @@
 import {createServerClient, parseCookieHeader} from "@supabase/ssr";
 import {createClient} from "@supabase/supabase-js";
 import {readChats} from "./chat-read";
+import {readStudy} from "./study-read";
 import {activeGrant} from "./billing/grants";
 import {usageSummary} from "./billing/usage-summary";
 import {createLearningProgressHandlers} from "./learning-progress-handler";
@@ -43,6 +44,7 @@ export async function accountRead(request: Request,
     const db = createClient(url,env.SUPABASE_SECRET_KEY,{
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
     });
+    if (route === "/api/study" && request.method === "GET") return readStudy(request,user,db);
     if (route === "/api/tutor/chats") {
       const origin = request.headers.get("origin");
       if ((origin && origin !== new URL(request.url).origin) || request.headers.get("sec-fetch-site") === "cross-site")

@@ -77,7 +77,7 @@ export default function LearnCatalog({ initialPath = "desmos", progressScope = "
       {selected === "english" ? <EnglishStart scope={progressScope} /> : <Link href={suggested.href} prefetch={false} onNavigate={event => openLesson(event, suggested.href)}>
         {resume ? "Continue lesson" : suggested.checkpoint ? "Try checkpoint" : allComplete ? "Review lesson" : "Start lesson"} <ArrowRight size={16} />
       </Link>}
-      {selected === "english" ? <Link href="/question-bank?subject=english">Question bank <ArrowUpRight size={16} /></Link> : <Link href="/solve">Solver <ArrowUpRight size={16} /></Link>}
+      {selected === "english" ? <Link prefetch={false} href="/question-bank?subject=english">Question bank <ArrowUpRight size={16} /></Link> : <Link prefetch={false} href="/solve">Solver <ArrowUpRight size={16} /></Link>}
     </WorkspaceBanner>
     <LearnTheme className={styles.page}>
       <div className={styles.toolbar}>

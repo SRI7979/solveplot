@@ -233,7 +233,7 @@ export function AuthForm({
         )}
         {mode === "signin" && (
           onModeChange ? <button type="button" className={`${styles.forgot} ${styles.modeButton}`} onClick={() => onModeChange("forgot")} disabled={pending || googlePending}>Forgot password?</button>
-            : <Link className={styles.forgot} href={modeLink("forgot")}>Forgot password?</Link>
+            : <Link prefetch={false} className={styles.forgot} href={modeLink("forgot")}>Forgot password?</Link>
         )}
         {state.error && (
           <p role="alert" className={styles.error}>
@@ -272,15 +272,15 @@ export function AuthForm({
       {mode === "signin" && <p className={styles.switchMode}>
         {onModeChange
           ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("resend")} disabled={pending || googlePending}>Need a verification email?</button>
-          : <Link href={modeLink("resend")}>Need a verification email?</Link>}
+          : <Link prefetch={false} href={modeLink("resend")}>Need a verification email?</Link>}
       </p>}
       <p className={styles.switchMode}>
         {mode === "signin" ? (
           <>
-            New here? {onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signup")} disabled={pending || googlePending}>Create an account</button> : <Link href={modeLink("signup")}>Create an account</Link>}
+            New here? {onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signup")} disabled={pending || googlePending}>Create an account</button> : <Link prefetch={false} href={modeLink("signup")}>Create an account</Link>}
           </>
         ) : (
-          onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signin")} disabled={pending || googlePending}>Back to sign in</button> : <Link href={modeLink("signin")}>Back to sign in</Link>
+          onModeChange ? <button type="button" className={styles.modeButton} onClick={() => onModeChange("signin")} disabled={pending || googlePending}>Back to sign in</button> : <Link prefetch={false} href={modeLink("signin")}>Back to sign in</Link>
         )}
       </p>
     </>

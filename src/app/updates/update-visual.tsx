@@ -3,6 +3,7 @@ import { LUNA_COMPARISON, type ProductUpdate } from "@/content/product-updates";
 import styles from "./updates.module.css";
 
 const screenshots = {
+  "sat-home": { file: "sat-home-20261227", width: 1440, height: 900, alt: "The SolvePlot SAT homepage with a graphed equation, a link to the Tutor and a practice test button", caption: "Start with the Tutor or jump straight into a timed Math test." },
   calendar: { file: "calendar-20261222", width: 345, height: 298, alt: "December calendar with a circular highlight on the 13th and a filled circle on the 22nd", caption: "The lighter circle shows the date under the pointer." },
   tutor: { file: "tutor-20261222", width: 888, height: 763, alt: "SolvePlot Tutor explaining how to solve a linear equation in Desmos", caption: "A sample conversation with suggested follow-up questions." },
   headers: { file: "headers-20261222", width: 1156, height: 213, alt: "Vocabulary header with light text over deep blue and violet clouds", caption: "The Vocabulary header in dark mode." },
@@ -33,7 +34,7 @@ const bankShots = {
 
 function BankShot({ shot, sizes }: { shot: typeof bankShots[keyof typeof bankShots]; sizes: string }) {
   return <a className={styles.screenshot} href={`/images/updates/${shot.file}.webp`} target="_blank" rel="noreferrer" aria-label={`Enlarge screenshot: ${shot.alt}`}>
-    <Image src={`/images/updates/${shot.file}.webp`} alt={shot.alt} width={shot.width} height={shot.height} sizes={sizes} />
+    <Image unoptimized src={`/images/updates/${shot.file}.webp`} alt={shot.alt} width={shot.width} height={shot.height} sizes={sizes} />
     <span className={styles.enlarge}>View full size ↗</span>
   </a>;
 }
@@ -51,7 +52,7 @@ export function UpdateVisual({ kind }: { kind: ProductUpdate["visual"] }) {
   if (kind === "brand") return <figure className={styles.visual}>
     <div className={styles.chart}>
       <div className={styles.chartHeading}><strong>SolvePlot</strong><span>The existing official icon</span></div>
-      <Image src="/icons/solveplot-192.png" alt="SolvePlot's blue graph mark on its existing rounded square background" width={96} height={96} />
+      <Image unoptimized src="/icons/solveplot-192.png" alt="SolvePlot's blue graph mark on its existing rounded square background" width={96} height={96} />
     </div>
     <figcaption>The same SolvePlot artwork, now provided in square PNG sizes and a multi-size browser favicon.</figcaption>
   </figure>;
@@ -65,7 +66,7 @@ export function UpdateVisual({ kind }: { kind: ProductUpdate["visual"] }) {
   const shot = screenshots[kind];
   return <figure className={styles.visual} data-visual={kind}>
     <a className={styles.screenshot} href={`/images/updates/${shot.file}.webp`} target="_blank" rel="noreferrer" aria-label={`Enlarge screenshot: ${shot.alt}`}>
-      <Image src={`/images/updates/${shot.file}.webp`} alt={shot.alt} width={shot.width} height={shot.height} sizes="(max-width: 760px) 100vw, 780px" />
+      <Image unoptimized src={`/images/updates/${shot.file}.webp`} alt={shot.alt} width={shot.width} height={shot.height} sizes="(max-width: 760px) 100vw, 780px" />
       <span className={styles.enlarge}>View full size ↗</span>
     </a>
     <figcaption>{shot.caption}</figcaption>

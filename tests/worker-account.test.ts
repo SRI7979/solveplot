@@ -33,6 +33,10 @@ test("worker account reads only use the verified identity and current database u
       assert.equal(url.searchParams.get("user_id"),"eq.trusted");
       return Response.json([]);
     }
+    if(url.pathname.endsWith("/study_documents")){
+      assert.equal(url.searchParams.get("user_id"),"eq.trusted");
+      return Response.json([{name:"lesson",body:"{}",revision:"fixture"}]);
+    }
     assert.equal(url.searchParams.get("student"),"eq.trusted");
     return Response.json(plan==="free"?[]:[{id:"order",offer:JSON.stringify({plan}),state:"paid",until:Date.now()/1000+3000}]);
   });
@@ -54,4 +58,19 @@ test("worker account reads only use the verified identity and current database u
   plan="free";gift=true;
   assert.equal((await (await accountRead(request(),env,service))?.json()).plan,"monthly");
   assert.equal((await (await accountRead(request("learn/progress"),env,service))?.json()).userId,"trusted");
+  const study = request("study");
+  assert.equal((await accountRead(study,env,service))?.status,401);
+  study.headers.set("x-solveplot-account","untrusted");
+  assert.equal((await accountRead(study,env,service))?.status,401);
+  study.headers.set("x-solveplot-account","trusted");
+  study.headers.set("origin","https://other.example");
+  assert.equal((await accountRead(study,env,service))?.status,403);
+  study.headers.delete("origin");
+  study.headers.set("sec-fetch-site","cross-site");
+  assert.equal((await accountRead(study,env,service))?.status,403);
+  assert.equal(calls.filter(path=>path.endsWith("/study_documents")).length,0);
+  study.headers.delete("sec-fetch-site");
+  const documents = await accountRead(study,env,service);
+  assert.equal(documents?.headers.get("cache-control"),"private, no-store");
+  assert.deepEqual(await documents?.json(),[{name:"lesson",body:"{}",revision:"fixture"}]);
 });

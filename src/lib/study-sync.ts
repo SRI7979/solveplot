@@ -128,7 +128,13 @@ async function request(user: string, params: object) {
   return res.json();
 }
 async function transfer(user: string) {
-  const docs: Doc[] = await request(user, { read: true });
+  const response = await fetch("/api/study", {
+    headers: { "X-SolvePlot-Account": user },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("Study sync " + response.status);
+  const docs: Doc[] = await response.json();
   const cloud = new Map(docs.map((d) => [d.name, d]));
   const names = new Set([...cloud.keys(), ...Object.keys(localStorage)]);
   for (const name of names) {
@@ -201,11 +207,14 @@ export function syncStudy(user: string) {
   jobs.set(user, job);
   return job;
 }
-export function followStudy(scope: string) {
+export function followStudy(scope: string, initialRead = true) {
   if (!scope.startsWith("user:")) return;
   const user = scope.slice(5);
-  if (!document.hidden) void syncStudy(user);
-  return visibleSync(() => syncStudy(user), 90_000);
+  // Subscribers to the same account can share a pending read. Only writes and
+  // revision conflicts need to enqueue another merge after the current one.
+  const read = () => jobs.get(user) ?? syncStudy(user);
+  if (initialRead && !document.hidden) void read();
+  return visibleSync(read, 90_000);
 }
 
 // Send the changed document immediately, including on a navigation away.

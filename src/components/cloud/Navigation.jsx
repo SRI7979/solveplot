@@ -169,9 +169,11 @@ const footerLinks = [
     "Study",
     [
       ["Solver", "/solve"],
+      ["English lessons", "/learn?path=english"],
       ["SAT Math lessons", "/learn?path=sat"],
       ["Desmos lessons", "/learn"],
-      ["AI Tutor", "#tutor"],
+      ["AI Tutor", "/tutor"],
+      ["Vocabulary", "/vocab"],
     ],
   ],
   [
@@ -179,6 +181,8 @@ const footerLinks = [
     [
       ["Question bank", "/question-bank"],
       ["Practice tests", "/practice-tests"],
+      ["Question Rush", "/study/rush"],
+      ["Challenge Bank", "/study/challenge"],
       ["History", "/history"],
       ["Saved tricks", "/tricks"],
     ],
@@ -186,6 +190,8 @@ const footerLinks = [
   [
     "Resources",
     [
+      ["Study planner", "/study-planner"],
+      ["Cheat sheets", "/study/sheets"],
       ["Guides", "/guides"],
       ["FAQ", "/faq"],
       ["Updates", "/updates"],
@@ -197,6 +203,7 @@ const footerLinks = [
     [
       ["Log in", "/login"],
       ["Create account", "/login?mode=signup"],
+      ["Plans", "/plans"],
       ["Privacy policy", "/privacy"],
       ["Terms of use", "/terms"],
     ],
@@ -208,7 +215,7 @@ export function Footer() {
     <footer>
       <div className="wrap">
         <div className="closing">
-          <h2>Solve an SAT Math question</h2>
+          <h2>Ready to start your SAT prep?</h2>
           <div className="actions">
             <Action to="/tutor" className="start">
               Try SolvePlot free

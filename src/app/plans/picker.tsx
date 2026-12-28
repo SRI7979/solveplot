@@ -89,10 +89,19 @@ export default function PlanPicker({
   const waiting = purchase?.parent && purchase.state === "pending";
   useEffect(() => {
     if (!waiting && purchase?.state !== "processing") return;
+    let delay = 15_000;
+    let lastRead = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
     let busy = false;
     const abort = new AbortController();
+    function schedule() {
+      clearTimeout(timer);
+      if (!abort.signal.aborted && !document.hidden && navigator.onLine !== false)
+        timer = setTimeout(refresh, delay);
+    }
     async function refresh() {
-      if (document.hidden || busy) return;
+      if (document.hidden || busy || abort.signal.aborted || navigator.onLine === false) return;
+      lastRead = Date.now();
       busy = true;
       try {
         const response = await fetch("/api/billing/entitlements", {
@@ -104,13 +113,24 @@ export default function PlanPicker({
         /* Keep manual refresh available when offline. */
       } finally {
         busy = false;
+        // A parent may leave the link open for hours before paying.
+        delay = Math.min(delay * 2, waiting ? 120_000 : 60_000);
+        schedule();
       }
     }
-    const interval = setInterval(refresh, 15000);
-    window.addEventListener("focus", refresh);
+    function resume() {
+      if (Date.now() - lastRead >= 10_000 && !document.hidden) void refresh();
+      else schedule();
+    }
+    schedule();
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", refresh);
+      clearTimeout(timer);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
       abort.abort();
     };
   }, [waiting, purchase?.state]);

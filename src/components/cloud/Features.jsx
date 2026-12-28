@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { Timer } from "@phosphor-icons/react/dist/csr/Timer";
+import { ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
@@ -59,9 +63,9 @@ export function Tutor() {
     <section className="feature wrap tutor" ref={ref} id="tutor">
       <div className="feature-copy">
         <span>AI Tutor</span>
-        <h2>Ask about any step in a solution</h2>
-        <p>Select Ask AI next to an equation to find out where a number came from or why that step works</p>
-        <Action to="/solve">Try AI Tutor in the solver</Action>
+        <h2>Ask about the part that’s confusing</h2>
+        <p>Where did that 3 come from? Why is B a better answer than C? Ask the Tutor to walk you through the exact step or sentence that threw you off</p>
+        <Action to="/tutor">Ask the AI Tutor</Action>
       </div>
       <div className="tutor-scene stage">
         <Sky compact />
@@ -124,6 +128,12 @@ export function Tutor() {
 }
 
 const tracks = {
+  english: {
+    label: "English",
+    url: "/learn?path=english",
+    topic: "Transitions",
+    text: "Spot the clue that ties two sentences together, make sense of a tricky passage or figure out when a comma belongs. Try a question, then see why each choice works or doesn’t",
+  },
   sat: {
     label: "SAT Math",
     url: "/learn?path=sat",
@@ -139,7 +149,7 @@ const tracks = {
 };
 
 export function Learn() {
-  const [track, setTrack] = useState("sat");
+  const [track, setTrack] = useState("english");
   const [paused, setPaused] = useState(false);
   const { ref, playing } = usePlayback(0.1, paused);
   const video = useRef(null);
@@ -147,6 +157,7 @@ export function Learn() {
 
   useEffect(() => {
     const clip = video.current;
+    if (!clip) return;
     if (playing)
       clip.play().catch((error) => {
         if (error.name !== "AbortError") setPaused(true);
@@ -166,7 +177,7 @@ export function Learn() {
     <section className="wrap feature learn" id="learn" ref={ref}>
       <div className="feature-copy">
         <span>Learn</span>
-        <h2>SAT Math and Desmos lessons</h2>
+        <h2>Learn one skill at a time</h2>
         <div role="group" data-slide-track="" aria-label="Learning path" className="switch">
           {Object.entries(tracks).map(([key, item]) => (
             <button key={key} aria-pressed={key === track} onClick={() => setTrack(key)}>
@@ -179,6 +190,7 @@ export function Learn() {
       </div>
       <div className="lesson-scene stage">
         <Sky compact />
+        {track === "english" ? <EnglishDemo /> : <>
         <video
           key={track}
           ref={video}
@@ -195,7 +207,7 @@ export function Learn() {
         <div className="tile cap" aria-hidden>
           <GraduationCap weight="duotone" />
         </div>
-        <a className="lesson-tag" key={lesson.topic} href={lesson.url}>
+        <div className="lesson-tag" key={lesson.topic}>
           <span className="status-check">
             <Check weight="bold" />
           </span>
@@ -203,7 +215,8 @@ export function Learn() {
             <small>{lesson.label}</small>
             {lesson.topic}
           </span>
-        </a>
+        </div>
+        </>}
       </div>
     </section>
   );
@@ -217,19 +230,14 @@ export function Bank() {
         <span>Question bank</span>
         <h2>Find questions by topic and difficulty</h2>
         <p>
-          Build a practice set on quadratic equations or any other SAT Math topic. Filter by difficulty or try
-          questions you missed last time
+          Go straight to the questions you want, from punctuation to quadratics. Build a custom set, or try the Challenge Bank when the usual questions start to feel easy
         </p>
         <Action to="/question-bank">Open question bank</Action>
-        <Action to="/question-bank?question=qb-001">Try a sample question</Action>
+        <Action to="/study/sets">Build a custom set</Action>
       </div>
       <div className="bank-scene stage">
         <Sky compact />
-        <a
-          href={"/question-bank"}
-          className="bank-preview"
-          aria-label="Browse practice questions"
-        >
+        <div className="bank-preview">
           <Image
             unoptimized
             width={1280}
@@ -248,7 +256,7 @@ export function Bank() {
             alt="Advanced math and Medium selected"
           />
           <Cursor weight="fill" className="hand" aria-hidden />
-        </a>
+        </div>
         <div className="tile chart" aria-hidden>
           <ChartLineUp weight="duotone" />
         </div>
@@ -271,8 +279,7 @@ export function Tests() {
     <section id="tests" className="tests wrap">
       <h2>Timed SAT Math practice tests</h2>
       <p>
-        You have 35 minutes for each of the two modules. When you finish, you’ll get an estimated math score
-        out of 800
+        Try the first of four Math tests for free. You’ll have 35 minutes per module, then get an estimated score out of 800 and a chance to review your answers
       </p>
       <div className="test-pair">
         {[1, 2].map((n) => (
@@ -294,7 +301,7 @@ export function Tests() {
 const answers = [
   [
     "Can I use SolvePlot for free?",
-    "Yes. Lessons, practice questions, the solver, and AI Tutor are free. There are limits on solves and tutor questions. If you reach a limit, you’ll see when you can try again",
+    "You can try the first lesson in each track, browse the question bank and take the first Math test for free. You also get a daily allowance for the Solver and AI Tutor",
   ],
   [
     "Do I need an account?",
@@ -304,6 +311,14 @@ const answers = [
       <a href={"/login?mode=signup"}>Create an account</a> to solve your own problems, take
       tests, and save your progress
     </>,
+  ],
+  [
+    "Can I practice Reading and Writing too?",
+    <>Yes. Start with an <Link prefetch={false} href="/learn?path=english">English lesson</Link>, review words in context with <a href="/vocab">Vocabulary</a> or practice a specific skill in the question bank. The timed practice tests currently cover Math</>,
+  ],
+  [
+    "What do I get with a paid plan?",
+    <>Plus adds the full lesson library, all four Math tests, Question Rush and practice analysis. Pro adds custom sets, challenge questions and the full collection of printable cheat sheets. If you only need Pro through test day, there’s a one-time SAT Pass. <a href="/plans">Compare plans</a></>,
   ],
   [
     "How do I enter a math problem?",
@@ -339,6 +354,60 @@ export function FAQ() {
             <p>{answer}</p>
           </details>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function EnglishDemo() {
+  const [choice, choose] = useState("");
+  return (
+    <div className="study-preview" role="group" aria-label="Try a transition question">
+      <strong>Reading &amp; Writing</strong>
+      <div className="sample-sentence">
+        The trail looked short on the map. <u>{choice || "______"}</u>, the steep climb took us all afternoon.
+      </div>
+      <div className="sample-options">
+        {["Therefore", "However", "Similarly"].map(word => (
+          <button type="button" key={word} aria-pressed={choice === word} onClick={() => choose(word)}>{word}</button>
+        ))}
+      </div>
+      <div className="sample-clue" aria-live="polite">
+        {!choice ? "Which transition fits the blank?" : choice === "However"
+          ? "Exactly! A short trail sounds quick, but the climb took hours"
+          : choice === "Therefore" ? "That suggests a cause. Did the map make the climb take longer?" : "Look for a contrast between what we expected and what happened"}
+      </div>
+    </div>
+  );
+}
+
+export function StudyPlan() {
+  const { ref } = usePlayback(0.15);
+  return (
+    <section className="wrap feature study-plan" id="study-plan" ref={ref}>
+      <div className="feature-copy">
+        <span>Study planner</span>
+        <h2>Know what to work on next</h2>
+        <p>Pick your SAT date and plan your week around it. Got five minutes between classes? Try Question Rush. Have a little longer? Revisit the questions you missed and see what’s getting easier</p>
+        <Action to="/study-planner">Plan my week</Action>
+        <Action to="/study/analysis">See practice analysis</Action>
+      </div>
+      <div className="stage plan-scene">
+        <Sky compact />
+        <div className="study-preview">
+          <strong>Sample study session</strong>
+          {[
+            [BookOpen, "Review a few words", "Vocabulary"],
+            [Timer, "Race the clock", "Question Rush"],
+            [ArrowCounterClockwise, "Try missed questions again", "Mistake notebook"],
+          ].map(([Icon, title, label]) => (
+            <div className="session-task" key={label}>
+              <Icon weight="duotone" aria-hidden />
+              <span>{title}<small>{label}</small></span>
+              <Check className="session-check" weight="bold" aria-hidden />
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -7,7 +7,7 @@ import s from "./missing-page.module.css";
 export default function MissingPage({ history = false }: { history?: boolean }) {
   return (
     <main className={s.sky}>
-      <Link href="/?landing=1" className={s.brand}><span><SolvePlotMark /></span>SolvePlot</Link>
+      <Link prefetch={false} href="/?landing=1" className={s.brand}><span><SolvePlotMark /></span>SolvePlot</Link>
       <div className={s.content}>
         <div className={s.code} aria-hidden="true">
           <svg className={s.trail} viewBox="0 0 560 230" fill="none">
@@ -20,10 +20,10 @@ export default function MissingPage({ history = false }: { history?: boolean }) 
         <h1><span>404 </span>{history ? "Problem not found" : "This page is off the map"}</h1>
         <p>{history ? "We couldn’t find this problem in your history." : "The link may be broken or the page may have moved."}</p>
         <div className={s.actions}>
-          <Link href={history ? "/history" : "/"}>
+          <Link prefetch={false} href={history ? "/history" : "/"}>
             {history ? <><History size={18}/>Back to history</> : <><House size={18}/>Go home</>}
           </Link>
-          <Link href="/tutor">Open Tutor <ArrowRight size={18}/></Link>
+          <Link prefetch={false} href="/tutor">Open Tutor <ArrowRight size={18}/></Link>
         </div>
       </div>
     </main>

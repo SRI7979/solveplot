@@ -178,7 +178,7 @@ function VocabularySession({ scope, today: initialDay }: { scope: string; today:
                 ))}
               </div>
               <div className={s.row}>
-                <Link href="/study/cards" className={s.pill}><Layers size={16} /> My flashcards</Link>
+                <Link prefetch={false} href="/study/cards" className={s.pill}><Layers size={16} /> My flashcards</Link>
                 <StudyMenu
                   label="Set size"
                   displayLabel="Options"

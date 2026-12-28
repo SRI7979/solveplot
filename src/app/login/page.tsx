@@ -62,7 +62,7 @@ export default async function LoginPage({
                 <code>.env.local</code>, then restart the app. The project
                 README has the setup steps.
               </p>
-              <Link href="/" className={`${styles.button} secondaryButton`}>
+              <Link prefetch={false} href="/" className={`${styles.button} secondaryButton`}>
                 Back to SolvePlot
               </Link>
             </>

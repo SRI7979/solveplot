@@ -88,7 +88,7 @@ export default function GrantPanel({
   }
   return (
     <main className={s.page}>
-      <Link href="/settings">
+      <Link prefetch={false} href="/settings">
         <ArrowLeft size={17} /> Settings
       </Link>
       <h1>

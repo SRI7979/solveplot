@@ -116,7 +116,7 @@ export function useSample(live = true) {
 export function PreviewLink({ collapsed = false, close }: { collapsed?: boolean; close?: () => void }) {
   const { state, enabled, cap, used } = useSample(false);
   return (
-    <Link
+    <Link prefetch={false}
       href="/settings/subscription"
       className={s.shortcut}
       onClick={close}

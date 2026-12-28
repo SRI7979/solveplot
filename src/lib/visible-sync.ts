@@ -6,14 +6,15 @@ export function visibleSync(read: () => Promise<unknown>, period: number) {
   const idle = 180_000;
   function check() {
     const now = Date.now();
-    if (busy || document.hidden || navigator.onLine === false || now - lastRead < 1000) return;
+    if (busy || document.hidden || navigator.onLine === false || now - lastRead < Math.min(10_000, period)) return;
     lastRead = now;
     busy = true;
     void read().catch(() => { /* Retry on the next visible check. */ }).finally(() => { busy = false; });
   }
-  function resume() {
+  function resume(event: Event) {
     if (document.hidden) return;
     lastActivity = Date.now();
+    if (event.type === "online") lastRead = -Infinity;
     check();
   }
   function activity() {

@@ -33,7 +33,7 @@ export default function UpdatesPage() {
         <div className={styles.entries}>{PRODUCT_UPDATES.filter(update => update.date === date).map(update => <UpdateArticle key={update.id} update={update} />)}</div>
       </section>)}</div>
     </div>
-    <footer className={styles.footer}><Link href="/">SolvePlot home</Link><a href="#top">Back to top ↑</a></footer>
+    <footer className={styles.footer}><Link prefetch={false} href="/">SolvePlot home</Link><a href="#top">Back to top ↑</a></footer>
   </main>;
 }
 

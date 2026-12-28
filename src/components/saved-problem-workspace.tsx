@@ -89,7 +89,7 @@ export default function SavedProblemWorkspace({
             style={{ "--solution-width": `${split}%` } as CSSProperties}
           >
             <div className={styles.questionSolutionPanel} id="question-panel">
-              <Link
+              <Link prefetch={false}
                 href="/history"
                 className={`${styles.originalToggle} textControl`}
               >
@@ -102,7 +102,7 @@ export default function SavedProblemWorkspace({
                   >
                     Your saved problem
                   </h1>
-                  <Link href="/solve?new=1" className="outlinedControl">
+                  <Link prefetch={false} href="/solve?new=1" className="outlinedControl">
                     Replace <ArrowUpRight size={13} />
                   </Link>
                 </div>

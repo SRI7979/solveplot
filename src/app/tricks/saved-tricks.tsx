@@ -82,7 +82,7 @@ export default function SavedTricks({
             <h2 id="saved-tricks-empty-title">No saved tricks yet</h2>
             <p>Use “Save this trick” on a solution</p>
           </div>
-          <Link href="/solve" className={`secondaryButton ${library.emptyAction}`}>
+          <Link prefetch={false} href="/solve" className={`secondaryButton ${library.emptyAction}`}>
             Solve a question
           </Link>
         </section>
@@ -212,7 +212,7 @@ export default function SavedTricks({
                 </strong>
               </span>
               {trick.problemId && (
-                <Link
+                <Link prefetch={false}
                   href={`/history/${trick.problemId}`}
                   className="outlinedControl"
                 >

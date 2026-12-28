@@ -127,7 +127,7 @@ export default function TopicBrowser({
 
   return (
     <div className={s.page + " " + t.browser} data-subject={subject}>
-      <Link href="/question-bank" className={s.mutedLink}>
+      <Link prefetch={false} href="/question-bank" className={s.mutedLink}>
         <ChevronLeft size={16} />
         Back to Question Bank
       </Link>
@@ -320,7 +320,7 @@ export default function TopicBrowser({
         </button>
       )}
       {subject === "Math" && (
-        <Link className={s.mutedLink + " " + t.analytics} href="/question-bank/analytics">
+        <Link prefetch={false} className={s.mutedLink + " " + t.analytics} href="/question-bank/analytics">
           View Math analytics <ChevronRight size={15} />
         </Link>
       )}

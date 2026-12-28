@@ -594,8 +594,8 @@ export default function PracticeTools({ scope, tool, pool, events, record, start
         </>
       ) : (
         reviewOnly ? <div className={s.row}>
-          <Link className={s.pill} href="/study/mistakes">Back to mistakes</Link>
-          <Link className={s.pill} href="/study/sets">Custom practice</Link>
+          <Link prefetch={false} className={s.pill} href="/study/mistakes">Back to mistakes</Link>
+          <Link prefetch={false} className={s.pill} href="/study/sets">Custom practice</Link>
         </div> : <Builder pool={pool} events={events} tool={tool} play={setRound} />
       )}
       {round && <Session scope={scope} round={round} pool={pool} record={record} finish={finish} />}
@@ -1779,7 +1779,7 @@ function ReviewDialog({
                 Retry missed ({missed.length})
               </button>
             )}
-            <Link
+            <Link prefetch={false}
               className={s.button}
               href={tutor(
                 "Help me review these SAT skills in priority order. Suggest a targeted follow-up drill for each. " +
@@ -1789,7 +1789,7 @@ function ReviewDialog({
               <Sparkles size={15} />
               AI review
             </Link>
-            <Link className={s.button} href="/study/analysis">
+            <Link prefetch={false} className={s.button} href="/study/analysis">
               Practice analysis
               <ArrowRight size={15} />
             </Link>

@@ -53,8 +53,8 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
         <a href="#analytics">
           View progress <ChartNoAxesCombined size={16} />
         </a>
-        <Link href="/study/sets"><PlanBadge feature="sets" />Custom practice <ArrowRight size={16} /></Link>
-        <Link href="/practice-tests">
+        <Link prefetch={false} href="/study/sets"><PlanBadge feature="sets" />Custom practice <ArrowRight size={16} /></Link>
+        <Link prefetch={false} href="/practice-tests">
           Practice tests <ArrowRight size={16} />
         </Link>
       </WorkspaceBanner>
@@ -81,7 +81,7 @@ export default function Subjects({ scope, mathCount }: { scope: string; mathCoun
               <ChartNoAxesCombined aria-hidden />
               Question analytics
             </h2>
-            <Link href="/question-bank/analytics" className={s.pill}>
+            <Link prefetch={false} href="/question-bank/analytics" className={s.pill}>
               Math analytics <ChevronRight size={16} />
             </Link>
           </div>

@@ -133,10 +133,10 @@ function Empty({ title, children, reset }: { title: string; children: string; re
           </button>
         ) : (
           <>
-            <Link className={s.action} href="/study/sets">
+            <Link prefetch={false} className={s.action} href="/study/sets">
               Build a practice set <ArrowRight size={16} />
             </Link>
-            <Link className={s.pill} href="/question-bank">
+            <Link prefetch={false} className={s.pill} href="/question-bank">
               Question bank
             </Link>
           </>
@@ -250,7 +250,7 @@ function Analysis({ today, pool, events, scope }: Props) {
             <div className={c.zero}>
               <ChartNoAxesCombined size={24} />
               <span>Your daily chart will appear after you check an answer.</span>
-              <Link href="/study/sets" className={s.mutedLink}>
+              <Link prefetch={false} href="/study/sets" className={s.mutedLink}>
                 Create a practice set <ArrowRight size={15} />
               </Link>
             </div>
@@ -296,7 +296,7 @@ function Analysis({ today, pool, events, scope }: Props) {
                 {skills[0].right} of {skills[0].total} correct. Try the missed question again before moving to
                 a new skill.
               </p>
-              <Link href={launch(skills[0].id)} className={s.action}>
+              <Link prefetch={false} href={launch(skills[0].id)} className={s.action}>
                 Practice this skill <ArrowRight size={16} />
               </Link>
             </>
@@ -309,7 +309,7 @@ function Analysis({ today, pool, events, scope }: Props) {
                   skill to practice.
                 </p>
               </div>
-              <Link className={s.action} href="/study/adaptive">
+              <Link prefetch={false} className={s.action} href="/study/adaptive">
                 Try adaptive practice <ArrowRight size={16} />
               </Link>
             </>
@@ -333,7 +333,7 @@ function Analysis({ today, pool, events, scope }: Props) {
                   <i style={{ width: (100 * row.right) / row.total + "%" }} />
                 </div>
                 <strong>{Math.round((100 * row.right) / row.total)}%</strong>
-                <Link href={launch(row.id)} className={s.pill} aria-label={"Practice " + row.name}>
+                <Link prefetch={false} href={launch(row.id)} className={s.pill} aria-label={"Practice " + row.name}>
                   Practice <ArrowRight size={16} />
                 </Link>
               </div>
@@ -400,7 +400,7 @@ function Analysis({ today, pool, events, scope }: Props) {
                 </div>
               ) : null;
             })}
-            <Link className={s.mutedLink} href="/study/mistakes">
+            <Link prefetch={false} className={s.mutedLink} href="/study/mistakes">
               Review notebook <ArrowRight size={15} />
             </Link>
           </div>
@@ -627,7 +627,7 @@ function Notebook({ scope, pool, events, today }: Props) {
                     ))}
                   </div>
                   <div className={s.row}>
-                    <Link href={launch(q.id)} className={s.action}>
+                    <Link prefetch={false} href={launch(q.id)} className={s.action}>
                       Retry <RotateCcw size={16} />
                     </Link>
                     <RemixButton item={q} />

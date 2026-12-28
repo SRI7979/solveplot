@@ -20,7 +20,7 @@ export default function Analytics({ catalog, scope }: { catalog: BankQuestionSum
     : syncStatus === "sign-in-required" ? "Sign in again to sync your activity to your account." : null;
 
   return <div className={s.page}>
-    <Link className={s.mutedLink} href="/question-bank"><ChevronLeft size={16}/>Back to Question Bank</Link>
+    <Link prefetch={false} className={s.mutedLink} href="/question-bank"><ChevronLeft size={16}/>Back to Question Bank</Link>
     <div className={styles.analyticsPage}>
       <header className={s.intro}>
         <h1 className={s.heading}><ChartNoAxesCombined aria-hidden/>Math analytics</h1>
@@ -39,7 +39,7 @@ export default function Analytics({ catalog, scope }: { catalog: BankQuestionSum
       </section>
       <section className={styles.section}>
         <h2>Marked for review</h2>
-        {review.length ? <><ul className={styles.recent}>{review.map(q => <li key={q.id}><span>{q.title}<small>{q.difficulty}</small></span><Bookmark size={17} aria-hidden="true" /></li>)}</ul><Link href="/question-bank?review=1" className={styles.link}>Practice marked questions <ArrowRight size={16} /></Link></> : <p>Mark a question during practice to find it here later.</p>}
+        {review.length ? <><ul className={styles.recent}>{review.map(q => <li key={q.id}><span>{q.title}<small>{q.difficulty}</small></span><Bookmark size={17} aria-hidden="true" /></li>)}</ul><Link prefetch={false} href="/question-bank?review=1" className={styles.link}>Practice marked questions <ArrowRight size={16} /></Link></> : <p>Mark a question during practice to find it here later.</p>}
       </section>
       <p className={styles.notice}>First-try accuracy counts the first checked answer for each question. Viewing a solution before that check does not count as an unaided correct answer. Dates and streaks use UTC. These are practice statistics, not an SAT score prediction.</p>
     </div>

@@ -7,7 +7,10 @@ const original = readFileSync(modulePath,"utf8");
 const windows = process.platform === "win32";
 try {
   if (windows) writeFileSync(modulePath,original.replace("symlinkSync(symlink, to);",'symlinkSync(symlink, to, "junction");'));
-  execFileSync(process.execPath, ["node_modules/@opennextjs/cloudflare/dist/cli/index.js", "build"], {stdio:"inherit"});
+  execFileSync(process.execPath, ["node_modules/@opennextjs/cloudflare/dist/cli/index.js", "build"], {
+    stdio: "inherit",
+    env: { ...process.env, NEXT_PUBLIC_CLOUDFLARE: "1" },
+  });
 } finally {
   if (windows) writeFileSync(modulePath,original);
 }

@@ -62,7 +62,7 @@ export default async function TricksPage() {
           {!user && <GuestSignInButton next="/tricks" reason="save" className={library.signIn}>
             Sign in <ArrowRight size={16} />
           </GuestSignInButton>}
-          <Link href="/solve?new=1"><Plus size={16} /> New problem</Link>
+          <Link prefetch={false} href="/solve?new=1"><Plus size={16} /> New problem</Link>
         </WorkspaceBanner>
         <div className={library.collection}>
           {!user ? (

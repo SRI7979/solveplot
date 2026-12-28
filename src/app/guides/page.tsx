@@ -17,7 +17,7 @@ export default function GuidesPage() {
       <h1>SAT math with Desmos</h1>
       <p className={styles.lede}>Follow examples for entering equations, reading graphs, and fitting models in Desmos. Then try a question yourself.</p>
     </header>
-    <Link href="/guides/desmos-sat" className={styles.startCard}>
+    <Link prefetch={false} href="/guides/desmos-sat" className={styles.startCard}>
       <span className={styles.startIcon}><BookOpen size={24} aria-hidden="true" /></span>
       <span><strong>New to Desmos?</strong><span>Start with the basics: enter an equation and read its graph.</span></span>
       <ArrowRight size={20} aria-hidden="true" />
@@ -26,8 +26,8 @@ export default function GuidesPage() {
     <section className={styles.cards} aria-label="Available guides">
       {EDUCATIONAL_GUIDES.map(guide => {
         const capture = GUIDE_CALCULATOR_THUMBNAILS[guide.slug];
-        return <Link key={guide.slug} href={guideHref(guide)} className={styles.card}>
-          <div className={styles.cardArt}><Image src={capture.src} alt={capture.alt} width={capture.width} height={capture.height} sizes="(max-width: 700px) 100vw, 540px" /></div>
+        return <Link prefetch={false} key={guide.slug} href={guideHref(guide)} className={styles.card}>
+          <div className={styles.cardArt}><Image unoptimized src={capture.src} alt={capture.alt} width={capture.width} height={capture.height} sizes="(max-width: 700px) 100vw, 540px" /></div>
           <div className={styles.cardBody}>
             <span className={styles.cardMeta}>{guide.shortTitle}</span>
             <h3>{guide.title}</h3>
@@ -40,16 +40,16 @@ export default function GuidesPage() {
     <section className={styles.start}>
       <h2>Where to start</h2>
       <ol>
-        <li><span>Start with <Link href="/guides/desmos-sat">how to use Desmos for SAT Math</Link>: enter equations, read coordinates, and choose a method.</span></li>
-        <li><span>Use <Link href="/guides/systems-of-equations">intersections for systems of equations</Link> and <Link href="/guides/quadratics">vertices and roots for quadratics</Link>.</span></li>
-        <li><span>Learn <Link href="/guides/regression">linear and quadratic regression in Desmos</Link> when a question gives data for a model with unknown parameters.</span></li>
+        <li><span>Start with <Link prefetch={false} href="/guides/desmos-sat">how to use Desmos for SAT Math</Link>: enter equations, read coordinates, and choose a method.</span></li>
+        <li><span>Use <Link prefetch={false} href="/guides/systems-of-equations">intersections for systems of equations</Link> and <Link prefetch={false} href="/guides/quadratics">vertices and roots for quadratics</Link>.</span></li>
+        <li><span>Learn <Link prefetch={false} href="/guides/regression">linear and quadratic regression in Desmos</Link> when a question gives data for a model with unknown parameters.</span></li>
       </ol>
-      <p>The interactive <Link href="/learn">Desmos skills lessons</Link> add guided checks and editable calculators after sign-in. These examples are original SolvePlot exercises, not official SAT questions. For test day, practice in Bluebook and follow <a href="https://satsuite.collegeboard.org/in-school-assessments/calculator-policy" target="_blank" rel="noreferrer">College Board’s current calculator policy</a>.</p>
+      <p>The interactive <Link prefetch={false} href="/learn">Desmos skills lessons</Link> add guided checks and editable calculators after sign-in. These examples are original SolvePlot exercises, not official SAT questions. For test day, practice in Bluebook and follow <a href="https://satsuite.collegeboard.org/in-school-assessments/calculator-policy" target="_blank" rel="noreferrer">College Board’s current calculator policy</a>.</p>
     </section>
     <section className={styles.band}>
       <div><h2>Have a question to work through?</h2><p>Upload or type an SAT math problem and SolvePlot turns it into calculator steps and an explanation. You can look around before signing in.</p></div>
-      <Link href="/solve" className={styles.primary}>Open the solver <ArrowRight size={16} /></Link>
+      <Link prefetch={false} href="/solve" className={styles.primary}>Open the solver <ArrowRight size={16} /></Link>
     </section>
-    <footer className={styles.documentFooter}><Link href="/updates">Product updates</Link><Link href="/faq">FAQ</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
+    <footer className={styles.documentFooter}><Link prefetch={false} href="/updates">Product updates</Link><Link prefetch={false} href="/faq">FAQ</Link><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></footer>
   </main>;
 }

@@ -137,7 +137,7 @@ export default function EnglishReader({
     <WorkspaceAppearance>
       <LearnTheme className={s.shell}>
         <header className={s.sessionHeader}>
-          <Link
+          <Link prefetch={false}
             href={catalog}
             className={s.exit}
             aria-label="Save progress and exit lesson"
@@ -373,7 +373,7 @@ export default function EnglishReader({
                 </button>
               )}
               {recap ? (
-                <Link className={s.primary} href={catalog}>
+                <Link prefetch={false} className={s.primary} href={catalog}>
                   <span>
                     Back to lessons
                     <ArrowRight size={18} />
@@ -652,7 +652,7 @@ function Summary({
           </details>
         );
       })}
-      <Link
+      <Link prefetch={false}
         className={s.nextLesson}
         href={next ? englishHref(next) : "/question-bank?subject=english"}
       >

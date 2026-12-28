@@ -42,7 +42,7 @@ export default function StudyCard(props: Props) {
   );
   if ("href" in props) {
     return (
-      <Link className={s.cover} data-scene={scene} href={props.href}>
+      <Link prefetch={false} className={s.cover} data-scene={scene} href={props.href}>
         {contents}
       </Link>
     );

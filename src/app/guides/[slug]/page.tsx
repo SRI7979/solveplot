@@ -42,7 +42,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   ] };
   return <main className={styles.articleMain}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
-    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/guides"><ArrowLeft size={14} />Guides</Link><span aria-hidden="true">/</span><span>{guide.shortTitle}</span></nav>
+    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link prefetch={false} href="/guides"><ArrowLeft size={14} />Guides</Link><span aria-hidden="true">/</span><span>{guide.shortTitle}</span></nav>
     <div className={styles.articleGrid}>
       <article className={styles.article}>
         <header className={styles.articleHeading}>
@@ -75,14 +75,14 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <section className={styles.section} id="mistakes"><h2>Common mistakes to avoid</h2><ul className={styles.pitfalls}>{guide.pitfalls.map(p => <li key={p}>{p}</li>)}</ul></section>
           <section className={styles.section} id="questions"><h2>Common questions</h2>{guide.questions.map(item => <div key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</section>
           <section className={styles.section} id="practice"><h2>Try one yourself</h2><p><MathText>{guide.practice.question}</MathText></p><details className={styles.practice}><summary>See the answer and steps</summary><div><strong><MathText>{guide.practice.answer}</MathText></strong><p><MathText>{guide.practice.explanation}</MathText></p><p>Desmos entries:</p><CodeBlock code={guide.practice.rows.join("\n")} /><GuideFigure imageId={captures.practice} /></div></details></section>
-          <section className={styles.section} id="keep-learning"><h2>Keep learning and practice</h2><p>Use the interactive lessons for guided checks, or try a related Question Bank topic. Lessons and full question access require sign-in; the bank also has a free sample.</p><ul className={styles.pitfalls}>{study.lessons.map(slug => { const lesson = getLesson(slug)!; return <li key={slug}><Link href={getLessonHref(lesson)}>{lesson.title} lesson</Link></li>; })}<li><Link href={`/question-bank?skill=${study.skills[0]}`}>{study.practiceLabel}</Link></li><li><Link href="/solve">Work through your own SAT math question in the solver</Link></li></ul></section>
+          <section className={styles.section} id="keep-learning"><h2>Keep learning and practice</h2><p>Use the interactive lessons for guided checks, or try a related Question Bank topic. Lessons and full question access require sign-in; the bank also has a free sample.</p><ul className={styles.pitfalls}>{study.lessons.map(slug => { const lesson = getLesson(slug)!; return <li key={slug}><Link prefetch={false} href={getLessonHref(lesson)}>{lesson.title} lesson</Link></li>; })}<li><Link prefetch={false} href={`/question-bank?skill=${study.skills[0]}`}>{study.practiceLabel}</Link></li><li><Link prefetch={false} href="/solve">Work through your own SAT math question in the solver</Link></li></ul></section>
           <section className={styles.sources}><h2>Calculator references</h2><p>The examples above are original. These official resources explain the calculator features and test-day rules.</p><ul>{guide.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight size={12} /></a></li>)}</ul></section>
         </div>
-        <section className={styles.related}><h2>Related guides</h2><div>{guide.related.map(slug => { const related = getGuide(slug)!; return <Link href={guideHref(related)} key={slug}><span>{related.shortTitle}</span><ArrowRight size={16} /></Link>; })}</div></section>
-        <section className={styles.band}><div><h2>See the steps for your own question</h2><p>Upload or type an SAT math problem in SolvePlot to work through a calculator method and its explanation.</p></div><Link href="/solve" className={styles.primary}>Open SolvePlot <ArrowRight size={16} /></Link></section>
+        <section className={styles.related}><h2>Related guides</h2><div>{guide.related.map(slug => { const related = getGuide(slug)!; return <Link prefetch={false} href={guideHref(related)} key={slug}><span>{related.shortTitle}</span><ArrowRight size={16} /></Link>; })}</div></section>
+        <section className={styles.band}><div><h2>See the steps for your own question</h2><p>Upload or type an SAT math problem in SolvePlot to work through a calculator method and its explanation.</p></div><Link prefetch={false} href="/solve" className={styles.primary}>Open SolvePlot <ArrowRight size={16} /></Link></section>
       </article>
       <aside className={styles.rail}><GuideToc items={[{ id: guide.sections[0].id, label: "Getting started" }, ...CONTENTS]} /></aside>
     </div>
-    <footer className={styles.documentFooter}><Link href="/guides">All guides</Link><Link href="/updates">Product updates</Link><Link href="/privacy">Privacy</Link></footer>
+    <footer className={styles.documentFooter}><Link prefetch={false} href="/guides">All guides</Link><Link prefetch={false} href="/updates">Product updates</Link><Link prefetch={false} href="/privacy">Privacy</Link></footer>
   </main>;
 }

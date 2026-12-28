@@ -157,6 +157,22 @@ test("the exit keepalive preserves final answers and a late older acknowledgment
   assert.equal(requests.filter(item => item.method === "POST").length, 2);
 });
 
+test("quick Learn page changes reuse a clean read only for the same student", async t => {
+  browser(t);
+  const reads: string[] = [];
+  mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) => {
+    const userId = new Headers(init.headers).get("X-SolvePlot-Account")!;
+    reads.push(userId);
+    return Response.json({ userId, progress: empty() });
+  });
+  for (const id of ["first-learner", "first-learner", "second-learner"]) {
+    const stop = startLearningSync("user:" + id);
+    await new Promise(resolve => setImmediate(resolve));
+    stop();
+  }
+  assert.deepEqual(reads, ["first-learner", "second-learner"]);
+});
+
 test("leaving Learn flushes after the player's own cleanup has saved its latest slide", async t => {
   browser(t);
   const scope = "user:unmount-final";

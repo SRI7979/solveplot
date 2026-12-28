@@ -11,7 +11,7 @@ export default async function Page() {
     <HistoryShell authenticated={!!user} {...user} active="plans" fullWidth>
       <div className={s.lower}>
         <Comparison />
-        <Link className={s.jump} href="/plans#benefits">
+        <Link prefetch={false} className={s.jump} href="/plans#benefits">
           Compare SolvePlot plans →
         </Link>
       </div>

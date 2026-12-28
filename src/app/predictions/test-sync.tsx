@@ -19,7 +19,7 @@ export function TestSync({
     void restoreTests(user).then(() => {
       if (current) {
         setReady(user);
-        if (catalog) stop = followStudy("user:" + user);
+        if (catalog) stop = followStudy("user:" + user, false);
       }
     });
     return () => {

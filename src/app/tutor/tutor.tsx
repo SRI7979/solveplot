@@ -465,7 +465,7 @@ export default function StudyTutor({
             <div className={t.conversation} key={active}>
               {reading && (
                 <>
-                  <Link className={s.mutedLink} href={"/question-bank?subject=english&english=" + reading.id}>
+                  <Link prefetch={false} className={s.mutedLink} href={"/question-bank?subject=english&english=" + reading.id}>
                     <ArrowLeft size={16} />
                     Return to question
                   </Link>
@@ -522,7 +522,7 @@ export default function StudyTutor({
               "Check important answers."
             ) : (
               <>
-                Try an example or a word from <Link href="/vocab">Vocab</Link>.{" "}
+                Try an example or a word from <Link prefetch={false} href="/vocab">Vocab</Link>.{" "}
                 <GuestSignInButton
                   reason="tutor" next={tutorPath}
                   className={t.signIn}

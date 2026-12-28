@@ -279,7 +279,7 @@ export default function EnglishPractice({ scope, questions, index, progress, pat
               <HintIcon size={19} />
               Hint
             </button>
-            <Link className={b.quietButton} data-help="tutor" href={"/tutor?english=" + q.id}>
+            <Link prefetch={false} className={b.quietButton} data-help="tutor" href={"/tutor?english=" + q.id}>
               <SolvePlotTutorIcon size={19} />
               Ask AI
             </Link>

@@ -62,10 +62,10 @@ export default function DocumentShellClient({ children, section, pages }: { chil
     <a href="#document-content" className={styles.skip}>Skip to content</a>
     <div ref={bar} className={styles.bar}>
       <div className={styles.barInner}>
-        <Link href="/?landing=1" className={styles.brand} aria-label="SolvePlot home"><Image src="/landing/logo.svg" alt="" width={26} height={26} /><span>SolvePlot</span></Link>
+        <Link prefetch={false} href="/?landing=1" className={styles.brand} aria-label="SolvePlot home"><Image src="/landing/logo.svg" alt="" width={26} height={26} /><span>SolvePlot</span></Link>
         <div className={styles.actions}>
           <button type="button" className={styles.search} onClick={openSearch} aria-label="Search guides and updates"><Search size={15} /><span>Search</span><kbd>/</kbd></button>
-          <Link href="/solve" className={styles.solver}>Open solver <ArrowUpRight size={14} /></Link>
+          <Link prefetch={false} href="/solve" className={styles.solver}>Open solver <ArrowUpRight size={14} /></Link>
         </div>
       </div>
       <i className={styles.progress} aria-hidden="true" />
@@ -74,7 +74,7 @@ export default function DocumentShellClient({ children, section, pages }: { chil
     <dialog ref={dialog} className={styles.dialog} aria-label="Search guides and updates" onClick={event => { if (event.target === event.currentTarget) closeSearch(); }} onKeyDown={searchKey}>
       <div className={styles.field} data-textbox><Search size={18} /><input ref={input} type="search" value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} placeholder="Search guides and updates" aria-label="Search guides and updates" /><button type="button" className={styles.icon} onClick={closeSearch} aria-label="Close search"><X size={16} /></button></div>
       <div className={styles.results} role="listbox" aria-label="Results">
-        {results.length ? results.map((page, index) => <Link key={page.href} href={page.href} role="option" aria-selected={index === active} data-active={index === active} onMouseEnter={() => setActive(index)} onClick={closeSearch}><span>{page.title}</span><small>{page.kind}</small>{index === active && <CornerDownLeft size={13} />}</Link>) : <p>No pages match that.</p>}
+        {results.length ? results.map((page, index) => <Link prefetch={false} key={page.href} href={page.href} role="option" aria-selected={index === active} data-active={index === active} onMouseEnter={() => setActive(index)} onClick={closeSearch}><span>{page.title}</span><small>{page.kind}</small>{index === active && <CornerDownLeft size={13} />}</Link>) : <p>No pages match that.</p>}
       </div>
     </dialog>
   </div>;

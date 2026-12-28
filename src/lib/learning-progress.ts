@@ -151,7 +151,11 @@ export function getLearningProgress(scope: string): LearningProgress {
 }
 
 function emit() { if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT)); }
-function status(scope: string, value: LearningSyncStatus) { if (statuses.get(scope) !== value) { statuses.set(scope, value); emit(); } }
+const lastSynced = new Map<string, number>();
+function status(scope: string, value: LearningSyncStatus) {
+  if (value === "synced") lastSynced.set(scope, Date.now());
+  if (statuses.get(scope) !== value) { statuses.set(scope, value); emit(); }
+}
 export function getLearningSyncStatus(scope: string): LearningSyncStatus {
   const key = learningProgressKey(scope);
   const state = statuses.get(scope) ?? "local";
@@ -297,8 +301,12 @@ export function startLearningSync(scope: string) {
   learningProgressKey(scope);
   if (typeof window === "undefined" || scope === "guest") return () => {};
   active.set(scope, (active.get(scope) ?? 0) + 1);
-  if (active.get(scope) === 1) void syncLearningProgress(scope);
-  const refresh = () => schedule(scope, 0);
+  // A lesson switch or quick tab switch often follows a confirmed read or save.
+  // Dirty progress, storage changes and failed syncs always get another attempt.
+  const needsRead = () => dirty.has(scope) || statuses.get(scope) !== "synced" ||
+    Date.now() - (lastSynced.get(scope) ?? -Infinity) >= 10_000;
+  if (active.get(scope) === 1 && needsRead()) void syncLearningProgress(scope);
+  const refresh = () => { if (needsRead()) schedule(scope, 0); };
   const storage = (event: StorageEvent) => { if (!event.key || event.key === learningProgressKey(scope)) schedule(scope); };
   const flush = () => queueMicrotask(() => { void flushLearningProgress(scope); });
   window.addEventListener("online", refresh); window.addEventListener("focus", refresh); window.addEventListener("storage", storage); window.addEventListener("pagehide", flush);

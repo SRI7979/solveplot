@@ -4,7 +4,7 @@ import { StudyBuddy } from "../study/study-buddy";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Action, Footer, Header } from "./Navigation.jsx";
-import { Tutor, Learn, Bank, Tests, FAQ } from "./Features.jsx";
+import { Tutor, Learn, Bank, StudyPlan, Tests, FAQ } from "./Features.jsx";
 import { usePlayback } from "./playback.js";
 import { Sky } from "./Sky.jsx";
 import { Circle } from "@phosphor-icons/react/dist/csr/Circle";
@@ -188,7 +188,7 @@ function Walkthrough() {
 
   return (
     <section ref={ref} className="walk" id="solver" aria-labelledby="example-title">
-      <h2 id="example-title">Step by step SAT Math solutions</h2>
+      <h2 id="example-title">See how the math works in Desmos</h2>
       <div className="example">
         <div className="guide">
           <div className="captions">
@@ -256,13 +256,12 @@ export function Landing() {
           <div className="intro">
             <div className="copy">
               <h1>
-                Learn SAT Math
+                Prep for the SAT
                 <br />
                 with SolvePlot
               </h1>
               <p>
-                Study with SAT Math lessons and timed practice tests. Upload a question to see how to solve it
-                by hand or in Desmos, then ask the AI tutor about any step
+                Practice Math and Reading &amp; Writing at your own pace. Get a hand from the AI Tutor when you’re stuck, then build a study plan around your test date
               </p>
               <div className="actions">
                 <Action to="/tutor" className="start">
@@ -281,6 +280,7 @@ export function Landing() {
         <div className="light">
           <Learn />
           <Bank />
+          <StudyPlan />
           <Tests />
           <FAQ />
         </div>

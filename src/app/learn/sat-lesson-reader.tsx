@@ -110,7 +110,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
 
   return <WorkspaceAppearance className={styles.shell}>
     <header className={styles.topbar}>
-      <Link href={backHref} className={styles.exit} aria-label="Back to lessons"><X size={21} /></Link>
+      <Link prefetch={false} href={backHref} className={styles.exit} aria-label="Back to lessons"><X size={21} /></Link>
       <div className={styles.course}><span className={styles.courseIcon}><MathIcon size={22} /></span><div><span>{path.title}</span><strong>{lesson.title}</strong></div></div>
     </header>
     <div className={styles.progressRow}><div className={styles.progress} role="progressbar" aria-label="Lesson slides" aria-valuemin={0} aria-valuemax={journey.slides.length} aria-valuenow={step}><div style={{ width: `${step / journey.slides.length * 100}%` }} /></div><span>{complete ? <Check size={17} /> : `${step + 1} / ${journey.slides.length}`}</span></div>
@@ -126,7 +126,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
             <ul className={styles.recap}>{journey.summary.map((text) => <li key={text}><Check size={17} /><span><MathText>{text}</MathText></span></li>)}</ul>
             {assistedCount > 0 && <div className={styles.review}><h2 className={styles.smallHeading}>Try these again without the explanation</h2>{journey.slides.map((item, index) => answers[item.id]?.assisted && <button key={item.id} className="outlinedControl" onClick={() => review(index)}>{item.title}<ArrowRight size={15} /></button>)}</div>}
             {lesson.slug !== "circles" && <div className={styles.practice}><h2 className={styles.smallHeading}>Another problem</h2><PracticeActions source={{ kind: "lesson", slug: lesson.slug }} techniqueName={techniqueName(content.example.techniqueId)} /></div>}
-            <div className={styles.related}><h2 className={styles.smallHeading}>Next lessons and guides</h2>{guidesForLesson(lesson.slug).map(guide => <Link key={guide.guide} href={`/guides/${guide.guide}`}>{guide.title}<ArrowRight size={16} /></Link>)}{related.slice(0, 2).map((item) => <Link key={item.slug} href={getLessonHref(item)}>{item.title}<ArrowRight size={16} /></Link>)}</div>
+            <div className={styles.related}><h2 className={styles.smallHeading}>Next lessons and guides</h2>{guidesForLesson(lesson.slug).map(guide => <Link prefetch={false} key={guide.guide} href={`/guides/${guide.guide}`}>{guide.title}<ArrowRight size={16} /></Link>)}{related.slice(0, 2).map((item) => <Link prefetch={false} key={item.slug} href={getLessonHref(item)}>{item.title}<ArrowRight size={16} /></Link>)}</div>
             <details className={styles.sources}><summary>Reference guides<ChevronDown size={15} /></summary>{content.sources.map((source) => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">{source.title}<ArrowRight size={13} /></a>)}</details>
           </> : <>
             <div className={styles.intro}>{slide.body.map((paragraph) => <p key={paragraph}><MathText>{paragraph}</MathText></p>)}</div>
@@ -150,7 +150,7 @@ export default function LessonReader({ lesson, content, journey, related, progre
           <div className={styles.footerActions}>
             <button type="button" className={`outlinedControl ${styles.back}`} onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous slide"><ArrowLeft size={18} /></button>
             {check && !finishedCheck && <button type="button" className={`textControl ${styles.hintButton}`} disabled={!hydrated} onClick={() => updateAttempt({ hint: !attempt.hint })}><HintIcon size={16} />{attempt.hint ? "Hide hint" : "Need a hint?"}</button>}
-            {complete ? <Link href={backHref} className="primaryButton">Back to lessons<ArrowRight size={17} /></Link> : <button type="button" className="primaryButton" disabled={!hydrated || Boolean(check && !finishedCheck && (!attempt.input.trim() || attempt.submitted))} onClick={advance}>{check && !finishedCheck ? "Check answer" : step === 0 ? "Let’s begin" : step === journey.slides.length - 1 ? "Finish lesson" : "Continue"}<ArrowRight size={17} /></button>}
+            {complete ? <Link prefetch={false} href={backHref} className="primaryButton">Back to lessons<ArrowRight size={17} /></Link> : <button type="button" className="primaryButton" disabled={!hydrated || Boolean(check && !finishedCheck && (!attempt.input.trim() || attempt.submitted))} onClick={advance}>{check && !finishedCheck ? "Check answer" : step === 0 ? "Let’s begin" : step === journey.slides.length - 1 ? "Finish lesson" : "Continue"}<ArrowRight size={17} /></button>}
           </div>
           {complete && <button type="button" className={`textControl ${styles.restart}`} onClick={restart}><RotateCcw size={14} />Repeat this lesson</button>}
         </footer>

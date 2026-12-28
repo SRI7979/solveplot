@@ -9,10 +9,24 @@ export type ProductUpdate = {
   metrics?: readonly { value: string; label: string }[];
   link?: { href: string; label: string };
   comparison?: "luna-single-problem";
-  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "reading" | "calendar" | "tutor" | "headers" | "navigator" | "bank" | "practice-tests";
+  visual: "solver" | "lesson" | "free" | "tabs" | "progress" | "catalog" | "loading" | "benchmark" | "guides" | "brand" | "landing" | "sat-home" | "reading" | "calendar" | "tutor" | "headers" | "navigator" | "bank" | "practice-tests";
 };
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
+  {
+    id: "sat-home-2026-12-27",
+    date: "2026-12-27",
+    category: "Workspace",
+    title: "A home for both sections of the SAT",
+    summary: "Find Math and Reading & Writing practice on the homepage, along with ways to plan your week and review missed questions.",
+    changes: [
+      "See how lessons, the Question Bank and a sample study session work without leaving the homepage.",
+      "Browse lessons without loading each one as you scroll.",
+      "Switch between study tools with fewer repeated checks for saved progress.",
+    ],
+    link: { href: "/?landing=1", label: "Explore the homepage" },
+    visual: "sat-home",
+  },
   {
     id: "tutor-input-2026-12-25",
     date: "2026-12-25",

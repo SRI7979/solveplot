@@ -139,9 +139,9 @@ export default function Subscription({
     <div className={s.wrap} data-tier={plan}>
       <header>
         <div>
-          <Link href="/settings">Settings</Link> <ChevronRight size={14} /> Subscription
+          <Link prefetch={false} href="/settings">Settings</Link> <ChevronRight size={14} /> Subscription
         </div>
-        <Link href="/plans">
+        <Link prefetch={false} href="/plans">
           Stripe sandbox <ArrowUpRight size={16} />
         </Link>
       </header>
@@ -210,7 +210,7 @@ export default function Subscription({
           ) : (
             <p>Couldn’t verify the account plan. Refresh to try again.</p>
           )}
-          <Link href="/plans">
+          <Link prefetch={false} href="/plans">
             Review billing <ArrowUpRight size={16} />
           </Link>
         </section>
@@ -379,7 +379,7 @@ export default function Subscription({
           <ReceiptText /> Billing history
         </h2>
         <p>
-          Simulated events only. For Stripe test purchases, open <Link href="/plans">Plans</Link>.
+          Simulated events only. For Stripe test purchases, open <Link prefetch={false} href="/plans">Plans</Link>.
         </p>
         <div className={s.row}>
           <button onClick={() => setAction("paid")}>Simulate {free ? "Plus" : names[plan]} payment</button>
@@ -407,7 +407,7 @@ export default function Subscription({
             <ReceiptText /> Stripe sandbox invoices
           </h2>
           <p>
-            Recent paid test invoices for this account. <Link href="/plans">Manage billing</Link>
+            Recent paid test invoices for this account. <Link prefetch={false} href="/plans">Manage billing</Link>
           </p>
           {invoices === null ? (
             <p>Couldn’t load test invoices. Refresh to try again.</p>

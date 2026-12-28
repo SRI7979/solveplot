@@ -37,7 +37,7 @@ export default function PracticeActions({ source, techniqueName, compact = false
   return (
     <div className={`${styles.actions} ${compact ? styles.compactActions : ""}`} data-tutor-ignore>
       {!compact && technique ? (
-        <Link href={trickPracticeHref(technique.id)} className="secondaryButton">
+        <Link prefetch={false} href={trickPracticeHref(technique.id)} className="secondaryButton">
           <Repeat2 size={17} /> Practice this trick <ArrowRight size={16} />
         </Link>
       ) : (
@@ -45,7 +45,7 @@ export default function PracticeActions({ source, techniqueName, compact = false
           if (!requireSignIn("practice")) setOpen(true);
         }} aria-haspopup="dialog">Practice problem</button>
       )}
-      {lesson && <Link href={getLessonHref(lesson)} className={styles.lessonLink}>
+      {lesson && <Link prefetch={false} href={getLessonHref(lesson)} className={styles.lessonLink}>
         <LearnIcon size={16} />
         <span>Learn {lesson.title}<small>Example and interactive lesson</small></span>
       </Link>}

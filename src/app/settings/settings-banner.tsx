@@ -18,7 +18,7 @@ export default function SettingsBanner({ children }: { children: ReactNode }) {
       description={"Choose your workspace colors, text and buttons. Current palette · " + palette.name}
     >
       {children}
-      {process.env.NODE_ENV === "development" && <Link href="/plans"><CreditCard size={16} /> Plans & billing</Link>}
+      {process.env.NODE_ENV === "development" && <Link prefetch={false} href="/plans"><CreditCard size={16} /> Plans & billing</Link>}
     </WorkspaceBanner>
   );
 }

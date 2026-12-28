@@ -537,7 +537,7 @@ function Flashcards({ scope }: { scope: string }) {
               Import {imports.length} saved {imports.length === 1 ? "word" : "words"}
             </button>
           ) : (
-            <Link href="/vocab" className={s.pill}>
+            <Link prefetch={false} href="/vocab" className={s.pill}>
               <Bookmark size={16} />
               Bookmark vocabulary
             </Link>

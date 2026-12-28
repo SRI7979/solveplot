@@ -33,8 +33,15 @@ test("background reads pause when idle or hidden and coalesce browser wake event
   doc.dispatchEvent(new Event("visibilitychange"));
   win.dispatchEvent(new Event("focus"));
   assert.equal(calls, 4);
+  await tick(3000);
+  win.dispatchEvent(new Event("focus"));
+  await tick(3000);
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(calls, 4);
+  win.dispatchEvent(new Event("online"));
+  assert.equal(calls, 5);
   stop();
   await tick(60_000);
   win.dispatchEvent(new Event("online"));
-  assert.equal(calls, 4);
+  assert.equal(calls, 5);
 });

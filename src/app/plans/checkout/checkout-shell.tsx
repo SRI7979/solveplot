@@ -6,13 +6,13 @@ import s from "./checkout.module.css";
 export function CheckoutNav() {
   return (
     <nav className={s.nav} aria-label="Checkout">
-      <Link href="/?landing=1" className={s.brand}>
+      <Link prefetch={false} href="/?landing=1" className={s.brand}>
         <span>
           <SolvePlotMark />
         </span>
         SolvePlot
       </Link>
-      <Link href="/plans" className={s.back}>
+      <Link prefetch={false} href="/plans" className={s.back}>
         <ArrowLeft size={16} />
         Back to plans
       </Link>

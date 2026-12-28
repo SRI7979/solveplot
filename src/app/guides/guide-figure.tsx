@@ -7,7 +7,7 @@ export function GuideFigure({ imageId }: { imageId: keyof typeof GUIDE_CALCULATO
   const capture = GUIDE_CALCULATOR_IMAGES[imageId];
   return <figure className={styles.graphFigure}>
     <a className={styles.captureLink} href={capture.src} target="_blank" rel="noreferrer" aria-label={`Open full-size calculator screenshot: ${capture.alt}`}>
-      <Image src={capture.src} alt={capture.alt} width={capture.width} height={capture.height} sizes="(max-width: 760px) 100vw, 760px" />
+      <Image unoptimized src={capture.src} alt={capture.alt} width={capture.width} height={capture.height} sizes="(max-width: 760px) 100vw, 760px" />
     </a>
     <figcaption>{capture.caption}</figcaption>
   </figure>;

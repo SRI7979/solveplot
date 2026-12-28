@@ -54,7 +54,7 @@ export default function StudyWorkspace(props: Props) {
         </h1>
         <nav aria-label="Related tools">
           {related[tool].map((key) => (
-            <Link key={key} href={"/study/" + key}>
+            <Link prefetch={false} key={key} href={"/study/" + key}>
               <PlanBadge feature={routeFeature("/study/"+key)} />{tools[key][0]}
               <ChevronRight size={14} aria-hidden />
             </Link>
