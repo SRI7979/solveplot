@@ -7,7 +7,10 @@ import {usageSummary} from "./billing/usage-summary";
 import {createLearningProgressHandlers} from "./learning-progress-handler";
 import {createSupabaseLearningProgressStore} from "./learning-progress-store";
 
-// Read-only requests only. Delegate all cookie rotation and writes to Next.
+import {createBankProgressHandlers} from "./question-bank-progress-handler";
+import {createSupabaseBankProgressStore} from "./question-bank-progress-store";
+
+// Cookie rotation still goes through Next before any request body is consumed.
 export async function accountRead(request: Request,
   env: {SUPABASE_SECRET_KEY?: string; SOLVEPLOT_LIVE_SALES?: string},
   service: {url?: string; key?: string}) {
@@ -15,6 +18,7 @@ export async function accountRead(request: Request,
   if (!url || !key || !env.SUPABASE_SECRET_KEY || env.SOLVEPLOT_LIVE_SALES !== "enabled") return null;
   const headers = {"Cache-Control":"private, no-store",Vary:"Cookie"};
   const route = new URL(request.url).pathname;
+  const bank = route === "/api/question-bank/progress";
   const billing = route === "/api/billing/entitlements";
   const cookies = parseCookieHeader(request.headers.get("cookie") ?? "");
   if (!cookies.some(c=>c.name.startsWith("sb-")))
@@ -24,7 +28,13 @@ export async function accountRead(request: Request,
     const client = createServerClient(url,key,{
       cookies:{getAll:()=>cookies,setAll:()=>{rotate=true;}},
       global:{fetch: (input,init)=>{
-        if ((init?.method ?? "GET").toUpperCase() !== "GET") {
+        const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+        if (method !== "GET") {
+          if (bank && request.method === "POST" && (method === "POST" || method === "PATCH")) {
+            const target = new URL(input instanceof Request ? input.url : String(input));
+            if (target.origin === new URL(url).origin && target.pathname === "/rest/v1/question_bank_progress")
+              return fetch(input,init);
+          }
           rotate=true;
           return Promise.resolve(Response.json({error:"refresh_required"},{status:400}));
         }
@@ -33,6 +43,13 @@ export async function accountRead(request: Request,
     });
     const {data:{user},error} = await client.auth.getUser();
     if (rotate || error || !user) return null;
+    if (bank) {
+      const handlers = createBankProgressHandlers({
+        getCurrentUser:async()=>user,
+        getStore:async()=>createSupabaseBankProgressStore(client),
+      });
+      return request.method === "POST" ? handlers.POST(request) : handlers.GET(request);
+    }
     if (route === "/api/analytics/identity") return Response.json({userId:user.id},{headers});
     if (route === "/api/learn/progress") {
       const response = await createLearningProgressHandlers({

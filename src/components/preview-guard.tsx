@@ -9,6 +9,7 @@ import { StudyBuddy } from "./study/study-buddy";
 import { gateEvent, type RequestGate } from "./preview-actions";
 import {
   refreshAccess,
+  navigationAccess,
   activePreview,
   syncFilePreview,
   usePreview,
@@ -173,7 +174,8 @@ export default function PreviewGuard({ children }: { children: ReactNode }) {
     if (process.env.NODE_ENV !== "production") return;
     const guest = initialDocument.current && guestNavigation();
     initialDocument.current = false;
-    const initial = guest ? Promise.resolve() : refreshAccess();
+    const initial = guest ? Promise.resolve() :
+      /^\/(plans|checkout|settings|auth|billing)(\/|$)/.test(path) ? refreshAccess() : navigationAccess();
     void initial.finally(() => loadedSet(true));
     const onAuth = () => { void refreshAccess(); };
     window.addEventListener("solveplot:auth-changed", onAuth);

@@ -14,6 +14,19 @@ export type ProductUpdate = {
 
 export const PRODUCT_UPDATES: readonly ProductUpdate[] = [
   {
+    id: "bank-sync-2026-12-31",
+    date: "2026-12-31",
+    category: "Workspace",
+    title: "Lighter Question Bank sync",
+    summary: "After your first sync, SolvePlot saves answers and timer updates in a single request.",
+    changes: [
+      "Your latest changes still merge with progress saved on other devices.",
+      "Switching between study pages reuses recent plan checks so you spend less time waiting.",
+    ],
+    link: { href: "/question-bank", label: "Open Question Bank" },
+    visual: "bank",
+  },
+  {
     id: "checkout-2026-12-28",
     date: "2026-12-28",
     category: "Workspace",

@@ -74,3 +74,34 @@ test("worker account reads only use the verified identity and current database u
   assert.equal(documents?.headers.get("cache-control"),"private, no-store");
   assert.deepEqual(await documents?.json(),[{name:"lesson",body:"{}",revision:"fixture"}]);
 });
+
+test("bank sync uses the verified student session and rejects cross-account writes", async t=>{
+  const methods:string[]=[];
+  t.mock.method(globalThis,"fetch",async (input:string,init:RequestInit)=>{
+    const url=new URL(input);
+    if(url.pathname==="/auth/v1/user")return Response.json({id:"trusted"});
+    assert.equal(url.pathname,"/rest/v1/question_bank_progress");
+    assert.equal(new Headers(init.headers).get("authorization"),"Bearer test");
+    methods.push(init.method!);
+    if(init.method==="POST"){
+      assert.equal(JSON.parse(String(init.body)).user_id,"trusted");
+      return Response.json([{revision:1}]);
+    }
+    assert.equal(url.searchParams.get("user_id"),"eq.trusted");
+    return Response.json([]);
+  });
+  const req=request("question-bank/progress");
+  const response=await accountRead(req,env,service);
+  const {progress}=await response!.json();
+  const post=(id:string,origin="https://solveplot.com")=>{
+    const headers=new Headers(req.headers);
+    headers.set("origin",origin);
+    headers.set("content-type","application/json");
+    headers.set("x-solveplot-account",id);
+    return accountRead(new Request(req.url,{headers,method:"POST",body:JSON.stringify({progress})}),env,service);
+  };
+  assert.equal((await post("untrusted"))?.status,409);
+  assert.equal((await post("trusted","https://example.org"))?.status,403);
+  assert.equal((await post("trusted"))?.status,200);
+  assert.deepEqual(methods,["GET","GET","POST"]);
+});

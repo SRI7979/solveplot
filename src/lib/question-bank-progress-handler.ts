@@ -1,4 +1,4 @@
-import { EMPTY_BANK_PROGRESS, mergeBankProgress, stableBankJSON, validateBankProgress, type QuestionBankProgress } from "./question-bank-progress";
+import { EMPTY_BANK_PROGRESS, mergeBankProgress, sameBankData, validateBankProgress, type QuestionBankProgress } from "./question-bank-progress";
 
 export type StoredBankProgress = { progress: QuestionBankProgress; revision: number };
 /** Revisions make read–merge–write safe when two devices save at once. */
@@ -78,7 +78,7 @@ export function createBankProgressHandlers(dependencies: Dependencies) {
           const previous = await store.read(user.id);
           const progress = mergeBankProgress(previous?.progress ?? EMPTY_BANK_PROGRESS, incoming);
           if (!validateBankProgress(progress)) return error("Your question bank history is too large to sync. It remains on this device.", 413, "too_large");
-          if (previous && stableBankJSON(previous.progress) === stableBankJSON(progress)) return Response.json({ userId: user.id, ...previous }, { headers });
+          if (previous && sameBankData(previous.progress, progress)) return Response.json({ userId: user.id, ...previous }, { headers });
           const saved = previous ? await store.replace(user.id, previous.revision, progress) : await store.create(user.id, progress);
           if (saved) return Response.json({ userId: user.id, progress, revision: previous ? previous.revision + 1 : 1 }, { headers });
         }

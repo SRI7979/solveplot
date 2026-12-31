@@ -25,7 +25,23 @@ export function localPreview() {
 const production = process.env.NEXT_PUBLIC_PAID_PLANS === "1" && process.env.NODE_ENV === "production";
 let verified = JSON.stringify(fresh);
 let requestNumber = 0;
-export async function refreshAccess() {
+let pendingAccess: Promise<void> | undefined;
+let checkedAt = 0;
+// Only coalesce navigation reads. Account changes, checkout, quota and
+// expiry events always start their own authoritative refresh.
+export function navigationAccess() {
+  if (pendingAccess) return pendingAccess;
+  return performance.now() - checkedAt < 15000 && checkedAt > 0 ? Promise.resolve() : refreshAccess();
+}
+export function refreshAccess() {
+  checkedAt = 0;
+  const run = fetchAccess().finally(() => {
+    if (pendingAccess === run) pendingAccess = undefined;
+  });
+  pendingAccess = run;
+  return run;
+}
+async function fetchAccess() {
   if (!production) return;
   const seq = ++requestNumber;
   let value = fresh;
@@ -46,6 +62,7 @@ export async function refreshAccess() {
     return;
   }
   if (seq === requestNumber) {
+    checkedAt = performance.now();
     verified = JSON.stringify(value);
     window.dispatchEvent(new Event(key));
   }

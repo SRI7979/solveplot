@@ -307,14 +307,14 @@ test("active timer updates sync in batches, while answers and the final exit sti
   assert.equal(requests, 0, "one-second stopwatch ticks must not issue cloud requests");
   updateBankAttempt(scope, id, { elapsedMs: 15_000 });
   t.mock.timers.tick(1000); await syncBankProgress(scope);
-  assert.equal(requests, 2, "one read/write batch carries fifteen seconds of local timer updates");
+  assert.equal(requests, 1, "one merged write carries fifteen seconds of local timer updates");
   assert.equal(remote.attempts[id].elapsedMs, 15_000);
 
   requests = 0;
   updateBankAttempt(scope, id, { elapsedMs: 16_000 });
   updateBankAttempt(scope, id, { answer: "7" });
   t.mock.timers.tick(650); await syncBankProgress(scope);
-  assert.equal(requests, 2, "an answer preempts the slower timer-only batch");
+  assert.equal(requests, 1, "an answer preempts the slower timer-only batch");
   assert.equal(remote.attempts[id].answer, "7");
 
   updateBankAttempt(scope, id, { elapsedMs: 17_000 });

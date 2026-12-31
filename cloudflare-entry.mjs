@@ -22,8 +22,9 @@ const worker = {
     const missing = ["GET","HEAD"].includes(request.method) &&
       !/^\/(?:api|auth|_next|cheat-sheets|cdn-cgi|\.well-known)(?:\/|$)/i.test(url.pathname) &&
       !url.pathname.includes("%") && !known.test(url.pathname);
-    if (request.method === "GET" && url.origin === "https://solveplot.com" &&
-        ["/api/billing/entitlements", "/api/learn/progress", "/api/analytics/identity", "/api/tutor/chats", "/api/study"].includes(url.pathname)) {
+    const bank = url.pathname === "/api/question-bank/progress" && ["GET","POST"].includes(request.method);
+    if (url.origin === "https://solveplot.com" && (bank || request.method === "GET" &&
+        ["/api/billing/entitlements", "/api/learn/progress", "/api/analytics/identity", "/api/tutor/chats", "/api/study"].includes(url.pathname))) {
       if (!/(?:^|;\s*)sb-/i.test(request.headers.get("cookie") || "")) {
         const headers = {"Cache-Control":"private, no-store", Vary:"Cookie"};
         if (url.pathname === "/api/analytics/identity") return Response.json({userId:null},{headers});

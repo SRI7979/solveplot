@@ -34,6 +34,7 @@ const pending = new Map<string, Promise<void>>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const controllers = new Map<string, AbortController>();
 const requestPhase = new Map<string, "read" | "write">();
+const confirmed = new Set<string>();
 const dirty = new Set<string>();
 
 export function bankProgressKey(scope: string) {
@@ -51,6 +52,15 @@ function check(value: unknown): value is BankCheck {
 function checkedDays(attempt: BankAttempt): string[] {
   return [...new Set([...(attempt.checkedDays ?? []), attempt.firstCheck?.at.slice(0, 10), attempt.lastCheck?.at.slice(0, 10)]
     .filter((day): day is string => Boolean(day)))].sort();
+}
+// Validated snapshots are JSON trees. Compare directly, retaining canonical
+// serialization only for deterministic tie breaking between conflicting edits.
+export function sameBankData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v,i)=>sameBankData(v,b[i]));
+  if (!object(a) || !object(b)) return false;
+  const fields = Object.keys(a);
+  return fields.length === Object.keys(b).length && fields.every(k=>Object.hasOwn(b,k) && sameBankData(a[k],b[k]));
 }
 export function stableBankJSON(value: unknown): string {
   const canonical = (item: unknown): unknown => Array.isArray(item) ? item.map(canonical) : object(item)
@@ -113,6 +123,7 @@ export function mergeBankProgress(left: QuestionBankProgress, right: QuestionBan
   for (const [key, incoming] of Object.entries(right.attempts)) {
     const old = result.attempts[key];
     if (!old) { result.attempts[key] = incoming; continue; }
+    if (sameBankData(old, incoming)) continue;
     if (old.questionId !== incoming.questionId || old.startedAt !== incoming.startedAt) {
       result.attempts[key] = stableBankJSON(old) <= stableBankJSON(incoming) ? old : incoming;
       continue;
@@ -125,6 +136,7 @@ export function mergeBankProgress(left: QuestionBankProgress, right: QuestionBan
   for (const [questionId, incoming] of Object.entries(right.annotations)) {
     const old = result.annotations[questionId];
     if (!old) { result.annotations[questionId] = incoming; continue; }
+    if (sameBankData(old, incoming)) continue;
     const merged = { ...newest(old, incoming, item => item.updatedAt), fieldUpdatedAt: { ...old.fieldUpdatedAt } };
     for (const field of ["note", "highlights", "review"] as const) {
       const order = compareDate(old.fieldUpdatedAt[field], incoming.fieldUpdatedAt[field]);
@@ -204,7 +216,7 @@ function save(scope: string, value: QuestionBankProgress, sync: boolean | "timer
   if (typeof window === "undefined") return;
   const key = bankProgressKey(scope), previous = getBankProgress(scope);
   const merged = mergeBankProgress(previous, value), raw = JSON.stringify(merged);
-  if (stableBankJSON(previous) === stableBankJSON(merged)) return;
+  if (sameBankData(previous, merged)) return;
   if (!validateBankProgress(merged)) throw new Error("Question bank progress could not be saved.");
   memory.set(key, raw);
   try { window.localStorage.setItem(key, raw); unsaved.delete(key); } catch { unsaved.add(key); }
@@ -289,16 +301,21 @@ export async function syncBankProgress(scope: string): Promise<void> {
   const work = (async () => {
     status(scope, "syncing");
     try {
-      const response = await fetch("/api/question-bank/progress", { credentials: "same-origin", cache: "no-store", headers, signal: controller.signal });
-      if (!response.ok) { status(scope, await failureStatus(response)); return; }
-      const payload = await response.json() as { userId?: unknown; progress?: unknown };
-      if (controller.signal.aborted) return;
-      if (payload.userId !== expectedUser) { status(scope, "sign-in-required"); return; }
-      const remote = validateBankProgress(payload.progress);
-      if (!remote) { status(scope, "offline"); return; }
-      save(scope, mergeBankProgress(getBankProgress(scope), remote), false);
+      // POST already merges against the latest revision and returns the combined snapshot.
+      if (!dirty.has(scope) || !confirmed.has(scope)) {
+        const response = await fetch("/api/question-bank/progress", { credentials: "same-origin", cache: "no-store", headers, signal: controller.signal });
+        if (!response.ok) { status(scope, await failureStatus(response)); return; }
+        const payload = await response.json() as { userId?: unknown; progress?: unknown };
+        if (controller.signal.aborted) return;
+        if (payload.userId !== expectedUser) { status(scope, "sign-in-required"); return; }
+        const remote = validateBankProgress(payload.progress);
+        if (!remote) { status(scope, "offline"); return; }
+        confirmed.add(scope);
+        save(scope, remote, false);
+        const sent = getBankProgress(scope);
+        if (sameBankData(sent, remote)) { dirty.delete(scope); clearScheduledSync(scope); status(scope, "synced"); return; }
+      }
       const sent = getBankProgress(scope);
-      if (stableBankJSON(sent) === stableBankJSON(remote)) { dirty.delete(scope); clearScheduledSync(scope); status(scope, "synced"); return; }
       const body = JSON.stringify({ progress: sent });
       requestPhase.set(scope, "write");
       const posted = await fetch("/api/question-bank/progress", { method: "POST", credentials: "same-origin", cache: "no-store", headers, body,
@@ -309,9 +326,9 @@ export async function syncBankProgress(scope: string): Promise<void> {
       if (stored.userId !== expectedUser) { status(scope, "sign-in-required"); return; }
       const accepted = validateBankProgress(stored.progress);
       if (!accepted) { status(scope, "offline"); return; }
-      const merged = mergeBankProgress(getBankProgress(scope), accepted);
-      save(scope, merged, false);
-      const caughtUp = stableBankJSON(merged) === stableBankJSON(accepted);
+      save(scope, accepted, false);
+      const merged = getBankProgress(scope);
+      const caughtUp = sameBankData(merged, accepted);
       if (caughtUp) { dirty.delete(scope); clearScheduledSync(scope); status(scope, "synced"); }
       else if (dirty.has(scope)) { status(scope, "syncing"); schedule(scope, TIMER_SYNC_INTERVAL_MS, true); }
     } catch { if (!controller.signal.aborted) status(scope, "offline"); }
@@ -340,9 +357,9 @@ export async function flushBankProgress(scope: string): Promise<void> {
     if (stored.userId !== expectedUser) { status(scope, "sign-in-required"); return; }
     const accepted = validateBankProgress(stored.progress);
     if (!accepted) { status(scope, "offline"); return; }
-    const merged = mergeBankProgress(getBankProgress(scope), accepted);
-    save(scope, merged, false);
-    if (stableBankJSON(merged) === stableBankJSON(accepted)) { dirty.delete(scope); clearScheduledSync(scope); status(scope, "synced"); }
+    save(scope, accepted, false);
+    const merged = getBankProgress(scope);
+    if (sameBankData(merged, accepted)) { dirty.delete(scope); clearScheduledSync(scope); status(scope, "synced"); }
     else if (dirty.has(scope)) { status(scope, "syncing"); schedule(scope, TIMER_SYNC_INTERVAL_MS, true); }
   } catch { status(scope, "offline"); }
 }
@@ -389,10 +406,10 @@ export function subscribeBankProgress(listener: () => void) {
       return;
     }
     memory.set(key, serialized);
-    if (stableBankJSON(merged) !== stableBankJSON(incoming)) {
+    if (!sameBankData(merged, incoming)) {
       try { window.localStorage.setItem(key, serialized); unsaved.delete(key); raw = serialized; } catch { unsaved.add(key); }
     }
-    if (scope.startsWith("user:") && (stableBankJSON(merged) !== stableBankJSON(previous) || stableBankJSON(merged) !== stableBankJSON(incoming))) {
+    if (scope.startsWith("user:") && (!sameBankData(merged, previous) || !sameBankData(merged, incoming))) {
       dirty.add(scope); statuses.set(scope, active.get(scope) ? "syncing" : "local"); schedule(scope);
     }
     cache.set(key, { raw: unsaved.has(key) ? serialized : raw, value: merged });
